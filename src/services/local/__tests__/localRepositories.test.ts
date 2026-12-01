@@ -1,0 +1,76 @@
+import { createProduct } from '@/features/products/repository';
+import { createPurchaseIntent } from '@/features/purchases/repository';
+import { addListItem, createShoppingList } from '@/features/shopping-lists/repository';
+import { readLocalData } from '@/services/local/db';
+
+const mockStore = new Map<string, string>();
+
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getItem: jest.fn(async (key: string) => mockStore.get(key) ?? null),
+    setItem: jest.fn(async (key: string, value: string) => {
+      mockStore.set(key, value);
+    }),
+  },
+}));
+
+describe('local-only repositories', () => {
+  beforeEach(() => {
+    mockStore.clear();
+  });
+
+  it('persists data and finalizes a purchase exactly once', async () => {
+    const first = await readLocalData();
+    expect(first.categories).toHaveLength(14);
+
+    const listId = await createShoppingList('local', 'local-user', {
+      name: 'Weekly shopping',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+    const { productId } = await createProduct('local', 'local-user', {
+      name: 'Rice',
+      categoryId: 'groceries',
+      defaultUnit: 'kg',
+      customUnit: undefined,
+    });
+    const itemId = await addListItem('local', listId, 'local-user', {
+      productId,
+      productNameSnapshot: 'Rice',
+      quantity: 2,
+      unit: 'kg',
+      customUnit: undefined,
+      categoryId: 'groceries',
+      notes: undefined,
+    });
+
+    const afterWrite = await readLocalData();
+    expect(afterWrite.shoppingLists[0]?.itemCount).toBe(1);
+    expect(afterWrite.items[0]?.id).toBe(itemId);
+    expect([...mockStore.keys()]).toContain('family-expenses-local-db-v1');
+
+    const item = afterWrite.items[0]!;
+    const values = {
+      outcome: 'purchased' as const,
+      quantity: 2,
+      totalPrice: 1250,
+      storeName: undefined,
+      notes: undefined,
+    };
+    await createPurchaseIntent('local', 'local-user', { listId, item, values });
+    await createPurchaseIntent('local', 'local-user', { listId, item, values });
+
+    const final = await readLocalData();
+    expect(final.purchases).toHaveLength(1);
+    expect(final.purchases[0]?.id).toBe(`item_${itemId}`);
+    expect(final.purchases[0]?.totalPriceMinor).toBe(1250);
+    expect(final.shoppingLists[0]?.actualTotalMinor).toBe(1250);
+    expect(final.shoppingLists[0]?.purchasedCount).toBe(1);
+    expect(final.items[0]?.status).toBe('purchased');
+    expect(final.products[0]?.lastKnownPriceMinor).toBe(625);
+    expect(final.products[0]?.purchaseCount).toBe(1);
+    expect(final.purchaseIntents).toHaveLength(2);
+  });
+});

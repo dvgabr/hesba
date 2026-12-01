@@ -1,0 +1,73 @@
+import {
+  aggregateByCategory,
+  aggregateByMonth,
+  calculatePriceStatistics,
+  normalizePricePoint,
+  priceChartPoints,
+  topProducts,
+} from '@/utils/prices';
+
+const points = [
+  { purchasedAt: 1, totalPriceMinor: 800, quantity: 2, unit: 'kg' as const },
+  { purchasedAt: 2, totalPriceMinor: 1000, quantity: 2, unit: 'kg' as const },
+  { purchasedAt: 3, totalPriceMinor: 900, quantity: 2, unit: 'kg' as const },
+];
+
+describe('price utilities', () => {
+  it('normalizes grams to kilograms for comparison', () => {
+    const point = normalizePricePoint({
+      purchasedAt: 1,
+      totalPriceMinor: 500,
+      quantity: 1000,
+      unit: 'g',
+    });
+    expect(point.comparable).toBe(true);
+    expect(point.canonicalUnit).toBe('kg');
+    expect(point.canonicalUnitPriceMinor).toBe(500);
+  });
+
+  it('calculates price statistics without overwriting history', () => {
+    const stats = calculatePriceStatistics(points);
+    expect(stats.count).toBe(3);
+    expect(stats.latestMinor).toBe(450);
+    expect(stats.lowestMinor).toBe(400);
+    expect(stats.highestMinor).toBe(500);
+    expect(stats.averageMinor).toBe(450);
+    expect(stats.totalSpentMinor).toBe(2700);
+  });
+
+  it('aggregates by category and month', () => {
+    expect(
+      aggregateByCategory([
+        { categoryId: 'a', totalPriceMinor: 100 },
+        { categoryId: 'a', totalPriceMinor: 200 },
+        { categoryId: 'b', totalPriceMinor: 50 },
+      ]),
+    ).toEqual({ a: 300, b: 50 });
+
+    const months = aggregateByMonth([
+      { purchasedAt: Date.UTC(2026, 0, 5), totalPriceMinor: 100 },
+      { purchasedAt: Date.UTC(2026, 0, 20), totalPriceMinor: 200 },
+      { purchasedAt: Date.UTC(2026, 1, 1), totalPriceMinor: 50 },
+    ]);
+    expect(months).toHaveLength(2);
+    expect(months[0]).toMatchObject({ key: '2026-01', totalMinor: 300, purchaseCount: 2 });
+  });
+
+  it('ranks top products by spend', () => {
+    const ranked = topProducts([
+      { productId: 'rice', productNameSnapshot: 'Rice', totalPriceMinor: 100 },
+      { productId: 'rice', productNameSnapshot: 'Rice', totalPriceMinor: 150 },
+      { productId: 'milk', productNameSnapshot: 'Milk', totalPriceMinor: 80 },
+    ]);
+    expect(ranked[0]).toMatchObject({ key: 'rice', totalMinor: 250 });
+  });
+
+  it('maps price values into chart coordinates', () => {
+    expect(priceChartPoints([])).toEqual([]);
+    expect(priceChartPoints([10])).toHaveLength(1);
+    const coordinates = priceChartPoints([10, 20, 30], 100, 50, 10);
+    expect(coordinates[0]).toMatchObject({ x: 10, y: 40 });
+    expect(coordinates[2]).toMatchObject({ x: 90, y: 10 });
+  });
+});

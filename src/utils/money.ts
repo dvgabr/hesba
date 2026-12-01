@@ -1,0 +1,48 @@
+import type { CurrencyCode } from '@/types';
+import { CURRENCY_LOCALE, DEFAULT_CURRENCY } from '@/constants/config';
+
+/** Parse a decimal money string into integer minor units without float drift. */
+export function toMinor(value: string | number): number {
+  const text = typeof value === 'number' ? value.toFixed(2) : value.trim();
+  const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(text);
+  if (!match) throw new Error(`Invalid money value: ${value}`);
+  const sign = match[1] === '-' ? -1 : 1;
+  const major = Number(match[2]);
+  const minorPart = (match[3] ?? '').padEnd(2, '0');
+  if (!Number.isSafeInteger(major)) throw new Error(`Money value too large: ${value}`);
+  return sign * (major * 100 + Number(minorPart));
+}
+
+export function fromMinor(minor: number): number {
+  return minor / 100;
+}
+
+export function sumMinor(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+/** Computes price per unit, rounded to the nearest minor unit. */
+export function unitPriceMinor(totalPriceMinor: number, quantity: number): number | undefined {
+  if (!Number.isFinite(quantity) || quantity <= 0) return undefined;
+  return Math.round(totalPriceMinor / quantity);
+}
+
+export function formatMoney(amountMinor: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
+  return new Intl.NumberFormat(CURRENCY_LOCALE[currency], {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(fromMinor(amountMinor));
+}
+
+/** Percentage change from previous to current; undefined when no baseline exists. */
+export function percentChange(current: number, previous: number): number | undefined {
+  if (previous === 0) return undefined;
+  return ((current - previous) / Math.abs(previous)) * 100;
+}
+
+/** Guard against NaNs entering Firestore from corrupted local data. */
+export function safeMinor(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : fallback;
+}

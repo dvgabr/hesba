@@ -1,0 +1,133 @@
+import { z } from 'zod';
+import { LIST_STATUSES, QUANTITY_UNITS } from '@/types';
+import { toMinor } from './money';
+
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Name must be at least 2 characters')
+  .max(60, 'Name is too long');
+
+export const displayNameFormSchema = z.object({ displayName: displayNameSchema });
+
+export const moneyInputSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+(?:\.\d{1,2})?$/, 'Enter a valid positive amount')
+  .transform(toMinor)
+  .refine((value) => value > 0, 'Amount must be greater than zero');
+
+export const quantitySchema = z.coerce
+  .number()
+  .positive('Quantity must be greater than zero')
+  .max(100_000, 'Quantity is too large')
+  .refine((value) => Number.isFinite(value), 'Quantity must be a number');
+
+export const listFormSchema = z.object({
+  name: z.string().trim().min(2, 'List name is required').max(100),
+  description: z.string().trim().max(500).optional().or(z.literal('')).transform((value) => value || undefined),
+  shoppingDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .or(z.literal(''))
+    .transform((value) => value || undefined),
+  status: z.enum(LIST_STATUSES),
+});
+
+export type ListFormInput = z.input<typeof listFormSchema>;
+export type ListFormValues = z.output<typeof listFormSchema>;
+
+export const itemFormSchema = z
+  .object({
+    productId: z.string().min(1).optional().or(z.literal('')).transform((value) => value || undefined),
+    productNameSnapshot: z.string().trim().min(1, 'Product is required').max(120),
+    quantity: quantitySchema,
+    unit: z.enum(QUANTITY_UNITS),
+    customUnit: z.string().trim().min(1).max(40).optional().or(z.literal('')).transform((value) => value || undefined),
+    categoryId: z.string().min(1, 'Category is required'),
+    notes: z.string().trim().max(400).optional().or(z.literal('')).transform((value) => value || undefined),
+  })
+  .superRefine((value, context) => {
+    if (value.unit === 'other' && !value.customUnit) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['customUnit'],
+        message: 'Enter a custom unit',
+      });
+    }
+  });
+
+export type ItemFormInput = z.input<typeof itemFormSchema>;
+export type ItemFormValues = z.output<typeof itemFormSchema>;
+
+export const productFormSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Product name is required').max(120),
+    categoryId: z.string().min(1, 'Category is required'),
+    defaultUnit: z.enum(QUANTITY_UNITS),
+    customUnit: z.string().trim().min(1).max(40).optional().or(z.literal('')).transform((value) => value || undefined),
+  })
+  .superRefine((value, context) => {
+    if (value.defaultUnit === 'other' && !value.customUnit) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['customUnit'],
+        message: 'Enter a custom unit',
+      });
+    }
+  });
+
+export type ProductFormInput = z.input<typeof productFormSchema>;
+export type ProductFormValues = z.output<typeof productFormSchema>;
+
+export const purchaseOutcomeSchema = z.enum(['purchased', 'partially_purchased', 'unavailable']);
+
+export const purchaseFormSchema = z
+  .object({
+    outcome: purchaseOutcomeSchema,
+    quantity: z
+      .string()
+      .trim()
+      .regex(/^\d+(?:\.\d{1,2})?$/, 'Enter a valid quantity')
+      .transform(Number)
+      .refine((value) => Number.isFinite(value) && value <= 100_000, 'Quantity is too large'),
+    totalPrice: z
+      .string()
+      .trim()
+      .regex(/^\d+(?:\.\d{1,2})?$/, 'Enter a valid positive amount')
+      .transform(toMinor),
+    storeName: z.string().trim().max(100).optional().or(z.literal('')).transform((value) => value || undefined),
+    notes: z.string().trim().max(400).optional().or(z.literal('')).transform((value) => value || undefined),
+  })
+  .superRefine((value, context) => {
+    if (value.outcome === 'unavailable') {
+      if (value.quantity !== 0) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['quantity'], message: 'Unavailable items use quantity 0' });
+      }
+      if (value.totalPrice !== 0) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['totalPrice'], message: 'Unavailable items cannot have a price' });
+      }
+      return;
+    }
+    if (value.quantity <= 0) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ['quantity'], message: 'Quantity must be greater than zero' });
+    }
+    if (value.totalPrice <= 0) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ['totalPrice'], message: 'Price must be greater than zero' });
+    }
+  });
+
+export type PurchaseFormInput = z.input<typeof purchaseFormSchema>;
+export type PurchaseFormValues = z.output<typeof purchaseFormSchema>;
+
+export const categoryFormSchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  icon: z.string().min(1),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use a hex color'),
+});
+
+export function firstValidationMessage(error: z.ZodError): string {
+  return error.issues[0]?.message ?? 'Invalid input';
+}

@@ -1,0 +1,120 @@
+import type { Category } from '@/types';
+import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
+import { AppError } from '@/services/errors';
+import {
+  LOCAL_HOUSEHOLD_ID,
+  logActivity,
+  mutateLocalData,
+  watchLocalRows,
+} from '@/services/local/db';
+import { createId } from '@/utils/id';
+import { categoryFormSchema, firstValidationMessage } from '@/utils/validation';
+
+export interface CategoryInput {
+  name: string;
+  icon: string;
+  color: string;
+}
+
+export function watchCategories(
+  _householdId: string,
+  listener: (categories: Category[]) => void,
+  onError?: (error: unknown) => void,
+): () => void {
+  return watchLocalRows(
+    (data) => data.categories,
+    (categories) => listener([...categories].sort((a, b) => a.name.localeCompare(b.name))),
+    onError,
+  );
+}
+
+/** Local storage is seeded with defaults; this keeps older installs safe. */
+export function visibleCategories(categories: readonly Category[], householdId: string): Category[] {
+  const now = Date.now();
+  const source = categories.length > 0
+    ? categories.filter((category) => category.isActive)
+    : DEFAULT_CATEGORIES.map((category) => toCategory(category, householdId || LOCAL_HOUSEHOLD_ID, now));
+  return [...source].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Category names are free text; whatever the user typed is the display name. */
+export function categoryName(category: Category): string {
+  return category.name;
+}
+
+function parseInput(values: CategoryInput) {
+  const parsed = categoryFormSchema.safeParse(values);
+  if (!parsed.success) {
+    throw new AppError('category/invalid', firstValidationMessage(parsed.error));
+  }
+  return parsed.data;
+}
+
+function assertUniqueName(categories: readonly Category[], name: string, ignoreId?: string): void {
+  const normalized = name.trim().toLocaleLowerCase();
+  const duplicate = categories.some(
+    (category) =>
+      category.isActive &&
+      category.id !== ignoreId &&
+      category.name.trim().toLocaleLowerCase() === normalized,
+  );
+  if (duplicate) {
+    throw new AppError('category/duplicate', 'A category with this name already exists.');
+  }
+}
+
+export async function createCategory(values: CategoryInput): Promise<Category> {
+  const input = parseInput(values);
+  const now = Date.now();
+  const category: Category = {
+    id: createId(),
+    householdId: LOCAL_HOUSEHOLD_ID,
+    name: input.name,
+    icon: input.icon,
+    color: input.color,
+    isActive: true,
+    isDefault: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await mutateLocalData((data) => {
+    assertUniqueName(data.categories, input.name);
+    data.categories.push(category);
+    logActivity(data, 'category_created', 'category', category.id, { name: category.name });
+  });
+  return category;
+}
+
+export async function updateCategory(id: string, values: CategoryInput): Promise<void> {
+  const input = parseInput(values);
+  await mutateLocalData((data) => {
+    const category = data.categories.find((candidate) => candidate.id === id);
+    if (!category) throw new AppError('category/missing', 'This category no longer exists.');
+    assertUniqueName(data.categories, input.name, id);
+    category.name = input.name;
+    category.icon = input.icon;
+    category.color = input.color;
+    category.updatedAt = Date.now();
+    logActivity(data, 'category_updated', 'category', id, { name: category.name });
+  });
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  await mutateLocalData((data) => {
+    const category = data.categories.find((candidate) => candidate.id === id);
+    if (!category) throw new AppError('category/missing', 'This category no longer exists.');
+    const inUse =
+      data.products.some((product) => product.categoryId === id) ||
+      data.items.some((item) => item.categoryId === id) ||
+      data.purchases.some((purchase) => purchase.categoryId === id);
+    if (inUse) {
+      throw new AppError(
+        'category/in-use',
+        'This category is used by products or purchases. Change them before deleting it.',
+      );
+    }
+    data.categories = data.categories.filter((candidate) => candidate.id !== id);
+    logActivity(data, 'category_deleted', 'category', id, { name: category.name });
+  });
+}

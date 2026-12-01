@@ -1,0 +1,176 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
+import type {
+  ActivityAction,
+  ActivityLog,
+  Category,
+  Product,
+  Purchase,
+  PurchaseIntent,
+  ShoppingList,
+  ShoppingListItem,
+} from '@/types';
+
+/**
+ * The app is device-only. AsyncStorage is the durable store and a module-level
+ * cache keeps reads synchronous for watchers. Every mutation is persisted once
+ * and then published to subscribers, which gives the UI immediate updates.
+ */
+const STORAGE_KEY = 'family-expenses-local-db-v1';
+export const LOCAL_HOUSEHOLD_ID = 'local-household';
+export const LOCAL_USER_ID = 'local-user';
+
+export interface LocalData {
+  version: 1;
+  categories: Category[];
+  shoppingLists: ShoppingList[];
+  items: ShoppingListItem[];
+  products: Product[];
+  purchases: Purchase[];
+  purchaseIntents: PurchaseIntent[];
+  activityLogs: ActivityLog[];
+}
+
+function emptyData(now: number): LocalData {
+  return {
+    version: 1,
+    categories: DEFAULT_CATEGORIES.map((category) => toCategory(category, LOCAL_HOUSEHOLD_ID, now)),
+    shoppingLists: [],
+    items: [],
+    products: [],
+    purchases: [],
+    purchaseIntents: [],
+    activityLogs: [],
+  };
+}
+
+function array<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
+function parseData(raw: string | null): LocalData {
+  if (!raw) return emptyData(Date.now());
+  try {
+    const value = JSON.parse(raw) as Partial<LocalData>;
+    const fallback = emptyData(Date.now());
+    return {
+      version: 1,
+      categories: array<Category>(value.categories).length > 0 ? array<Category>(value.categories) : fallback.categories,
+      shoppingLists: array<ShoppingList>(value.shoppingLists),
+      items: array<ShoppingListItem>(value.items),
+      products: array<Product>(value.products),
+      purchases: array<Purchase>(value.purchases),
+      purchaseIntents: array<PurchaseIntent>(value.purchaseIntents),
+      activityLogs: array<ActivityLog>(value.activityLogs),
+    };
+  } catch {
+    return emptyData(Date.now());
+  }
+}
+
+let cache: LocalData | null = null;
+let loading: Promise<LocalData> | null = null;
+const listeners = new Set<(data: LocalData) => void>();
+
+function load(): Promise<LocalData> {
+  if (cache) return Promise.resolve(cache);
+  if (loading) return loading;
+  loading = AsyncStorage.getItem(STORAGE_KEY)
+    .then((raw) => {
+      cache = parseData(raw);
+      return cache;
+    })
+    .finally(() => {
+      loading = null;
+    });
+  return loading;
+}
+
+function publish(): void {
+  if (!cache) return;
+  const snapshot = cache;
+  listeners.forEach((listener) => listener(snapshot));
+}
+
+export async function readLocalData(): Promise<LocalData> {
+  return load();
+}
+
+export function peekLocalData(): LocalData | null {
+  return cache;
+}
+
+export function subscribeLocalData(
+  listener: (data: LocalData) => void,
+  onError?: (error: unknown) => void,
+): () => void {
+  let active = true;
+  listeners.add(listener);
+  if (cache) {
+    listener(cache);
+  } else {
+    void load().then((data) => {
+      if (active) listener(data);
+    }).catch((error) => {
+      if (active) onError?.(error);
+    });
+  }
+  return () => {
+    active = false;
+    listeners.delete(listener);
+  };
+}
+
+export function watchLocalRows<T>(
+  select: (data: LocalData) => readonly T[],
+  listener: (rows: T[]) => void,
+  onError?: (error: unknown) => void,
+): () => void {
+  return subscribeLocalData((data) => listener([...select(data)]), onError);
+}
+
+export async function mutateLocalData<T>(mutator: (data: LocalData) => T): Promise<T> {
+  const data = await load();
+  const result = mutator(data);
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  publish();
+  return result;
+}
+
+export function logActivity(
+  data: LocalData,
+  action: ActivityAction,
+  entityType: string,
+  entityId: string,
+  metadata: ActivityLog['metadata'] = {},
+): void {
+  data.activityLogs.unshift({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    householdId: LOCAL_HOUSEHOLD_ID,
+    action,
+    entityType,
+    entityId,
+    performedBy: LOCAL_USER_ID,
+    createdAt: Date.now(),
+    metadata,
+  });
+}
+
+export function recalculateListTotals(
+  data: LocalData,
+  list: ShoppingList,
+  products: readonly Product[] = data.products,
+): void {
+  const items = data.items.filter((item) => item.listId === list.id);
+  const productById = new Map(products.map((product) => [product.id, product]));
+  list.itemCount = items.length;
+  list.purchasedCount = items.filter((item) => item.status === 'purchased' || item.status === 'partially_purchased').length;
+  list.actualTotalMinor = items.reduce((total, item) => total + (item.actualPriceMinor ?? 0), 0);
+  list.estimatedTotalMinor = items.reduce((total, item) => {
+    if (item.status !== 'pending' || !item.productId) return total;
+    const product = productById.get(item.productId);
+    const unitPrice = product?.lastKnownPriceMinor ?? 0;
+    return total + Math.round(unitPrice * item.quantity);
+  }, 0);
+}

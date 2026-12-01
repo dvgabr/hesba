@@ -1,0 +1,262 @@
+import type { ItemStatus, ListStatus, ShoppingList, ShoppingListItem } from '@/types';
+import { AppError, toAppError } from '@/services/errors';
+import {
+  LOCAL_HOUSEHOLD_ID,
+  logActivity,
+  mutateLocalData,
+  recalculateListTotals,
+  watchLocalRows,
+} from '@/services/local/db';
+import { createId } from '@/utils/id';
+import type { ItemFormValues, ListFormValues } from '@/utils/validation';
+import { assertItemEditable, assertListEditable } from './conflicts';
+
+function sortLists(lists: readonly ShoppingList[]): ShoppingList[] {
+  return [...lists].sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+function sortItems(items: readonly ShoppingListItem[]): ShoppingListItem[] {
+  return [...items].sort((a, b) => a.addedAt - b.addedAt || a.id.localeCompare(b.id));
+}
+
+export function watchShoppingLists(
+  _householdId: string,
+  listener: (lists: ShoppingList[]) => void,
+  status?: ListStatus,
+  onError?: (error: unknown) => void,
+): () => void {
+  return watchLocalRows(
+    (data) => data.shoppingLists,
+    (lists) => listener(sortLists(status ? lists.filter((list) => list.status === status) : lists)),
+    onError,
+  );
+}
+
+export function watchShoppingList(
+  _householdId: string,
+  listId: string,
+  listener: (list: ShoppingList | null) => void,
+  onError?: (error: unknown) => void,
+): () => void {
+  return watchLocalRows(
+    (data) => data.shoppingLists,
+    (lists) => listener(lists.find((list) => list.id === listId) ?? null),
+    onError,
+  );
+}
+
+export function watchListItems(
+  _householdId: string,
+  listId: string,
+  listener: (items: ShoppingListItem[]) => void,
+  onError?: (error: unknown) => void,
+): () => void {
+  return watchLocalRows(
+    (data) => data.items,
+    (items) => listener(sortItems(items.filter((item) => item.listId === listId))),
+    onError,
+  );
+}
+
+export async function createShoppingList(
+  _householdId: string,
+  uid: string,
+  values: ListFormValues,
+): Promise<string> {
+  const id = createId();
+  try {
+    await mutateLocalData((data) => {
+      const now = Date.now();
+      data.shoppingLists.unshift({
+        id,
+        householdId: LOCAL_HOUSEHOLD_ID,
+        name: values.name,
+        description: values.description,
+        shoppingDate: values.shoppingDate,
+        status: values.status,
+        createdBy: uid,
+        createdAt: now,
+        updatedAt: now,
+        updatedBy: uid,
+        completedAt: values.status === 'completed' ? now : undefined,
+        itemCount: 0,
+        purchasedCount: 0,
+        estimatedTotalMinor: 0,
+        actualTotalMinor: 0,
+      });
+      logActivity(data, 'list_created', 'shoppingList', id, { name: values.name });
+    });
+    return id;
+  } catch (error) {
+    throw toAppError(error, 'Unable to create the list');
+  }
+}
+
+export async function updateShoppingList(
+  _householdId: string,
+  listId: string,
+  uid: string,
+  values: ListFormValues,
+): Promise<void> {
+  try {
+    await mutateLocalData((data) => {
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (!list) throw new AppError('list/missing', 'This list no longer exists.');
+      assertListEditable(list.status as ListStatus);
+      const now = Date.now();
+      Object.assign(list, {
+        name: values.name,
+        description: values.description,
+        shoppingDate: values.shoppingDate,
+        status: values.status,
+        completedAt: values.status === 'completed' ? list.completedAt ?? now : undefined,
+        updatedAt: now,
+        updatedBy: uid,
+      });
+      logActivity(data, 'list_updated', 'shoppingList', listId, { name: values.name });
+    });
+  } catch (error) {
+    throw toAppError(error, 'Unable to update the list');
+  }
+}
+
+export async function setListStatus(
+  _householdId: string,
+  listId: string,
+  uid: string,
+  status: ListStatus,
+): Promise<void> {
+  try {
+    await mutateLocalData((data) => {
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (!list) throw new AppError('list/missing', 'This list no longer exists.');
+      const now = Date.now();
+      list.status = status;
+      list.completedAt = status === 'completed' ? list.completedAt ?? now : undefined;
+      list.updatedAt = now;
+      list.updatedBy = uid;
+      logActivity(data, status === 'archived' ? 'list_archived' : 'list_updated', 'shoppingList', listId, { status });
+    });
+  } catch (error) {
+    throw toAppError(error, 'Unable to change the list status');
+  }
+}
+
+export async function deleteShoppingList(_householdId: string, listId: string): Promise<void> {
+  try {
+    await mutateLocalData((data) => {
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (!list) return;
+      const finalized = data.items.some((item) => item.listId === listId && item.status !== 'pending');
+      if (finalized) {
+        throw new AppError('list/has-purchases', 'Archive this list instead of deleting recorded purchases.');
+      }
+      data.shoppingLists = data.shoppingLists.filter((entry) => entry.id !== listId);
+      data.items = data.items.filter((item) => item.listId !== listId);
+      data.purchaseIntents = data.purchaseIntents.filter((intent) => intent.listId !== listId);
+    });
+  } catch (error) {
+    throw toAppError(error, 'Unable to delete the list');
+  }
+}
+
+export async function addListItem(
+  _householdId: string,
+  listId: string,
+  uid: string,
+  values: ItemFormValues,
+): Promise<string> {
+  const id = createId();
+  try {
+    await mutateLocalData((data) => {
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (!list) throw new AppError('list/missing', 'This list no longer exists.');
+      assertListEditable(list.status as ListStatus);
+      const now = Date.now();
+      data.items.push({
+        id,
+        householdId: LOCAL_HOUSEHOLD_ID,
+        listId,
+        productId: values.productId,
+        productNameSnapshot: values.productNameSnapshot,
+        quantity: values.quantity,
+        unit: values.unit,
+        customUnit: values.customUnit,
+        categoryId: values.categoryId,
+        notes: values.notes,
+        status: 'pending',
+        addedBy: uid,
+        addedAt: now,
+        updatedAt: now,
+        updatedBy: uid,
+      });
+      recalculateListTotals(data, list);
+      logActivity(data, 'item_added', 'shoppingListItem', id, {
+        name: values.productNameSnapshot,
+        quantity: values.quantity,
+      });
+    });
+    return id;
+  } catch (error) {
+    throw toAppError(error, 'Unable to add the product');
+  }
+}
+
+/** Audit-safe item edit: the product name and all purchase fields stay immutable. */
+export async function updateListItem(
+  _householdId: string,
+  listId: string,
+  itemId: string,
+  uid: string,
+  values: ItemFormValues,
+): Promise<void> {
+  try {
+    await mutateLocalData((data) => {
+      const item = data.items.find((entry) => entry.id === itemId && entry.listId === listId);
+      if (!item) throw new AppError('item/missing', 'This product no longer exists.');
+      assertItemEditable(item.status as ItemStatus);
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (list) assertListEditable(list.status as ListStatus);
+      const now = Date.now();
+      Object.assign(item, {
+        quantity: values.quantity,
+        unit: values.unit,
+        customUnit: values.customUnit,
+        categoryId: values.categoryId,
+        notes: values.notes,
+        updatedAt: now,
+        updatedBy: uid,
+      });
+      if (list) recalculateListTotals(data, list);
+      logActivity(data, 'item_updated', 'shoppingListItem', itemId, { name: item.productNameSnapshot });
+    });
+  } catch (error) {
+    throw toAppError(error, 'Unable to update the product');
+  }
+}
+
+export async function deleteListItem(
+  _householdId: string,
+  listId: string,
+  itemId: string,
+  uid: string,
+): Promise<void> {
+  try {
+    await mutateLocalData((data) => {
+      const item = data.items.find((entry) => entry.id === itemId && entry.listId === listId);
+      if (!item) return;
+      assertItemEditable(item.status as ItemStatus);
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (list) assertListEditable(list.status as ListStatus);
+      data.items = data.items.filter((entry) => entry.id !== itemId);
+      if (list) {
+        recalculateListTotals(data, list);
+        list.updatedAt = Date.now();
+        list.updatedBy = uid;
+      }
+      logActivity(data, 'item_removed', 'shoppingListItem', itemId, { name: item.productNameSnapshot });
+    });
+  } catch (error) {
+    throw toAppError(error, 'Unable to remove the product');
+  }
+}
