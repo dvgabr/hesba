@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -11,7 +11,7 @@ import {
   SectionHeader,
   StatePanel,
 } from '@/components/common';
-import { BarChart, DonutChart, LineChart } from '@/components/charts';
+import { BarChart, ChartFallback, DonutChart, LineChart } from '@/components/charts/lazy';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import { useAllPurchases } from '@/features/purchases/useAllPurchases';
@@ -184,11 +184,13 @@ export default function ExpensesScreen() {
 
           <Card className="mb-4">
             <SectionHeader title={t.monthlyTrend} className="mb-2" />
-            <LineChart
-              values={trendValues}
-              labels={trendKeys.map((key) => monthLabel(key, language))}
-              testID="monthly-spending-chart"
-            />
+            <Suspense fallback={<ChartFallback height={140} />}>
+              <LineChart
+                values={trendValues}
+                labels={trendKeys.map((key) => monthLabel(key, language))}
+                testID="monthly-spending-chart"
+              />
+            </Suspense>
           </Card>
 
           <Card className="mb-4">
@@ -197,12 +199,14 @@ export default function ExpensesScreen() {
               <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
             ) : (
               <>
-                <DonutChart
-                  segments={donutSegments}
-                  centerLabel={monthLabel(selectedKey, language)}
-                  centerValue={formatMoney(selectedTotal, currency)}
-                  testID="category-breakdown-chart"
-                />
+                <Suspense fallback={<ChartFallback height={160} />}>
+                  <DonutChart
+                    segments={donutSegments}
+                    centerLabel={monthLabel(selectedKey, language)}
+                    centerValue={formatMoney(selectedTotal, currency)}
+                    testID="category-breakdown-chart"
+                  />
+                </Suspense>
                 <View className="mt-3 gap-2">
                   {donutSegments.map((segment) => (
                     <View key={segment.label} className="flex-row items-center justify-between gap-3">
@@ -225,11 +229,13 @@ export default function ExpensesScreen() {
             {donutSegments.length === 0 ? (
               <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
             ) : (
-              <BarChart
-                values={donutSegments.map((segment) => segment.value)}
-                labels={donutSegments.map((segment) => segment.label.split(' ')[0] ?? segment.label)}
-                testID="category-comparison-chart"
-              />
+              <Suspense fallback={<ChartFallback height={120} />}>
+                <BarChart
+                  values={donutSegments.map((segment) => segment.value)}
+                  labels={donutSegments.map((segment) => segment.label.split(' ')[0] ?? segment.label)}
+                  testID="category-comparison-chart"
+                />
+              </Suspense>
             )}
           </Card>
 

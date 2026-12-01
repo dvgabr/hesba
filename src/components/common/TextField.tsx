@@ -9,6 +9,8 @@ interface TextFieldProps extends Omit<TextInputProps, 'onChangeText'> {
   value: string;
   onChangeText: (value: string) => void;
   error?: string;
+  /** Override the text direction, e.g. for an English name inside an Arabic UI. */
+  direction?: 'ltr' | 'rtl' | 'auto';
 }
 
 export function TextField({
@@ -19,11 +21,14 @@ export function TextField({
   keyboardType = 'default',
   autoCapitalize = 'sentences',
   error,
+  direction,
   testID,
   ...props
 }: TextFieldProps) {
   const { palette } = useAppTheme();
   const language = useLanguage();
+  const writingDirection = direction ?? (language === 'ar' ? 'rtl' : 'ltr');
+  const textAlign = writingDirection === 'rtl' ? 'right' : writingDirection === 'ltr' ? 'left' : undefined;
 
   return (
     <View className="mb-4">
@@ -45,7 +50,8 @@ export function TextField({
           backgroundColor: palette.surface,
           borderColor: error ? palette.danger : palette.border,
           color: palette.text,
-          writingDirection: language === 'ar' ? 'rtl' : 'ltr',
+          writingDirection,
+          textAlign,
         }}
       />
       {error ? (

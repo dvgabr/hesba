@@ -42,12 +42,16 @@ export default function CreateProductScreen() {
     resolver: zodResolver(productFormSchema),
     defaultValues: {
       name: initialName,
+      nameEn: '',
+      nameAr: '',
       categoryId: categories[0]?.id ?? 'other',
       defaultUnit: 'piece',
       customUnit: '',
     },
   });
   const name = useWatch({ control: form.control, name: 'name' }) ?? '';
+  const nameEn = useWatch({ control: form.control, name: 'nameEn' }) ?? '';
+  const nameAr = useWatch({ control: form.control, name: 'nameAr' }) ?? '';
   const categoryId = useWatch({ control: form.control, name: 'categoryId' }) ?? 'other';
   const defaultUnit = useWatch({ control: form.control, name: 'defaultUnit' }) ?? 'piece';
   const customUnit = useWatch({ control: form.control, name: 'customUnit' }) ?? '';
@@ -100,6 +104,23 @@ export default function CreateProductScreen() {
         onBlur={() => void form.trigger('name')}
         error={form.formState.errors.name?.message}
         testID="product-name-input"
+      />
+
+      <TextField
+        label={`${t.productNameEn} (${t.optional})`}
+        value={nameEn}
+        onChangeText={(value) => form.setValue('nameEn', value)}
+        direction="ltr"
+        autoCapitalize="words"
+        testID="product-name-en-input"
+      />
+
+      <TextField
+        label={`${t.productNameAr} (${t.optional})`}
+        value={nameAr}
+        onChangeText={(value) => form.setValue('nameAr', value)}
+        direction="rtl"
+        testID="product-name-ar-input"
       />
 
       <AppText variant="caption" muted className="mb-2">{t.category}</AppText>

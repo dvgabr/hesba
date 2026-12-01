@@ -62,6 +62,28 @@ describe('validation schemas', () => {
     expect(productFormSchema.safeParse({ ...productBase, customUnit: 'Sachet' }).success).toBe(true);
   });
 
+  it('accepts English, Arabic, or both product names', () => {
+    const base = {
+      name: '',
+      nameEn: '',
+      nameAr: '',
+      categoryId: 'groceries',
+      defaultUnit: 'kg',
+      customUnit: '',
+    } as const;
+
+    expect(productFormSchema.safeParse(base).success).toBe(false);
+    expect(productFormSchema.parse({ ...base, nameAr: 'أرز' })).toMatchObject({
+      name: undefined,
+      nameEn: undefined,
+      nameAr: 'أرز',
+    });
+    expect(productFormSchema.parse({ ...base, nameEn: 'Rice', nameAr: 'أرز' })).toMatchObject({
+      nameEn: 'Rice',
+      nameAr: 'أرز',
+    });
+  });
+
   it('validates purchase outcomes and derives the total from the unit price', () => {
     expect(purchaseFormSchema.parse({
       outcome: 'purchased',

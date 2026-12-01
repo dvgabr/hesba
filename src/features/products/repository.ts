@@ -35,11 +35,29 @@ export function watchProduct(
   );
 }
 
+/** All names a product can be recognized by, normalized for comparison. */
+function productNames(values: CreateProductInput): string[] {
+  return [...new Set(
+    [values.name, values.nameEn, values.nameAr]
+      .filter((value): value is string => typeof value === 'string' && value.length > 0)
+      .map(normalizeText)
+      .filter(Boolean),
+  )];
+}
+
+function matchesAnyName(product: Product, normalizedNames: readonly string[]): boolean {
+  const terms = new Set(product.normalizedNames.map(normalizeText));
+  for (const value of [product.name, product.nameEn, product.nameAr]) {
+    if (value) terms.add(normalizeText(value));
+  }
+  return normalizedNames.some((name) => terms.has(name));
+}
+
 export async function findProductByName(_householdId: string, name: string): Promise<Product | null> {
   const normalized = normalizeText(name);
   if (!normalized) return null;
   const data = await readLocalData();
-  return data.products.find((product) => product.normalizedNames.includes(normalized)) ?? null;
+  return data.products.find((product) => matchesAnyName(product, [normalized])) ?? null;
 }
 
 export interface CreateProductResult {
@@ -47,25 +65,34 @@ export interface CreateProductResult {
   created: boolean;
 }
 
-/** Reuses an exact normalized name before adding a new catalog entry. */
+/** Bilingual names are optional so existing callers can create a single-name product. */
+export type CreateProductInput = Omit<ProductFormValues, 'nameEn' | 'nameAr'> &
+  Partial<Pick<ProductFormValues, 'nameEn' | 'nameAr'>>;
+
+/** Reuses an existing product when any of the supplied names already exists. */
 export async function createProduct(
   _householdId: string,
   uid: string,
-  values: ProductFormValues,
+  values: CreateProductInput,
 ): Promise<CreateProductResult> {
   try {
-    const existing = await findProductByName(_householdId, values.name);
+    const names = productNames(values);
+    const data = await readLocalData();
+    const existing = data.products.find((product) => matchesAnyName(product, names));
     if (existing) return { productId: existing.id, created: false };
 
+    const primaryName = values.name ?? values.nameEn ?? values.nameAr;
+    if (!primaryName) throw new Error('A product name is required.');
     const id = createId();
-    const names = [values.name].map(normalizeText);
     await mutateLocalData((data) => {
       const now = Date.now();
       data.products.push({
         id,
         householdId: LOCAL_HOUSEHOLD_ID,
-        name: values.name,
-        normalizedNames: [...new Set(names)],
+        name: primaryName,
+        nameEn: values.nameEn,
+        nameAr: values.nameAr,
+        normalizedNames: names,
         categoryId: values.categoryId,
         defaultUnit: values.defaultUnit,
         customUnit: values.customUnit,

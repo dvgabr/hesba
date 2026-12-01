@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { AppText, BackToHomeButton, Card, CategoryIcon, DetailRow, PrimaryButton, Screen, ScreenHeader, SectionHeader, StatePanel } from '@/components/common';
-import { PriceLineChart } from '@/components/charts';
+import { ChartFallback, PriceLineChart } from '@/components/charts/lazy';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import { useProductPurchases } from '@/features/purchases/useProductPurchases';
@@ -111,7 +113,9 @@ export default function ProductDetailScreen() {
       ) : (
         <View>
           <Card className="mb-4">
-            <PriceLineChart values={chartValues} testID="product-price-chart" />
+            <Suspense fallback={<ChartFallback height={140} />}>
+              <PriceLineChart values={chartValues} testID="product-price-chart" />
+            </Suspense>
             <View className="flex-row justify-between">
               <AppText variant="caption" muted>{t.lowestPrice}</AppText>
               <AppText variant="caption">{money(statistics.lowestMinor ?? 0)}</AppText>

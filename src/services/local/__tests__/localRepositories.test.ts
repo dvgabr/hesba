@@ -79,4 +79,30 @@ describe('local-only repositories', () => {
     expect(product?.purchaseCount).toBe(1);
     expect(final.purchaseIntents).toHaveLength(2);
   });
+
+  it('stores bilingual names and reuses a product by either name', async () => {
+    const created = await createProduct('local', 'local-user', {
+      name: undefined,
+      nameEn: 'Freekeh',
+      nameAr: 'فريكة',
+      categoryId: 'groceries',
+      defaultUnit: 'kg',
+      customUnit: undefined,
+    });
+    expect(created.created).toBe(true);
+
+    const data = await readLocalData();
+    const product = data.products.find((entry) => entry.id === created.productId);
+    expect(product?.nameEn).toBe('Freekeh');
+    expect(product?.nameAr).toBe('فريكة');
+    expect(product?.normalizedNames).toEqual(expect.arrayContaining(['freekeh', 'فريكه']));
+
+    const byArabic = await createProduct('local', 'local-user', {
+      name: 'فريكة',
+      categoryId: 'groceries',
+      defaultUnit: 'kg',
+      customUnit: undefined,
+    });
+    expect(byArabic).toEqual({ productId: created.productId, created: false });
+  });
 });

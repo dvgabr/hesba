@@ -1,14 +1,22 @@
 import '../../global.css';
 
 import { Stack } from 'expo-router';
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 
 import { AppEffects } from '@/components/common/AppEffects';
+import { useAppTheme } from '@/hooks/useAppTheme';
 
 function AppRoot() {
+  const { isDark } = useAppTheme();
+
   return (
     <>
       <StatusBar style="auto" />
+      {/* Android-only: `light` means light buttons, so a dark app needs it.
+          With `enforceContrast: false` in app.json the OS stops painting its
+          own scrim behind the buttons and the app shows through instead. */}
+      <NavigationBar style={isDark ? 'light' : 'dark'} />
       <AppEffects />
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
         <Stack.Screen name="index" />

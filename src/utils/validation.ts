@@ -62,14 +62,42 @@ export const itemFormSchema = z
 export type ItemFormInput = z.input<typeof itemFormSchema>;
 export type ItemFormValues = z.output<typeof itemFormSchema>;
 
+const optionalProductName = z
+  .string()
+  .trim()
+  .max(120)
+  .optional()
+  .or(z.literal(''))
+  .transform((value) => value || undefined);
+
 export const productFormSchema = z
   .object({
-    name: z.string().trim().min(2, 'Product name is required').max(120),
+    /** Primary name in any script; kept for legacy records and quick creation. */
+    name: optionalProductName,
+    nameEn: optionalProductName,
+    nameAr: optionalProductName,
     categoryId: z.string().min(1, 'Category is required'),
     defaultUnit: z.enum(QUANTITY_UNITS),
     customUnit: z.string().trim().min(1).max(40).optional().or(z.literal('')).transform((value) => value || undefined),
   })
   .superRefine((value, context) => {
+    const names = [value.name, value.nameEn, value.nameAr].filter(
+      (name): name is string => typeof name === 'string' && name.length > 0,
+    );
+    if (names.length === 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['name'],
+        message: 'Enter the product name in English or Arabic',
+      });
+    } else if (names.every((name) => name.length < 2)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['name'],
+        message: 'Product name is too short',
+      });
+    }
+
     if (value.defaultUnit === 'other' && !value.customUnit) {
       context.addIssue({
         code: z.ZodIssueCode.custom,

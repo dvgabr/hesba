@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { View } from 'react-native';
 
 import { AppText, Card, CategoryIcon } from '@/components/common';
@@ -14,11 +16,11 @@ import { usePreferencesStore } from '@/store/preferences';
 interface ProductCardProps {
   product: Product;
   category?: Category;
-  onPress?: () => void;
-  onAdd?: () => void;
+  onPress?: (product: Product) => void;
+  onAdd?: (product: Product) => void;
 }
 
-export function ProductCard({ product, category, onPress, onAdd }: ProductCardProps) {
+function ProductCardComponent({ product, category, onPress, onAdd }: ProductCardProps) {
   const t = useStrings();
   const language = useLanguage();
   const { palette } = useAppTheme();
@@ -28,7 +30,11 @@ export function ProductCard({ product, category, onPress, onAdd }: ProductCardPr
   const showAlternate = Boolean(alternateName && alternateName !== primaryName);
 
   return (
-    <Card onPress={onPress} testID={`product-${product.id}`} className="mb-3">
+    <Card
+      onPress={onPress ? () => onPress(product) : undefined}
+      testID={`product-${product.id}`}
+      className="mb-3"
+    >
       <View className="flex-row items-start gap-3">
         {category ? <CategoryIcon icon={category.icon} color={category.color} size={40} /> : null}
         <View className="min-w-0 flex-1">
@@ -66,7 +72,7 @@ export function ProductCard({ product, category, onPress, onAdd }: ProductCardPr
             variant="caption"
             className="shrink-0 font-semibold"
             style={{ color: palette.primary }}
-            onPress={onAdd}
+            onPress={() => onAdd(product)}
             testID={`add-product-${product.id}`}
           >
             {t.addToList}
@@ -76,3 +82,6 @@ export function ProductCard({ product, category, onPress, onAdd }: ProductCardPr
     </Card>
   );
 }
+
+/** Catalog rows are recycled often; skip work when the product did not change. */
+export const ProductCard = memo(ProductCardComponent);

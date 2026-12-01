@@ -31,10 +31,6 @@ const SEED_ROWS: readonly SeedRow[] = [
   ['Dates', 'بلح', 'fruits', 'kg'],
   ['Avocado', 'أفوكادو', 'fruits', 'piece'],
   ['Apricot', 'مشمش', 'fruits', 'kg'],
-  ['Cherry', 'كرز', 'fruits', 'kg'],
-  ['Coconut', 'جوز هند', 'fruits', 'piece'],
-  ['Papaya', 'بابايا', 'fruits', 'piece'],
-  ['Red Grapefruit', 'جريب فروت', 'fruits', 'piece'],
 
   // Vegetables
   ['Tomato', 'طماطم', 'vegetables', 'kg'],
@@ -63,15 +59,10 @@ const SEED_ROWS: readonly SeedRow[] = [
   ['Dill', 'شبت', 'vegetables', 'bunch'],
   ['Mint', 'نعناع', 'vegetables', 'bunch'],
   ['Arugula', 'جرجير', 'vegetables', 'bunch'],
-  ['Celery', 'كرفس', 'vegetables', 'bunch'],
   ['Radish', 'فجل', 'vegetables', 'bunch'],
   ['Sweet Potato', 'بطاطا', 'vegetables', 'kg'],
-  ['Mushroom', 'مشروم', 'vegetables', 'pack'],
   ['Corn', 'ذرة', 'vegetables', 'piece'],
-  ['Pumpkin', 'قرع عسل', 'vegetables', 'kg'],
   ['Leek', 'كرات', 'vegetables', 'bunch'],
-  ['Artichoke', 'خرشوف', 'vegetables', 'piece'],
-  ['Taro', 'قلقاس', 'vegetables', 'kg'],
 
   // Groceries
   ['Rice', 'أرز', 'groceries', 'kg'],
@@ -108,8 +99,6 @@ const SEED_ROWS: readonly SeedRow[] = [
   ['Cheese', 'جبنة', 'groceries', 'kg'],
   ['Feta Cheese', 'جبنة فيتا', 'groceries', 'kg'],
   ['Mozzarella Cheese', 'جبنة موتزاريلا', 'groceries', 'pack'],
-  ['Cheddar Cheese', 'جبنة شيدر', 'groceries', 'pack'],
-  ['Cream Cheese', 'جبنة كريمي', 'groceries', 'box'],
   ['Eggs', 'بيض', 'groceries', 'dozen'],
   ['Bread', 'عيش', 'groceries', 'bag'],
   ['Toast Bread', 'توست', 'groceries', 'pack'],
@@ -126,8 +115,6 @@ const SEED_ROWS: readonly SeedRow[] = [
   ['Soy Sauce', 'صويا صوص', 'groceries', 'bottle'],
   ['Hot Sauce', 'شطة', 'groceries', 'bottle'],
   ['Tuna', 'تونة', 'groceries', 'can'],
-  ['Sardines', 'سردين', 'groceries', 'can'],
-  ['Corn Canned', 'ذرة معلبة', 'groceries', 'can'],
   ['Pickles', 'مخلل', 'groceries', 'jar'],
   ['Olives', 'زيتون', 'groceries', 'jar'],
   ['Chips', 'شيبسي', 'groceries', 'bag'],
@@ -142,7 +129,6 @@ const SEED_ROWS: readonly SeedRow[] = [
   ['Baking Powder', 'بيكنج بودر', 'groceries', 'pack'],
   ['Vanilla', 'فانيليا', 'groceries', 'pack'],
   ['Yeast', 'خميرة', 'groceries', 'pack'],
-  ['Gelatin', 'جيلاتين', 'groceries', 'pack'],
 ];
 
 function slug(value: string): string {
