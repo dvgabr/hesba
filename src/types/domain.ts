@@ -30,9 +30,16 @@ export const QUANTITY_UNITS = [
   'bottle',
   'carton',
   'dozen',
+  'bunch',
+  'jar',
+  'can',
+  'bar',
   'other',
 ] as const;
 export type QuantityUnit = (typeof QUANTITY_UNITS)[number];
+
+export const LANGUAGES = ['en', 'ar'] as const;
+export type Language = (typeof LANGUAGES)[number];
 
 export const CURRENCIES = ['EGP', 'USD'] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
@@ -50,6 +57,7 @@ export const ACTIVITY_ACTIONS = [
   'item_removed',
   'item_unavailable',
   'purchase_finalized',
+  'purchase_corrected',
   'category_changed',
   'category_created',
   'category_updated',
@@ -96,6 +104,8 @@ export interface ShoppingListItem {
   purchaseId?: string;
   actualQuantity?: number;
   actualPriceMinor?: number;
+  /** Unit price entered at purchase time; `actualPriceMinor` is quantity × this. */
+  actualUnitPriceMinor?: number;
   purchasedBy?: string;
   purchasedAt?: number;
   storeName?: string;
@@ -105,6 +115,8 @@ export interface Category {
   id: string;
   householdId: string;
   name: string;
+  /** Arabic display name for default categories; user categories fall back to `name`. */
+  nameAr?: string;
   icon: string;
   color: string;
   isActive: boolean;
@@ -117,6 +129,8 @@ export interface Product {
   id: string;
   householdId: string;
   name: string;
+  nameEn?: string;
+  nameAr?: string;
   normalizedNames: string[];
   categoryId: string;
   defaultUnit: QuantityUnit;
@@ -154,6 +168,10 @@ export interface Purchase {
   notes?: string;
   /** Set on reversal records. */
   correctionOf?: string;
+  /** Audit trail for in-place corrections of a finalized purchase. */
+  previousTotalPriceMinor?: number;
+  previousUnitPriceMinor?: number;
+  correctedAt?: number;
 }
 
 export type PurchaseIntentStatus = 'pending' | 'processed' | 'failed';
@@ -200,6 +218,7 @@ export interface ActivityLog {
 export interface AppSettings {
   theme: ThemePreference;
   currency: CurrencyCode;
+  language: Language;
 }
 
 export interface Session {

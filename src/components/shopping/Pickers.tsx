@@ -2,9 +2,9 @@ import { Pressable, View } from 'react-native';
 
 import { AppText, CategoryIcon } from '@/components/common';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { QUANTITY_UNITS, type Category, type QuantityUnit } from '@/types';
-import { QUANTITY_UNIT_LABELS } from '@/constants/units';
+import { unitLabel } from '@/constants/units';
 import { categoryName } from '@/features/categories/repository';
 
 interface Choice {
@@ -51,6 +51,7 @@ function ChoiceChips({
 
 export function UnitPicker({ value, onChange }: { value: QuantityUnit; onChange: (unit: QuantityUnit) => void }) {
   const t = useStrings();
+  const language = useLanguage();
   return (
     <ChoiceChips
       testID="unit-picker"
@@ -58,7 +59,7 @@ export function UnitPicker({ value, onChange }: { value: QuantityUnit; onChange:
       onChange={(next) => onChange(next as QuantityUnit)}
       choices={QUANTITY_UNITS.map((unit) => ({
         value: unit,
-        label: unit === 'other' ? t.customUnit : QUANTITY_UNIT_LABELS[unit],
+        label: unit === 'other' ? t.customUnit : unitLabel(unit, undefined, language),
       }))}
     />
   );
@@ -74,6 +75,7 @@ export function CategoryPicker({
   onChange: (categoryId: string) => void;
 }) {
   const { palette } = useAppTheme();
+  const language = useLanguage();
 
   return (
     <View className="flex-row flex-wrap gap-2" testID="category-picker">
@@ -92,7 +94,7 @@ export function CategoryPicker({
           >
             <CategoryIcon icon={category.icon} color={category.color} size={32} />
             <AppText variant="caption" className="mt-2 text-center" numberOfLines={2} style={{ color: selected ? category.color : palette.text }}>
-              {categoryName(category)}
+              {categoryName(category, language)}
             </AppText>
           </Pressable>
         );

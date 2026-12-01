@@ -1,6 +1,13 @@
-import { strings } from '@/localization';
+import { getStrings } from '@/localization';
+import { usePreferencesStore } from '@/store/preferences';
+import type { Language } from '@/types';
 
-/** The app has one fixed UI language; this hook keeps screens decoupled from it. */
+/** Active UI language; persisted with the other preferences. */
+export function useLanguage(): Language {
+  return usePreferencesStore((state) => state.language);
+}
+
+/** Dictionary for the active language. Screens re-render when it changes. */
 export function useStrings() {
-  return strings;
+  return getStrings(useLanguage());
 }

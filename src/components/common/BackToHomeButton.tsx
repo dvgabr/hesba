@@ -1,13 +1,15 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
 import { AppText } from './AppText';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 
 /** Consistent escape hatch on every detail screen. */
 export function BackToHomeButton({ testID }: { testID?: string }) {
   const t = useStrings();
+  const language = useLanguage();
   const { palette } = useAppTheme();
 
   return (
@@ -19,9 +21,11 @@ export function BackToHomeButton({ testID }: { testID?: string }) {
       className="mb-4 flex-row items-center gap-2 self-start rounded-full border px-3 py-2 active:opacity-70"
       style={{ borderColor: palette.border, backgroundColor: palette.surface }}
     >
-      <AppText variant="caption" style={{ color: palette.primary }}>
-        ‹
-      </AppText>
+      <Ionicons
+        name={language === 'ar' ? 'chevron-forward' : 'chevron-back'}
+        size={14}
+        color={palette.primary}
+      />
       <AppText variant="caption" style={{ color: palette.text }}>
         {t.backToHome}
       </AppText>

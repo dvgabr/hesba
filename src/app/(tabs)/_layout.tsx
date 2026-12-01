@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { View } from 'react-native';
 
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 
 type TabIconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -25,12 +26,18 @@ function TabIcon({
   size: number;
 }) {
   const { palette } = useAppTheme();
-  return <Ionicons name={name} size={size} color={typeof color === 'string' ? color : palette.primary} />;
+  return (
+    <View className="items-center justify-center">
+      <Ionicons name={name} size={size} color={typeof color === 'string' ? color : palette.primary} />
+    </View>
+  );
 }
 
 export default function TabsLayout() {
   const t = useStrings();
+  const language = useLanguage();
   const { palette } = useAppTheme();
+  const direction = language === 'ar' ? 'rtl' : 'ltr';
 
   return (
     <Tabs
@@ -38,7 +45,15 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
-        tabBarStyle: { backgroundColor: palette.surface, borderTopColor: palette.border },
+        tabBarStyle: {
+          backgroundColor: palette.surface,
+          borderTopColor: palette.border,
+          direction,
+        },
+        tabBarItemStyle: { alignItems: 'center', justifyContent: 'center' },
+        tabBarLabelPosition: 'below-icon',
+        tabBarIconStyle: { alignSelf: 'center' },
+        tabBarLabelStyle: { alignSelf: 'center', textAlign: 'center' },
       }}
     >
       <Tabs.Screen

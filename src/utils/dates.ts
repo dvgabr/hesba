@@ -9,11 +9,11 @@ export function monthKey(date: Date | number): string {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Half-open UTC range [start, end) for a month. */
+/** Half-open local-calendar range [start, end) for a month, matching `monthKey`. */
 export function monthRange(year: number, month: number): MonthRange {
   if (month < 1 || month > 12) throw new Error(`Invalid month: ${month}`);
-  const start = Date.UTC(year, month - 1, 1);
-  const end = Date.UTC(year, month, 1);
+  const start = new Date(year, month - 1, 1).getTime();
+  const end = new Date(year, month, 1).getTime();
   return { start, end, key: `${year}-${String(month).padStart(2, '0')}` };
 }
 

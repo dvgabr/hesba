@@ -7,11 +7,12 @@ import { AppText, BackToHomeButton, Card, CategoryIcon, PrimaryButton, Screen, S
 import { ShoppingListItemRow, StatusChip } from '@/components/shopping';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
+import { useProducts } from '@/features/products/useProducts';
 import { useRecentActivity } from '@/features/activity/useRecentActivity';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
 import { deleteListItem, deleteShoppingList, setListStatus } from '@/features/shopping-lists/repository';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import type { Category, ListStatus } from '@/types';
 import { formatDate } from '@/utils/dates';
@@ -23,6 +24,7 @@ import { useSessionStore } from '@/store/session';
 
 export default function ListDetailScreen() {
   const t = useStrings();
+  const language = useLanguage();
   const { palette } = useAppTheme();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = paramValue(params.id);
@@ -32,6 +34,7 @@ export default function ListDetailScreen() {
   const currency = usePreferencesStore((state) => state.currency);
   const { list, items, loading, error } = useListDetails(householdId, id);
   const { categories } = useCategories(householdId);
+  const { products } = useProducts(householdId);
   const { entries: activity } = useRecentActivity(householdId, 20);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -39,6 +42,7 @@ export default function ListDetailScreen() {
 
   const money = (minor: number) => formatMoney(minor, currency);
   const categoryById = new Map<string, Category>(categories.map((category) => [category.id, category]));
+  const productById = new Map(products.map((product) => [product.id, product]));
   const categoryOrder = categories.map((category) => category.id);
   const groups = groupItemsByCategory(items, categoryOrder);
   const progress = listProgress(items, list?.estimatedTotalMinor ?? 0);
@@ -184,7 +188,7 @@ export default function ListDetailScreen() {
                   {category ? <CategoryIcon icon={category.icon} color={category.color} size={36} /> : null}
                   <View className="flex-1">
                     <AppText variant="heading">
-                      {category ? categoryName(category) : group.categoryId}
+                      {category ? categoryName(category, language) : group.categoryId}
                     </AppText>
                     <AppText variant="caption" muted>
                       {`${group.purchasedCount}/${group.itemCount} ${t.purchased.toLowerCase()} · ${money(group.actualTotalMinor)}`}
@@ -199,6 +203,7 @@ export default function ListDetailScreen() {
                         key={item.id}
                         item={item}
                         category={category}
+                        product={item.productId ? productById.get(item.productId) : undefined}
                         canRemove={role === 'admin' || item.addedBy === uid}
                         canPurchase={role === 'admin' && unlocked}
                         onEdit={() => router.push({

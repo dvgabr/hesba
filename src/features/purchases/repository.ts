@@ -12,13 +12,31 @@ import {
   recalculateListTotals,
   watchLocalRows,
 } from '@/services/local/db';
-import { unitPriceMinor } from '@/utils/money';
 import { createId } from '@/utils/id';
 import type { PurchaseFormValues } from '@/utils/validation';
 import { assertItemEditable, assertListEditable } from '@/features/shopping-lists/conflicts';
 import { purchaseDocumentId } from './idempotency';
+import { summarizeProductPurchases } from './productSummary';
 
 const newestFirst = (a: Purchase, b: Purchase) => b.purchasedAt - a.purchasedAt;
+
+/** Rewrites the catalog summary from purchase history after a purchase change. */
+function refreshProductSummary(
+  data: { purchases: Purchase[]; products: { id: string; lastKnownPriceMinor?: number; lastPurchasedAt?: number; purchaseCount: number; updatedAt: number }[] },
+  productId: string | undefined,
+  now: number,
+): void {
+  if (!productId) return;
+  const product = data.products.find((entry) => entry.id === productId);
+  if (!product) return;
+  const summary = summarizeProductPurchases(
+    data.purchases.filter((purchase) => purchase.productId === productId),
+  );
+  product.lastKnownPriceMinor = summary.lastKnownPriceMinor;
+  product.lastPurchasedAt = summary.lastPurchasedAt;
+  product.purchaseCount = summary.purchaseCount;
+  product.updatedAt = now;
+}
 
 export function watchPurchasesInRange(
   _householdId: string,
@@ -32,6 +50,19 @@ export function watchPurchasesInRange(
     (purchases) => listener(
       purchases.filter((purchase) => purchase.purchasedAt >= start && purchase.purchasedAt < end).sort(newestFirst),
     ),
+    onError,
+  );
+}
+
+/** Used by reports that must discover which months actually have records. */
+export function watchAllPurchases(
+  _householdId: string,
+  listener: (purchases: Purchase[]) => void,
+  onError?: (error: unknown) => void,
+): () => void {
+  return watchLocalRows(
+    (data) => data.purchases,
+    (purchases) => listener([...purchases].sort(newestFirst)),
     onError,
   );
 }
@@ -62,6 +93,19 @@ export function watchRecentPurchases(
   );
 }
 
+export function watchPurchaseForItem(
+  _householdId: string,
+  itemId: string,
+  listener: (purchase: Purchase | null) => void,
+  onError?: (error: unknown) => void,
+): () => void {
+  return watchLocalRows(
+    (data) => data.purchases,
+    (purchases) => listener(purchases.find((purchase) => purchase.itemId === itemId) ?? null),
+    onError,
+  );
+}
+
 export function watchPurchaseIntentsForItem(
   _householdId: string,
   itemId: string,
@@ -83,6 +127,85 @@ export interface CreatePurchaseIntentInput {
   listId: string;
   item: ShoppingListItem;
   values: PurchaseFormValues;
+}
+
+export interface UpdatePurchaseInput {
+  listId: string;
+  item: ShoppingListItem;
+  values: PurchaseFormValues;
+}
+
+/**
+ * Corrects a finalized purchase in place. The previous total is retained on the
+ * record and every correction is written to the activity log, so financial
+ * history stays auditable without creating a duplicate expense.
+ */
+export async function updatePurchase(
+  _householdId: string,
+  uid: string,
+  input: UpdatePurchaseInput,
+): Promise<void> {
+  const { item, listId, values } = input;
+
+  try {
+    await mutateLocalData((data) => {
+      const liveItem = data.items.find((entry) => entry.id === item.id && entry.listId === listId);
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (!liveItem || !list) throw new AppError('purchase/missing', 'This shopping list item no longer exists.');
+      assertListEditable(list.status);
+      if (liveItem.status === 'pending') {
+        throw new AppError('purchase/not-finalized', 'Finalize this product before editing its purchase.');
+      }
+      if (liveItem.status === 'unavailable') {
+        throw new AppError('purchase/unavailable', 'An unavailable product has no purchase to edit.');
+      }
+
+      const purchase = liveItem.purchaseId
+        ? data.purchases.find((entry) => entry.id === liveItem.purchaseId)
+        : data.purchases.find((entry) => entry.itemId === liveItem.id);
+      if (!purchase) {
+        throw new AppError('purchase/record-missing', 'The purchase record for this product was not found.');
+      }
+
+      const now = Date.now();
+      const previousTotal = purchase.totalPriceMinor;
+      const previousUnitPrice = purchase.unitPriceMinor;
+
+      Object.assign(purchase, {
+        quantity: values.quantity,
+        totalPriceMinor: values.totalPrice,
+        unitPriceMinor: values.unitPrice,
+        storeName: values.storeName,
+        notes: values.notes,
+        previousTotalPriceMinor: previousTotal,
+        previousUnitPriceMinor: previousUnitPrice,
+        correctedAt: now,
+      });
+
+      Object.assign(liveItem, {
+        actualQuantity: values.quantity,
+        actualPriceMinor: values.totalPrice,
+        actualUnitPriceMinor: values.unitPrice,
+        storeName: values.storeName,
+        updatedAt: now,
+        updatedBy: uid,
+      });
+
+      refreshProductSummary(data, liveItem.productId, now);
+
+      recalculateListTotals(data, list);
+      list.updatedAt = now;
+      list.updatedBy = uid;
+      logActivity(data, 'purchase_corrected', 'purchase', purchase.id, {
+        previousTotalPriceMinor: previousTotal,
+        totalPriceMinor: values.totalPrice,
+        unitPriceMinor: values.unitPrice,
+        quantity: values.quantity,
+      });
+    });
+  } catch (error) {
+    throw toAppError(error, 'Unable to update the purchase');
+  }
 }
 
 /**
@@ -138,6 +261,7 @@ export async function createPurchaseIntent(
       assertItemEditable(liveItem.status);
 
       const priceMinor = hasPurchase ? values.totalPrice : 0;
+      const unitPrice = hasPurchase ? values.unitPrice : undefined;
       const purchase: Purchase = {
         id: purchaseId,
         householdId: LOCAL_HOUSEHOLD_ID,
@@ -150,7 +274,7 @@ export async function createPurchaseIntent(
         unit: item.unit,
         customUnit: item.customUnit,
         totalPriceMinor: priceMinor,
-        unitPriceMinor: hasPurchase ? unitPriceMinor(priceMinor, values.quantity) : undefined,
+        unitPriceMinor: unitPrice,
         purchasedAt: now,
         purchasedBy: uid,
         shoppingListId: listId,
@@ -161,16 +285,7 @@ export async function createPurchaseIntent(
 
       if (hasPurchase) {
         data.purchases.unshift(purchase);
-
-        const product = item.productId
-          ? data.products.find((entry) => entry.id === item.productId)
-          : undefined;
-        if (product) {
-          product.lastKnownPriceMinor = purchase.unitPriceMinor ?? 0;
-          product.lastPurchasedAt = now;
-          product.purchaseCount += 1;
-          product.updatedAt = now;
-        }
+        refreshProductSummary(data, item.productId, now);
       }
 
       Object.assign(liveItem, {
@@ -178,6 +293,7 @@ export async function createPurchaseIntent(
         purchaseId: hasPurchase ? purchaseId : undefined,
         actualQuantity: hasPurchase ? values.quantity : 0,
         actualPriceMinor: priceMinor,
+        actualUnitPriceMinor: unitPrice,
         purchasedBy: hasPurchase ? uid : undefined,
         purchasedAt: hasPurchase ? now : undefined,
         storeName: values.storeName,

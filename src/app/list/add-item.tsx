@@ -9,7 +9,7 @@ import { productDisplayName } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
 import { addListItem } from '@/features/shopping-lists/repository';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { paramValue } from '@/utils/params';
 import type { ItemFormValues } from '@/utils/validation';
@@ -17,6 +17,7 @@ import { useSessionStore } from '@/store/session';
 
 export default function AddItemScreen() {
   const t = useStrings();
+  const language = useLanguage();
   const params = useLocalSearchParams<{ listId?: string | string[]; productId?: string | string[] }>();
   const listId = paramValue(params.listId);
   const productId = paramValue(params.productId);
@@ -59,7 +60,7 @@ export default function AddItemScreen() {
   const selectedProduct = products.find((entry) => entry.id === productId);
   const initialValues: ItemFormValues = {
     productId: selectedProduct?.id,
-    productNameSnapshot: selectedProduct ? productDisplayName(selectedProduct) : '',
+    productNameSnapshot: selectedProduct ? productDisplayName(selectedProduct, language) : '',
     quantity: 1,
     unit: selectedProduct?.defaultUnit ?? 'piece',
     customUnit: selectedProduct?.customUnit,

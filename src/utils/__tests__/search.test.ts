@@ -18,4 +18,15 @@ describe('free-text product search', () => {
     expect(searchProducts(products, 'الأرز')).toHaveLength(1);
     expect(searchProducts(products, '')).toHaveLength(3);
   });
+
+  it('finds a bilingual product by its English or Arabic name', () => {
+    const products = [
+      { name: 'Tomato', nameEn: 'Tomato', nameAr: 'طماطم' },
+      { name: 'Rice', nameEn: 'Rice', nameAr: 'أرز' },
+    ];
+    expect(searchProducts(products, 'tomato').map((product) => product.name)).toEqual(['Tomato']);
+    expect(searchProducts(products, 'طماطم').map((product) => product.name)).toEqual(['Tomato']);
+    expect(searchProducts(products, 'ارز').map((product) => product.name)).toEqual(['Rice']);
+    expect(searchProducts(products, 'TOM').map((product) => product.name)).toEqual(['Tomato']);
+  });
 });

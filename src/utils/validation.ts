@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { LIST_STATUSES, QUANTITY_UNITS } from '@/types';
-import { toMinor } from './money';
+import { lineTotalMinor, toMinor } from './money';
 
 export const displayNameSchema = z
   .string()
@@ -93,7 +93,7 @@ export const purchaseFormSchema = z
       .regex(/^\d+(?:\.\d{1,2})?$/, 'Enter a valid quantity')
       .transform(Number)
       .refine((value) => Number.isFinite(value) && value <= 100_000, 'Quantity is too large'),
-    totalPrice: z
+    unitPrice: z
       .string()
       .trim()
       .regex(/^\d+(?:\.\d{1,2})?$/, 'Enter a valid positive amount')
@@ -106,18 +106,23 @@ export const purchaseFormSchema = z
       if (value.quantity !== 0) {
         context.addIssue({ code: z.ZodIssueCode.custom, path: ['quantity'], message: 'Unavailable items use quantity 0' });
       }
-      if (value.totalPrice !== 0) {
-        context.addIssue({ code: z.ZodIssueCode.custom, path: ['totalPrice'], message: 'Unavailable items cannot have a price' });
+      if (value.unitPrice !== 0) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['unitPrice'], message: 'Unavailable items cannot have a price' });
       }
       return;
     }
     if (value.quantity <= 0) {
       context.addIssue({ code: z.ZodIssueCode.custom, path: ['quantity'], message: 'Quantity must be greater than zero' });
     }
-    if (value.totalPrice <= 0) {
-      context.addIssue({ code: z.ZodIssueCode.custom, path: ['totalPrice'], message: 'Price must be greater than zero' });
+    if (value.unitPrice <= 0) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ['unitPrice'], message: 'Price must be greater than zero' });
     }
-  });
+  })
+  .transform((value) => ({
+    ...value,
+    /** Derived line total, so screens and repositories agree on the amount. */
+    totalPrice: lineTotalMinor(value.unitPrice, value.quantity),
+  }));
 
 export type PurchaseFormInput = z.input<typeof purchaseFormSchema>;
 export type PurchaseFormValues = z.output<typeof purchaseFormSchema>;

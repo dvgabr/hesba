@@ -23,6 +23,7 @@ describe('local-only repositories', () => {
   it('persists data and finalizes a purchase exactly once', async () => {
     const first = await readLocalData();
     expect(first.categories).toHaveLength(14);
+    expect(first.products.length).toBeGreaterThan(0);
 
     const listId = await createShoppingList('local', 'local-user', {
       name: 'Weekly shopping',
@@ -30,12 +31,13 @@ describe('local-only repositories', () => {
       shoppingDate: undefined,
       status: 'active',
     });
-    const { productId } = await createProduct('local', 'local-user', {
-      name: 'Rice',
+    const { productId, created } = await createProduct('local', 'local-user', {
+      name: 'Bulgur',
       categoryId: 'groceries',
       defaultUnit: 'kg',
       customUnit: undefined,
     });
+    expect(created).toBe(true);
     const itemId = await addListItem('local', listId, 'local-user', {
       productId,
       productNameSnapshot: 'Rice',
@@ -55,6 +57,7 @@ describe('local-only repositories', () => {
     const values = {
       outcome: 'purchased' as const,
       quantity: 2,
+      unitPrice: 625,
       totalPrice: 1250,
       storeName: undefined,
       notes: undefined,
@@ -65,12 +68,15 @@ describe('local-only repositories', () => {
     const final = await readLocalData();
     expect(final.purchases).toHaveLength(1);
     expect(final.purchases[0]?.id).toBe(`item_${itemId}`);
+    expect(final.purchases[0]?.unitPriceMinor).toBe(625);
     expect(final.purchases[0]?.totalPriceMinor).toBe(1250);
     expect(final.shoppingLists[0]?.actualTotalMinor).toBe(1250);
     expect(final.shoppingLists[0]?.purchasedCount).toBe(1);
     expect(final.items[0]?.status).toBe('purchased');
-    expect(final.products[0]?.lastKnownPriceMinor).toBe(625);
-    expect(final.products[0]?.purchaseCount).toBe(1);
+    expect(final.items[0]?.actualUnitPriceMinor).toBe(625);
+    const product = final.products.find((entry) => entry.id === productId);
+    expect(product?.lastKnownPriceMinor).toBe(625);
+    expect(product?.purchaseCount).toBe(1);
     expect(final.purchaseIntents).toHaveLength(2);
   });
 });

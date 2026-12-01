@@ -62,31 +62,37 @@ describe('validation schemas', () => {
     expect(productFormSchema.safeParse({ ...productBase, customUnit: 'Sachet' }).success).toBe(true);
   });
 
-  it('validates purchase outcomes and converts prices to minor units', () => {
+  it('validates purchase outcomes and derives the total from the unit price', () => {
     expect(purchaseFormSchema.parse({
       outcome: 'purchased',
       quantity: '2',
-      totalPrice: '12.75',
+      unitPrice: '12.75',
       storeName: '',
       notes: '',
-    })).toMatchObject({ outcome: 'purchased', quantity: 2, totalPrice: 1275 });
+    })).toMatchObject({ outcome: 'purchased', quantity: 2, unitPrice: 1275, totalPrice: 2550 });
+
+    expect(purchaseFormSchema.parse({
+      outcome: 'partially_purchased',
+      quantity: '2.5',
+      unitPrice: '20',
+    })).toMatchObject({ outcome: 'partially_purchased', quantity: 2.5, unitPrice: 2000, totalPrice: 5000 });
 
     expect(purchaseFormSchema.safeParse({
       outcome: 'purchased',
       quantity: '2',
-      totalPrice: '0',
+      unitPrice: '0',
     }).success).toBe(false);
 
     expect(purchaseFormSchema.parse({
       outcome: 'unavailable',
       quantity: '0',
-      totalPrice: '0',
-    })).toMatchObject({ outcome: 'unavailable', quantity: 0, totalPrice: 0 });
+      unitPrice: '0',
+    })).toMatchObject({ outcome: 'unavailable', quantity: 0, unitPrice: 0, totalPrice: 0 });
 
     expect(purchaseFormSchema.safeParse({
       outcome: 'unavailable',
       quantity: '0',
-      totalPrice: '5',
+      unitPrice: '5',
     }).success).toBe(false);
   });
 });

@@ -4,25 +4,26 @@ import type { Category } from '@/types';
 export interface DefaultCategory {
   id: string;
   name: string;
+  nameAr: string;
   icon: string;
   color: string;
 }
 
 export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
-  { id: 'groceries', name: 'Supermarket / Groceries', icon: 'basket', color: '#2C8A6B' },
-  { id: 'vegetables', name: 'Vegetables', icon: 'carrot', color: '#4CAF50' },
-  { id: 'fruits', name: 'Fruits', icon: 'apple', color: '#E53935' },
-  { id: 'meat', name: 'Meat & Poultry', icon: 'beef', color: '#AD3B36' },
-  { id: 'dairy', name: 'Dairy & Eggs', icon: 'milk', color: '#F9A825' },
-  { id: 'bakery', name: 'Bakery', icon: 'croissant', color: '#D98E04' },
-  { id: 'pharmacy', name: 'Pharmacy', icon: 'pill', color: '#7E57C2' },
-  { id: 'household', name: 'Household Supplies', icon: 'home', color: '#26A69A' },
-  { id: 'bills', name: 'Bills & Utilities', icon: 'receipt', color: '#455A64' },
-  { id: 'fuel', name: 'Fuel', icon: 'fuel', color: '#5D4037' },
-  { id: 'restaurants', name: 'Restaurants & Food', icon: 'utensils', color: '#EF6C00' },
-  { id: 'clothing', name: 'Clothing', icon: 'shirt', color: '#3949AB' },
-  { id: 'personal-care', name: 'Personal Care', icon: 'sparkles', color: '#EC407A' },
-  { id: 'other', name: 'Other', icon: 'dots-horizontal', color: '#78909C' },
+  { id: 'groceries', name: 'Supermarket / Groceries', nameAr: 'بقالة وسوبر ماركت', icon: 'basket', color: '#2C8A6B' },
+  { id: 'vegetables', name: 'Vegetables', nameAr: 'خضروات', icon: 'carrot', color: '#4CAF50' },
+  { id: 'fruits', name: 'Fruits', nameAr: 'فواكه', icon: 'apple', color: '#E53935' },
+  { id: 'meat', name: 'Meat & Poultry', nameAr: 'لحوم ودواجن', icon: 'beef', color: '#AD3B36' },
+  { id: 'dairy', name: 'Dairy & Eggs', nameAr: 'ألبان وبيض', icon: 'milk', color: '#F9A825' },
+  { id: 'bakery', name: 'Bakery', nameAr: 'مخبوزات', icon: 'croissant', color: '#D98E04' },
+  { id: 'pharmacy', name: 'Pharmacy', nameAr: 'صيدلية', icon: 'pill', color: '#7E57C2' },
+  { id: 'household', name: 'Household Supplies', nameAr: 'مستلزمات المنزل', icon: 'home', color: '#26A69A' },
+  { id: 'bills', name: 'Bills & Utilities', nameAr: 'فواتير ومرافق', icon: 'receipt', color: '#455A64' },
+  { id: 'fuel', name: 'Fuel', nameAr: 'بنزين', icon: 'fuel', color: '#5D4037' },
+  { id: 'restaurants', name: 'Restaurants & Food', nameAr: 'مطاعم وأكل', icon: 'utensils', color: '#EF6C00' },
+  { id: 'clothing', name: 'Clothing', nameAr: 'ملابس', icon: 'shirt', color: '#3949AB' },
+  { id: 'personal-care', name: 'Personal Care', nameAr: 'عناية شخصية', icon: 'sparkles', color: '#EC407A' },
+  { id: 'other', name: 'Other', nameAr: 'أخرى', icon: 'dots-horizontal', color: '#78909C' },
 ];
 
 /** Icon keys shown in the category editor and used by every category glyph. */
@@ -70,6 +71,7 @@ export function toCategory(category: DefaultCategory, householdId: string, now: 
     id: category.id,
     householdId,
     name: category.name,
+    nameAr: category.nameAr,
     icon: category.icon,
     color: category.color,
     isActive: true,

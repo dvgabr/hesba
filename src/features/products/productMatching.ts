@@ -1,4 +1,4 @@
-import type { Product } from '@/types';
+import type { Language, Product } from '@/types';
 import { matchesQuery, normalizeText, productSearchTerms, searchProducts } from '@/utils/search';
 
 export function findDuplicateProduct(products: readonly Product[], name: string): Product | undefined {
@@ -7,9 +7,10 @@ export function findDuplicateProduct(products: readonly Product[], name: string)
   return products.find((product) => productSearchTerms(product).includes(normalized));
 }
 
-/** Names are free text; whatever the user typed is the display name. */
-export function productDisplayName(product: Product): string {
-  return product.name;
+/** Seeded products carry English and Arabic names; user products keep their free-text name. */
+export function productDisplayName(product: Product, language: Language = 'en'): string {
+  if (language === 'ar') return product.nameAr || product.name;
+  return product.nameEn || product.name;
 }
 
 export type ProductSort = 'name' | 'recent';
@@ -19,6 +20,7 @@ export function filterProducts(
   query: string,
   categoryId: string | null,
   sort: ProductSort,
+  language: Language = 'en',
 ): Product[] {
   const active = products.filter((product) => product.isActive);
   const inCategory = categoryId ? active.filter((product) => product.categoryId === categoryId) : active;
@@ -27,18 +29,18 @@ export function filterProducts(
     if (sort === 'recent') {
       return (
         (b.lastPurchasedAt ?? 0) - (a.lastPurchasedAt ?? 0) ||
-        productDisplayName(a).localeCompare(productDisplayName(b))
+        productDisplayName(a, language).localeCompare(productDisplayName(b, language))
       );
     }
-    return productDisplayName(a).localeCompare(productDisplayName(b));
+    return productDisplayName(a, language).localeCompare(productDisplayName(b, language));
   });
 }
 
 export function suggestProducts(
   products: readonly Product[],
-  options: { categoryId?: string | null; limit?: number; query?: string } = {},
+  options: { categoryId?: string | null; limit?: number; query?: string; language?: Language } = {},
 ): Product[] {
-  const { categoryId, limit = 6, query = '' } = options;
+  const { categoryId, limit = 6, query = '', language = 'en' } = options;
   return products
     .filter((product) => product.isActive)
     .filter((product) => !categoryId || product.categoryId === categoryId)
@@ -46,7 +48,7 @@ export function suggestProducts(
     .sort((a, b) =>
       b.purchaseCount - a.purchaseCount ||
       (b.lastPurchasedAt ?? 0) - (a.lastPurchasedAt ?? 0) ||
-      a.name.localeCompare(b.name),
+      productDisplayName(a, language).localeCompare(productDisplayName(b, language)),
     )
     .slice(0, limit);
 }

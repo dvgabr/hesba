@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { AppText, Card, CategoryIcon } from '@/components/common';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { categoryName } from '@/features/categories/repository';
 import { productDisplayName } from '@/features/products/productMatching';
 import type { Category, Product } from '@/types';
@@ -20,19 +20,34 @@ interface ProductCardProps {
 
 export function ProductCard({ product, category, onPress, onAdd }: ProductCardProps) {
   const t = useStrings();
+  const language = useLanguage();
   const { palette } = useAppTheme();
   const currency = usePreferencesStore((state) => state.currency);
+  const primaryName = productDisplayName(product, language);
+  const alternateName = language === 'ar' ? product.nameEn : product.nameAr;
+  const showAlternate = Boolean(alternateName && alternateName !== primaryName);
 
   return (
     <Card onPress={onPress} testID={`product-${product.id}`} className="mb-3">
       <View className="flex-row items-start gap-3">
         {category ? <CategoryIcon icon={category.icon} color={category.color} size={40} /> : null}
-        <View className="flex-1">
-          <AppText variant="heading">{productDisplayName(product)}</AppText>
+        <View className="min-w-0 flex-1">
+          <AppText variant="heading" numberOfLines={2}>{primaryName}</AppText>
+          {showAlternate ? (
+            <AppText
+              variant="caption"
+              muted
+              className="mt-0.5"
+              numberOfLines={1}
+              style={{ writingDirection: language === 'ar' ? 'ltr' : 'rtl' }}
+            >
+              {alternateName}
+            </AppText>
+          ) : null}
           <AppText variant="caption" muted className="mt-1">
             {[
-              category ? categoryName(category) : null,
-              unitLabel(product.defaultUnit, product.customUnit),
+              category ? categoryName(category, language) : null,
+              unitLabel(product.defaultUnit, product.customUnit, language),
             ].filter(Boolean).join(' · ')}
           </AppText>
           <AppText variant="caption" muted className="mt-1">
@@ -49,7 +64,7 @@ export function ProductCard({ product, category, onPress, onAdd }: ProductCardPr
         {onAdd ? (
           <AppText
             variant="caption"
-            className="font-semibold"
+            className="shrink-0 font-semibold"
             style={{ color: palette.primary }}
             onPress={onAdd}
             testID={`add-product-${product.id}`}

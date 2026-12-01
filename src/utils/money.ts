@@ -27,6 +27,12 @@ export function unitPriceMinor(totalPriceMinor: number, quantity: number): numbe
   return Math.round(totalPriceMinor / quantity);
 }
 
+/** Total charged for a line: unit price × purchased quantity, in minor units. */
+export function lineTotalMinor(unitPriceMinorValue: number, quantity: number): number {
+  if (!Number.isFinite(quantity) || quantity <= 0) return 0;
+  return Math.round(unitPriceMinorValue * quantity);
+}
+
 export function formatMoney(amountMinor: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
   return new Intl.NumberFormat(CURRENCY_LOCALE[currency], {
     style: 'currency',

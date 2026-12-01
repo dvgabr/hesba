@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
+import { mergeSeedProducts, seedProducts } from '@/constants/products';
 import type {
   ActivityAction,
   ActivityLog,
@@ -30,6 +31,8 @@ export interface LocalData {
   purchases: Purchase[];
   purchaseIntents: PurchaseIntent[];
   activityLogs: ActivityLog[];
+  /** Migration marker: seeded catalog products have been merged into this store. */
+  seededProducts?: boolean;
 }
 
 function emptyData(now: number): LocalData {
@@ -38,10 +41,11 @@ function emptyData(now: number): LocalData {
     categories: DEFAULT_CATEGORIES.map((category) => toCategory(category, LOCAL_HOUSEHOLD_ID, now)),
     shoppingLists: [],
     items: [],
-    products: [],
+    products: seedProducts(LOCAL_HOUSEHOLD_ID, LOCAL_USER_ID, now),
     purchases: [],
     purchaseIntents: [],
     activityLogs: [],
+    seededProducts: true,
   };
 }
 
@@ -49,20 +53,39 @@ function array<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
+const defaultCategoryById = new Map(DEFAULT_CATEGORIES.map((category) => [category.id, category]));
+
+/** Backfills Arabic names on default categories for stores written before i18n. */
+function normalizeCategories(stored: Category[], now: number): Category[] {
+  if (stored.length === 0) {
+    return DEFAULT_CATEGORIES.map((category) => toCategory(category, LOCAL_HOUSEHOLD_ID, now));
+  }
+  return stored.map((category) => {
+    if (category.nameAr) return category;
+    const defaults = defaultCategoryById.get(category.id);
+    return defaults ? { ...category, nameAr: defaults.nameAr } : category;
+  });
+}
+
 function parseData(raw: string | null): LocalData {
   if (!raw) return emptyData(Date.now());
   try {
     const value = JSON.parse(raw) as Partial<LocalData>;
-    const fallback = emptyData(Date.now());
+    const now = Date.now();
+    const storedProducts = array<Product>(value.products);
+    const products = value.seededProducts === true
+      ? storedProducts
+      : mergeSeedProducts(storedProducts, now, LOCAL_HOUSEHOLD_ID, LOCAL_USER_ID);
     return {
       version: 1,
-      categories: array<Category>(value.categories).length > 0 ? array<Category>(value.categories) : fallback.categories,
+      categories: normalizeCategories(array<Category>(value.categories), now),
       shoppingLists: array<ShoppingList>(value.shoppingLists),
       items: array<ShoppingListItem>(value.items),
-      products: array<Product>(value.products),
+      products,
       purchases: array<Purchase>(value.purchases),
       purchaseIntents: array<PurchaseIntent>(value.purchaseIntents),
       activityLogs: array<ActivityLog>(value.activityLogs),
+      seededProducts: true,
     };
   } catch {
     return emptyData(Date.now());

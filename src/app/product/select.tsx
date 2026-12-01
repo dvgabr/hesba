@@ -12,12 +12,13 @@ import {
   suggestProducts,
 } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { paramValue } from '@/utils/params';
 import { useSessionStore } from '@/store/session';
 
 export default function SelectProductScreen() {
   const t = useStrings();
+  const language = useLanguage();
   const params = useLocalSearchParams<{ listId?: string | string[] }>();
   const listId = paramValue(params.listId);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
@@ -26,10 +27,10 @@ export default function SelectProductScreen() {
   const [query, setQuery] = useState('');
 
   const categoryById = new Map(categories.map((category) => [category.id, category]));
-  const matched = filterProducts(products, query, null, 'name');
+  const matched = filterProducts(products, query, null, 'name', language);
   const trimmed = query.trim();
   const duplicate = findDuplicateProduct(products, trimmed);
-  const suggestions = trimmed ? [] : suggestProducts(products, { limit: 5 });
+  const suggestions = trimmed ? [] : suggestProducts(products, { limit: 5, language });
 
   const openAddItem = (productId?: string) => {
     if (!listId) return;
@@ -47,13 +48,13 @@ export default function SelectProductScreen() {
     <Screen testID="select-product-screen">
       <BackToHomeButton />
       <AppText variant="title" className="mb-2">{t.addProduct}</AppText>
-      <AppText variant="caption" muted className="mb-6">{t.searchProducts}</AppText>
+      <AppText variant="caption" muted className="mb-6">{t.searchProductsBoth}</AppText>
 
       <TextField
         label={t.searchProducts}
         value={query}
         onChangeText={setQuery}
-        placeholder={t.searchProducts}
+        placeholder={t.searchProductsBoth}
         autoCapitalize="none"
         testID="select-product-search-input"
       />

@@ -17,11 +17,12 @@ import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import { filterProducts, suggestProducts, type ProductSort } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { useSessionStore } from '@/store/session';
 
 export default function ProductsScreen() {
   const t = useStrings();
+  const language = useLanguage();
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const { products, loading, error } = useProducts(householdId);
   const { categories } = useCategories(householdId);
@@ -30,8 +31,8 @@ export default function ProductsScreen() {
   const [sort, setSort] = useState<ProductSort>('name');
 
   const categoryId = categoryFilter === 'all' ? null : categoryFilter;
-  const visible = filterProducts(products, query, categoryId, sort);
-  const suggestions = suggestProducts(products, { categoryId, limit: 4 });
+  const visible = filterProducts(products, query, categoryId, sort, language);
+  const suggestions = suggestProducts(products, { categoryId, limit: 4, language });
   const categoryById = new Map(categories.map((category) => [category.id, category]));
 
   const sortOptions: { value: ProductSort; label: string }[] = [
@@ -42,7 +43,7 @@ export default function ProductsScreen() {
     { value: 'all', label: t.allCategories },
     ...categories.map((category) => ({
       value: category.id,
-      label: categoryName(category),
+      label: categoryName(category, language),
       color: category.color,
     })),
   ];
@@ -65,7 +66,7 @@ export default function ProductsScreen() {
         label={t.searchProducts}
         value={query}
         onChangeText={setQuery}
-        placeholder={t.searchProducts}
+        placeholder={t.searchProductsBoth}
         autoCapitalize="none"
         testID="product-search-input"
       />

@@ -1,4 +1,4 @@
-import type { Category } from '@/types';
+import type { Category, Language } from '@/types';
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
 import { AppError } from '@/services/errors';
 import {
@@ -37,8 +37,9 @@ export function visibleCategories(categories: readonly Category[], householdId: 
   return [...source].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Category names are free text; whatever the user typed is the display name. */
-export function categoryName(category: Category): string {
+/** Category names are free text; defaults also carry an Arabic display name. */
+export function categoryName(category: Category, language: Language = 'en'): string {
+  if (language === 'ar' && category.nameAr) return category.nameAr;
   return category.name;
 }
 
@@ -92,6 +93,8 @@ export async function updateCategory(id: string, values: CategoryInput): Promise
     const category = data.categories.find((candidate) => candidate.id === id);
     if (!category) throw new AppError('category/missing', 'This category no longer exists.');
     assertUniqueName(data.categories, input.name, id);
+    // A renamed default category becomes a single custom name in both languages.
+    if (input.name !== category.name) delete category.nameAr;
     category.name = input.name;
     category.icon = input.icon;
     category.color = input.color;

@@ -18,7 +18,7 @@ import { friendlyError } from '@/services/errors';
 import { exportAllDataCsv } from '@/services/export/csv';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
-import { CURRENCIES, type CurrencyCode, type ThemePreference } from '@/types';
+import { CURRENCIES, type CurrencyCode, type Language, type ThemePreference } from '@/types';
 import { displayNameSchema } from '@/utils/validation';
 
 export default function SettingsScreen() {
@@ -31,8 +31,10 @@ export default function SettingsScreen() {
   const [nameDraft, setNameDraft] = useState(displayName);
   const theme = usePreferencesStore((state) => state.theme);
   const currency = usePreferencesStore((state) => state.currency);
+  const language = usePreferencesStore((state) => state.language);
   const setTheme = usePreferencesStore((state) => state.setTheme);
   const setCurrency = usePreferencesStore((state) => state.setCurrency);
+  const setLanguage = usePreferencesStore((state) => state.setLanguage);
 
   const startEditingName = () => {
     setNameDraft(displayName);
@@ -134,6 +136,19 @@ export default function SettingsScreen() {
         <AppText variant="heading" className="mb-3">{t.theme}</AppText>
         <SegmentedControl value={theme} options={themeOptions} onChange={setTheme} />
         <AppText variant="caption" muted>{isDark ? t.dark : t.light}</AppText>
+      </Card>
+
+      <Card className="mb-4">
+        <AppText variant="heading" className="mb-3">{t.language}</AppText>
+        <SegmentedControl
+          value={language}
+          options={[
+            { value: 'en' as Language, label: t.english },
+            { value: 'ar' as Language, label: t.arabic },
+          ]}
+          onChange={(value: Language) => setLanguage(value)}
+          testID="language-picker"
+        />
       </Card>
 
       <Card className="mb-4">

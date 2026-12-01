@@ -1,6 +1,8 @@
-import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputProps } from 'react-native';
 
+import { AppText } from './AppText';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { useLanguage } from '@/hooks/useStrings';
 
 interface TextFieldProps extends Omit<TextInputProps, 'onChangeText'> {
   label: string;
@@ -21,12 +23,13 @@ export function TextField({
   ...props
 }: TextFieldProps) {
   const { palette } = useAppTheme();
+  const language = useLanguage();
 
   return (
     <View className="mb-4">
-      <Text className="mb-2 text-sm font-medium" style={{ color: palette.text }}>
+      <AppText variant="caption" className="mb-2 font-medium">
         {label}
-      </Text>
+      </AppText>
       <TextInput
         {...props}
         testID={testID}
@@ -42,12 +45,13 @@ export function TextField({
           backgroundColor: palette.surface,
           borderColor: error ? palette.danger : palette.border,
           color: palette.text,
+          writingDirection: language === 'ar' ? 'rtl' : 'ltr',
         }}
       />
       {error ? (
-        <Text className="mt-1 text-sm" style={{ color: palette.danger }}>
+        <AppText variant="caption" className="mt-1" style={{ color: palette.danger }}>
           {error}
-        </Text>
+        </AppText>
       ) : null}
     </View>
   );

@@ -1,11 +1,11 @@
 import { monthKey, monthKeysBack, monthRange, previousMonth } from '../dates';
 
 describe('date utilities', () => {
-  it('builds half-open month ranges', () => {
+  it('builds half-open local month ranges', () => {
     expect(monthRange(2026, 12)).toEqual({
       key: '2026-12',
-      start: Date.UTC(2026, 11, 1),
-      end: Date.UTC(2027, 0, 1),
+      start: new Date(2026, 11, 1).getTime(),
+      end: new Date(2027, 0, 1).getTime(),
     });
     expect(() => monthRange(2026, 13)).toThrow();
   });

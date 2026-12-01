@@ -15,6 +15,17 @@ export function canFinalizePurchase(
     && itemStatus === 'pending';
 }
 
+/** A finalized purchase can be corrected while its list is still unlocked. */
+export function canEditPurchase(
+  role: UserRole | null,
+  listStatus: ListStatus,
+  itemStatus: ItemStatus,
+): boolean {
+  return role === 'admin'
+    && (listStatus === 'draft' || listStatus === 'active')
+    && (itemStatus === 'purchased' || itemStatus === 'partially_purchased');
+}
+
 export function assertCanFinalizePurchase(
   role: UserRole | null,
   listStatus: ListStatus,

@@ -22,10 +22,11 @@ import {
   createCategory,
   deleteCategory,
   updateCategory,
+  categoryName,
 } from '@/features/categories/repository';
 import { useCategories } from '@/features/categories/useCategories';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { useSessionStore } from '@/store/session';
 import type { Category } from '@/types';
@@ -40,6 +41,7 @@ const initialColor = CATEGORY_COLOR_OPTIONS[0] ?? '#2C8A6B';
 
 export default function CategoriesScreen() {
   const t = useStrings();
+  const language = useLanguage();
   const { palette } = useAppTheme();
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const { categories, loading } = useCategories(householdId);
@@ -57,7 +59,7 @@ export default function CategoriesScreen() {
   };
 
   const openEdit = (category: Category) => {
-    setName(category.name);
+    setName(categoryName(category, language));
     setIcon(category.icon);
     setColor(category.color);
     setForm({ mode: 'edit', category });
@@ -95,7 +97,7 @@ export default function CategoriesScreen() {
   };
 
   const confirmDelete = (category: Category) => {
-    Alert.alert(t.confirmDeleteCategory, category.name, [
+    Alert.alert(t.confirmDeleteCategory, categoryName(category, language), [
       { text: t.cancel, style: 'cancel' },
       {
         text: t.deleteCategory,
@@ -220,11 +222,11 @@ export default function CategoriesScreen() {
             >
               <CategoryIcon icon={category.icon} color={category.color} size={36} />
               <AppText variant="body" className="min-w-0 flex-1 font-medium" numberOfLines={1}>
-                {category.name}
+                {categoryName(category, language)}
               </AppText>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${t.edit} ${category.name}`}
+                accessibilityLabel={`${t.edit} ${categoryName(category, language)}`}
                 onPress={() => openEdit(category)}
                 className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
                 style={{ backgroundColor: palette.surfaceMuted }}
@@ -234,7 +236,7 @@ export default function CategoriesScreen() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${t.deleteCategory} ${category.name}`}
+                accessibilityLabel={`${t.deleteCategory} ${categoryName(category, language)}`}
                 onPress={() => confirmDelete(category)}
                 className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
                 style={{ backgroundColor: palette.surfaceMuted }}

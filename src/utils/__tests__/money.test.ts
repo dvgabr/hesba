@@ -1,4 +1,4 @@
-import { formatMoney, fromMinor, percentChange, sumMinor, toMinor, unitPriceMinor } from '@/utils/money';
+import { formatMoney, fromMinor, lineTotalMinor, percentChange, sumMinor, toMinor, unitPriceMinor } from '@/utils/money';
 
 describe('money utilities', () => {
   it('parses decimal strings into integer minor units', () => {
@@ -24,5 +24,11 @@ describe('money utilities', () => {
     expect(unitPriceMinor(100, 0)).toBeUndefined();
     expect(percentChange(110, 100)).toBe(10);
     expect(percentChange(100, 0)).toBeUndefined();
+  });
+
+  it('derives a line total from a unit price and quantity', () => {
+    expect(lineTotalMinor(2000, 2.5)).toBe(5000);
+    expect(lineTotalMinor(625, 2)).toBe(1250);
+    expect(lineTotalMinor(2000, 0)).toBe(0);
   });
 });

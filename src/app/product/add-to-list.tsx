@@ -6,12 +6,13 @@ import { ShoppingListCard } from '@/components/shopping';
 import { useProducts } from '@/features/products/useProducts';
 import { productDisplayName } from '@/features/products/productMatching';
 import { useShoppingLists } from '@/features/shopping-lists/useShoppingLists';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { paramValue } from '@/utils/params';
 import { useSessionStore } from '@/store/session';
 
 export default function AddProductToListScreen() {
   const t = useStrings();
+  const language = useLanguage();
   const params = useLocalSearchParams<{ productId?: string | string[] }>();
   const productId = paramValue(params.productId);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
@@ -34,7 +35,7 @@ export default function AddProductToListScreen() {
     <Screen testID="add-product-to-list-screen">
       <BackToHomeButton />
       <AppText variant="title" className="mb-2">{t.chooseList}</AppText>
-      <AppText variant="caption" muted className="mb-6">{productDisplayName(product)}</AppText>
+      <AppText variant="caption" muted className="mb-6">{productDisplayName(product, language)}</AppText>
 
       {error ? <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" /> : null}
       {editableLists.length === 0 ? (

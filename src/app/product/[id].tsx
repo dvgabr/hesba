@@ -8,7 +8,7 @@ import { categoryName } from '@/features/categories/repository';
 import { useProductPurchases } from '@/features/purchases/useProductPurchases';
 import { productDisplayName } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { unitLabel } from '@/constants/units';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
@@ -19,6 +19,7 @@ import { useSessionStore } from '@/store/session';
 
 export default function ProductDetailScreen() {
   const t = useStrings();
+  const language = useLanguage();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = paramValue(params.id);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
@@ -28,6 +29,9 @@ export default function ProductDetailScreen() {
   const { purchases, loading: purchasesLoading, error: purchasesError } = useProductPurchases(householdId, id);
   const product = products.find((entry) => entry.id === id);
   const category = categories.find((entry) => entry.id === product?.categoryId);
+  const alternateName = product
+    ? (language === 'ar' ? product.nameEn : product.nameAr)
+    : undefined;
   const money = (minor: number) => formatMoney(minor, currency);
 
   const statistics = calculatePriceStatistics(
@@ -64,13 +68,23 @@ export default function ProductDetailScreen() {
     <Screen testID="product-detail-screen">
       <BackToHomeButton />
       <ScreenHeader
-        title={productDisplayName(product)}
+        title={productDisplayName(product, language)}
         subtitle={[
-          category ? categoryName(category) : null,
-          unitLabel(product.defaultUnit, product.customUnit),
+          category ? categoryName(category, language) : null,
+          unitLabel(product.defaultUnit, product.customUnit, language),
         ].filter(Boolean).join(' · ')}
         action={category ? <CategoryIcon icon={category.icon} color={category.color} size={44} /> : undefined}
       />
+      {alternateName && alternateName !== productDisplayName(product, language) ? (
+        <AppText
+          variant="caption"
+          muted
+          className="-mt-3 mb-4"
+          style={{ writingDirection: language === 'ar' ? 'ltr' : 'rtl' }}
+        >
+          {alternateName}
+        </AppText>
+      ) : null}
 
       <Card className="mb-5 gap-2">
         <DetailRow
@@ -130,7 +144,7 @@ export default function ProductDetailScreen() {
               </View>
               <View className="mt-2 flex-row justify-between">
                 <AppText variant="caption" muted>
-                  {`${purchase.quantity} ${unitLabel(purchase.unit, purchase.customUnit)}`}
+                  {`${purchase.quantity} ${unitLabel(purchase.unit, purchase.customUnit, language)}`}
                 </AppText>
                 <AppText variant="caption" muted>
                   {purchase.unitPriceMinor !== undefined
@@ -141,6 +155,15 @@ export default function ProductDetailScreen() {
               {purchase.storeName ? (
                 <AppText variant="caption" muted className="mt-2">
                   {`${t.storeName}: ${purchase.storeName}`}
+                </AppText>
+              ) : null}
+              {purchase.correctedAt !== undefined && purchase.previousTotalPriceMinor !== undefined ? (
+                <AppText variant="caption" muted className="mt-2">
+                  {`${t.correctedFrom} ${
+                    purchase.previousUnitPriceMinor !== undefined && purchase.unitPriceMinor !== undefined
+                      ? `${money(purchase.previousUnitPriceMinor)} → ${money(purchase.unitPriceMinor)}`
+                      : `${money(purchase.previousTotalPriceMinor)} → ${money(purchase.totalPriceMinor)}`
+                  } · ${formatDate(purchase.correctedAt)}`}
                 </AppText>
               ) : null}
             </Card>
