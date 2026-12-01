@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
@@ -206,39 +206,45 @@ export default function CategoriesScreen() {
           onAction={openCreate}
         />
       ) : (
-        categories.map((category) => (
-          <Card key={category.id} className="mb-3 flex-row items-center gap-3" testID={`category-row-${category.id}`}>
-            <CategoryIcon icon={category.icon} color={category.color} size={40} />
-            <View className="min-w-0 flex-1">
-              <AppText variant="caption" className="font-semibold">
+        <Card padded={false}>
+          {categories.map((category, index) => (
+            <View
+              key={category.id}
+              className="flex-row items-center gap-3 px-4 py-3"
+              style={
+                index > 0
+                  ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border }
+                  : undefined
+              }
+              testID={`category-row-${category.id}`}
+            >
+              <CategoryIcon icon={category.icon} color={category.color} size={36} />
+              <AppText variant="body" className="min-w-0 flex-1 font-medium" numberOfLines={1}>
                 {category.name}
               </AppText>
-              <AppText variant="caption" muted>
-                {category.color}
-              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.edit} ${category.name}`}
+                onPress={() => openEdit(category)}
+                className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
+                style={{ backgroundColor: palette.surfaceMuted }}
+                testID={`edit-category-${category.id}`}
+              >
+                <Ionicons name="pencil-outline" size={16} color={palette.primary} />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.deleteCategory} ${category.name}`}
+                onPress={() => confirmDelete(category)}
+                className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
+                style={{ backgroundColor: palette.surfaceMuted }}
+                testID={`delete-category-${category.id}`}
+              >
+                <Ionicons name="trash-outline" size={16} color={palette.danger} />
+              </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t.edit} ${category.name}`}
-              onPress={() => openEdit(category)}
-              className="rounded-full border p-2 active:opacity-70"
-              style={{ borderColor: palette.border }}
-              testID={`edit-category-${category.id}`}
-            >
-              <Ionicons name="pencil-outline" size={16} color={palette.primary} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t.deleteCategory} ${category.name}`}
-              onPress={() => confirmDelete(category)}
-              className="rounded-full border p-2 active:opacity-70"
-              style={{ borderColor: palette.border }}
-              testID={`delete-category-${category.id}`}
-            >
-              <Ionicons name="trash-outline" size={16} color={palette.danger} />
-            </Pressable>
-          </Card>
-        ))
+          ))}
+        </Card>
       )}
     </Screen>
   );

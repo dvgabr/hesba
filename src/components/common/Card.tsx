@@ -7,13 +7,15 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 interface CardProps extends Omit<ViewProps, 'children' | 'onPress'> {
   children: ReactNode;
   onPress?: () => void;
+  /** Set false for list containers that manage their own row padding. */
+  padded?: boolean;
 }
 
-export function Card({ children, onPress, style, testID, ...props }: CardProps) {
+export function Card({ children, onPress, padded = true, style, testID, ...props }: CardProps) {
   const { palette } = useAppTheme();
   const content = (
     <View
-      className="rounded-2xl border p-4"
+      className={`rounded-2xl border ${padded ? 'p-4' : ''}`}
       style={[{ backgroundColor: palette.surface, borderColor: palette.border }, style]}
     >
       {children}

@@ -3,7 +3,7 @@
  * users can still type Arabic or any other language without a locale switch.
  */
 export const strings = {
-  appName: 'Family Expenses',
+  appName: 'Gabr Pocket',
   tagline: 'Plan, shop, and track spending.',
   welcome: 'Welcome',
   backToHome: 'Back to home',

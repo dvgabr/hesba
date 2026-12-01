@@ -1,20 +1,20 @@
 {
   "expo": {
-    "name": "family-expenses",
-    "slug": "family-expenses",
+    "name": "gabr-pocket",
+    "slug": "gabr-pocket",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.familyshopping.app",
+      "bundleIdentifier": "com.gabrpocket.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.familyshopping.app",
+      "package": "com.gabrpocket.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -11,7 +11,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 - List CRUD, status workflow, item add/edit/remove, custom units
 - Product catalog with search, duplicate detection, reuse and suggestions
 - Category grouping, icons/colors and subtotals
-- Detail screens nested under tabs with a persistent back-to-home action
+- Detail screens as root stacks (`/list`, `/product`, `/categories`) with a persistent back-to-home action
 
 ## Purchases and analytics `[x]`
 - Admin-equivalent local purchase workflow with outcome and actual price

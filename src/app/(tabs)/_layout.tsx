@@ -76,11 +76,6 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <TabIcon name={tabIcons.settings} color={color} size={size} />,
         }}
       />
-
-      {/* Detail stacks are hidden from the tab bar but keep it mounted while open. */}
-      <Tabs.Screen name="list" options={{ href: null, headerShown: false }} />
-      <Tabs.Screen name="product" options={{ href: null, headerShown: false }} />
-      <Tabs.Screen name="categories" options={{ href: null, headerShown: false }} />
     </Tabs>
   );
 }
