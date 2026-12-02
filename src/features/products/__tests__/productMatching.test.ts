@@ -1,5 +1,6 @@
 import type { Product } from '@/types';
 import {
+  favoriteProducts,
   filterProducts,
   findDuplicateProduct,
   productDisplayName,
@@ -22,6 +23,7 @@ function product(overrides: Partial<Product> & Pick<Product, 'id' | 'name'>): Pr
     purchaseCount: overrides.purchaseCount ?? 0,
     lastKnownPriceMinor: overrides.lastKnownPriceMinor,
     lastPurchasedAt: overrides.lastPurchasedAt,
+    isFavorite: overrides.isFavorite,
   };
 }
 
@@ -48,5 +50,16 @@ describe('product catalog matching', () => {
     expect(productDisplayName(products[0]!)).toBe('Rice');
     expect(suggestProducts(products).map((item) => item.id)).toEqual(['3', '1', '2']);
     expect(suggestProducts(products, { categoryId: 'groceries' }).map((item) => item.id)).toEqual(['1', '2']);
+  });
+
+  it('returns only active favorites and respects the category filter', () => {
+    const withFavorites = [
+      { ...products[0]!, isFavorite: true },
+      { ...products[1]!, isFavorite: true },
+      { ...products[2]!, isFavorite: true, isActive: false },
+    ];
+    expect(favoriteProducts(withFavorites).map((item) => item.id)).toEqual(['2', '1']);
+    expect(favoriteProducts(withFavorites, { categoryId: 'groceries' }).map((item) => item.id)).toEqual(['2', '1']);
+    expect(favoriteProducts(withFavorites, { categoryId: 'vegetables' })).toEqual([]);
   });
 });

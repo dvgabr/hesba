@@ -35,6 +35,26 @@ export function watchProduct(
   );
 }
 
+/** Persists the user's favorite choice alongside the product catalog. */
+export async function toggleProductFavorite(
+  _householdId: string,
+  productId: string,
+): Promise<boolean> {
+  try {
+    let favorite = false;
+    await mutateLocalData((data) => {
+      const product = data.products.find((row) => row.id === productId);
+      if (!product) throw new Error('Product not found.');
+      favorite = !product.isFavorite;
+      product.isFavorite = favorite;
+      product.updatedAt = Date.now();
+    });
+    return favorite;
+  } catch (error) {
+    throw toAppError(error, 'Unable to update the favorite');
+  }
+}
+
 /** All names a product can be recognized by, normalized for comparison. */
 function productNames(values: CreateProductInput): string[] {
   return [...new Set(

@@ -36,6 +36,16 @@ export function filterProducts(
   });
 }
 
+/** Products the user pinned in the catalog, in the same order as the catalog. */
+export function favoriteProducts(
+  products: readonly Product[],
+  options: { categoryId?: string | null; language?: Language } = {},
+): Product[] {
+  const { categoryId, language = 'en' } = options;
+  return filterProducts(products, '', categoryId ?? null, 'name', language)
+    .filter((product) => product.isFavorite);
+}
+
 export function suggestProducts(
   products: readonly Product[],
   options: { categoryId?: string | null; limit?: number; query?: string; language?: Language } = {},

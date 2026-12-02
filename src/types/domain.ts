@@ -143,6 +143,8 @@ export interface Product {
   updatedAt: number;
   isActive: boolean;
   purchaseCount: number;
+  /** User-picked favorites shown prominently in the products screen. */
+  isFavorite?: boolean;
 }
 
 export interface Purchase {

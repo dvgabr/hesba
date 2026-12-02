@@ -1,4 +1,4 @@
-import { createProduct } from '@/features/products/repository';
+import { createProduct, toggleProductFavorite } from '@/features/products/repository';
 import { createPurchaseIntent } from '@/features/purchases/repository';
 import { addListItem, createShoppingList } from '@/features/shopping-lists/repository';
 import { readLocalData } from '@/services/local/db';
@@ -78,6 +78,23 @@ describe('local-only repositories', () => {
     expect(product?.lastKnownPriceMinor).toBe(625);
     expect(product?.purchaseCount).toBe(1);
     expect(final.purchaseIntents).toHaveLength(2);
+  });
+
+  it('persists favorite products across reads', async () => {
+    const { productId } = await createProduct('local', 'local-user', {
+      name: 'Favorite test product',
+      categoryId: 'groceries',
+      defaultUnit: 'piece',
+      customUnit: undefined,
+    });
+
+    await expect(toggleProductFavorite('local', productId)).resolves.toBe(true);
+    const afterFavorite = await readLocalData();
+    expect(afterFavorite.products.find((entry) => entry.id === productId)?.isFavorite).toBe(true);
+
+    await expect(toggleProductFavorite('local', productId)).resolves.toBe(false);
+    const afterRemoval = await readLocalData();
+    expect(afterRemoval.products.find((entry) => entry.id === productId)?.isFavorite).toBe(false);
   });
 
   it('stores bilingual names and reuses a product by either name', async () => {

@@ -1,6 +1,7 @@
 import { memo } from 'react';
 
-import { View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, View } from 'react-native';
 
 import { AppText, Card, CategoryIcon } from '@/components/common';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -18,9 +19,10 @@ interface ProductCardProps {
   category?: Category;
   onPress?: (product: Product) => void;
   onAdd?: (product: Product) => void;
+  onToggleFavorite?: (product: Product) => void;
 }
 
-function ProductCardComponent({ product, category, onPress, onAdd }: ProductCardProps) {
+function ProductCardComponent({ product, category, onPress, onAdd, onToggleFavorite }: ProductCardProps) {
   const t = useStrings();
   const language = useLanguage();
   const { palette } = useAppTheme();
@@ -68,15 +70,32 @@ function ProductCardComponent({ product, category, onPress, onAdd }: ProductCard
           ) : null}
         </View>
         {onAdd ? (
-          <AppText
-            variant="caption"
-            className="shrink-0 font-semibold"
-            style={{ color: palette.primary }}
-            onPress={() => onAdd(product)}
+          <Pressable
             testID={`add-product-${product.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={t.addToList}
+            hitSlop={8}
+            onPress={() => onAdd(product)}
+            className="shrink-0 p-1 active:opacity-60"
           >
-            {t.addToList}
-          </AppText>
+            <Ionicons name="add-circle-outline" size={20} color={palette.primary} />
+          </Pressable>
+        ) : null}
+        {onToggleFavorite ? (
+          <Pressable
+            testID={`favorite-product-${product.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={product.isFavorite ? t.removeFavorite : t.addFavorite}
+            hitSlop={8}
+            onPress={() => onToggleFavorite(product)}
+            className="shrink-0 p-1 active:opacity-60"
+          >
+            <Ionicons
+              name={product.isFavorite ? 'star' : 'star-outline'}
+              size={20}
+              color={product.isFavorite ? palette.warning : palette.textMuted}
+            />
+          </Pressable>
         ) : null}
       </View>
     </Card>

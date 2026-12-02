@@ -92,6 +92,11 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <TabIcon name={tabIcons.settings} color={color} size={size} />,
         }}
       />
+
+      {/* Detail stacks stay inside the tabs navigator so the bar is always visible. */}
+      <Tabs.Screen name="list" options={{ href: null }} />
+      <Tabs.Screen name="product" options={{ href: null }} />
+      <Tabs.Screen name="categories" options={{ href: null }} />
     </Tabs>
   );
 }

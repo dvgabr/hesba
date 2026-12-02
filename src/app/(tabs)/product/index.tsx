@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 
 import { router } from 'expo-router';
-import { FlatList, Platform, View } from 'react-native';
+import { Alert, FlatList, Platform, View } from 'react-native';
 
 import {
   AppText,
@@ -15,9 +15,15 @@ import {
 import { ProductCard } from '@/components/products';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
-import { filterProducts, suggestProducts, type ProductSort } from '@/features/products/productMatching';
+import {
+  favoriteProducts,
+  filterProducts,
+  type ProductSort,
+} from '@/features/products/productMatching';
+import { toggleProductFavorite } from '@/features/products/repository';
 import { useProducts } from '@/features/products/useProducts';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
+import { friendlyError } from '@/services/errors';
 import type { Product } from '@/types';
 import { useSessionStore } from '@/store/session';
 
@@ -48,8 +54,8 @@ export default function ProductsScreen() {
     () => filterProducts(products, deferredQuery, categoryId, sort, language),
     [products, deferredQuery, categoryId, sort, language],
   );
-  const suggestions = useMemo(
-    () => (deferredQuery ? [] : suggestProducts(products, { categoryId, limit: 4, language })),
+  const favorites = useMemo(
+    () => (deferredQuery ? [] : favoriteProducts(products, { categoryId, language })),
     [products, deferredQuery, categoryId, language],
   );
 
@@ -78,6 +84,12 @@ export default function ProductsScreen() {
   const addProduct = useCallback((product: Product) => {
     router.push({ pathname: '/product/add-to-list', params: { productId: product.id } });
   }, []);
+  const toggleFavorite = useCallback((product: Product) => {
+    if (!householdId) return;
+    void toggleProductFavorite(householdId, product.id).catch((error) => {
+      Alert.alert(t.somethingWrong, friendlyError(error, t.saveError));
+    });
+  }, [householdId, t.saveError, t.somethingWrong]);
 
   const header = useMemo(
     () => (
@@ -111,20 +123,25 @@ export default function ProductsScreen() {
           testID="product-category-filter"
         />
 
-        {suggestions.length > 0 ? (
+        {deferredQuery ? null : (
           <View className="mb-6">
-            <AppText variant="heading" className="mb-3">{t.suggestions}</AppText>
-            {suggestions.map((product) => (
-              <ProductCard
-                key={`suggestion-${product.id}`}
-                product={product}
-                category={categoryById.get(product.categoryId)}
-                onPress={openProduct}
-                onAdd={addProduct}
-              />
-            ))}
+            <AppText variant="heading" className="mb-3">{t.favorites}</AppText>
+            {favorites.length > 0 ? (
+              favorites.map((product) => (
+                <ProductCard
+                  key={`favorite-${product.id}`}
+                  product={product}
+                  category={categoryById.get(product.categoryId)}
+                  onPress={openProduct}
+                  onAdd={addProduct}
+                  onToggleFavorite={toggleFavorite}
+                />
+              ))
+            ) : (
+              <AppText variant="caption" muted>{t.noFavoritesHint}</AppText>
+            )}
           </View>
-        ) : null}
+        )}
 
         <AppText variant="heading" className="mb-3">
           {query ? `${t.products}: ${query}` : t.products}
@@ -136,12 +153,14 @@ export default function ProductsScreen() {
       categoryById,
       categoryFilter,
       categoryOptions,
+      deferredQuery,
+      favorites,
       openProduct,
       query,
       sort,
       sortOptions,
-      suggestions,
       t,
+      toggleFavorite,
     ],
   );
 
@@ -161,6 +180,7 @@ export default function ProductsScreen() {
               category={categoryById.get(item.categoryId)}
               onPress={openProduct}
               onAdd={addProduct}
+              onToggleFavorite={toggleFavorite}
             />
           )}
           ListHeaderComponent={header}
