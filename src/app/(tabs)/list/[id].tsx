@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 
 import { AppText, BackToHomeButton, Card, CategoryIcon, PrimaryButton, Screen, ScreenHeader, SectionHeader, StatePanel } from '@/components/common';
@@ -28,6 +28,7 @@ export default function ListDetailScreen() {
   const { palette } = useAppTheme();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = paramValue(params.id);
+  const pathname = usePathname();
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const uid = useSessionStore((state) => state.session?.uid ?? '');
   const role = useSessionStore((state) => state.session?.role ?? null);
@@ -68,7 +69,7 @@ export default function ListDetailScreen() {
           setBusy(true);
           setActionError(null);
           void deleteShoppingList(householdId, id)
-            .then(() => router.replace('/(tabs)/lists'))
+            .then(() => router.replace('/(tabs)/list'))
             .catch((cause) => setActionError(friendlyError(cause, t.saveError)))
             .finally(() => setBusy(false));
         },
@@ -133,7 +134,7 @@ export default function ListDetailScreen() {
               />
             </View>
             <View className="w-[48%]">
-              <PrimaryButton label={t.addProduct} onPress={() => router.push({ pathname: '/product/select', params: { listId: id } })} />
+              <PrimaryButton label={t.addProduct} onPress={() => router.push({ pathname: '/product/select', params: { listId: id, returnTo: pathname } })} />
             </View>
             <View className="w-[48%]">
               <PrimaryButton label={t.complete} variant="secondary" disabled={busy} onPress={() => changeStatus('completed')} />
@@ -149,7 +150,7 @@ export default function ListDetailScreen() {
           </>
         ) : unlocked ? (
           <View className="w-full">
-            <PrimaryButton label={t.addProduct} onPress={() => router.push({ pathname: '/product/select', params: { listId: id } })} />
+            <PrimaryButton label={t.addProduct} onPress={() => router.push({ pathname: '/product/select', params: { listId: id, returnTo: pathname } })} />
           </View>
         ) : canManageList ? (
           <View className="w-full">
@@ -169,7 +170,7 @@ export default function ListDetailScreen() {
         </View>
       </Card>
 
-      <SectionHeader title={t.items} />
+      <SectionHeader title={t.items} icon="cube-outline" className="mb-2" />
       {groups.length === 0 ? (
         <StatePanel kind="empty" title={t.noItems} message={t.noItemsHint} className="mb-6" />
       ) : (
@@ -225,7 +226,7 @@ export default function ListDetailScreen() {
         </View>
       )}
 
-      <SectionHeader title={t.activity} />
+      <SectionHeader title={t.activity} icon="time-outline" className="mb-2" />
       {relatedActivity.length === 0 ? (
         <StatePanel kind="empty" title={t.activity} message={t.noActiveListsHint} />
       ) : (

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
 import { AppText, Card } from '@/components/common';
@@ -17,11 +18,21 @@ export function ShoppingListCard({ list, onPress }: { list: ShoppingList; onPres
   return (
     <Card onPress={onPress} testID={`shopping-list-${list.id}`} className="mb-3">
       <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1">
-          <AppText variant="heading">{list.name}</AppText>
-          <AppText variant="caption" muted className="mt-1">
-            {formatDate(list.createdAt)}
-          </AppText>
+        <View className="min-w-0 flex-1 flex-row items-start gap-3">
+          <View
+            accessible={false}
+            testID="shopping-list-icon"
+            className="h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+            style={{ backgroundColor: `${palette.primary}1F` }}
+          >
+            <Ionicons name="list-outline" size={18} color={palette.primary} />
+          </View>
+          <View className="min-w-0 flex-1">
+            <AppText variant="heading" numberOfLines={2}>{list.name}</AppText>
+            <AppText variant="caption" muted className="mt-1">
+              {formatDate(list.createdAt)}
+            </AppText>
+          </View>
         </View>
         <StatusChip status={list.status} />
       </View>

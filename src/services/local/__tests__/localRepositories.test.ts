@@ -1,3 +1,4 @@
+import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { createProduct, toggleProductFavorite } from '@/features/products/repository';
 import { createPurchaseIntent } from '@/features/purchases/repository';
 import { addListItem, createShoppingList } from '@/features/shopping-lists/repository';
@@ -22,7 +23,7 @@ describe('local-only repositories', () => {
 
   it('persists data and finalizes a purchase exactly once', async () => {
     const first = await readLocalData();
-    expect(first.categories).toHaveLength(14);
+    expect(first.categories).toHaveLength(DEFAULT_CATEGORIES.length);
     expect(first.products.length).toBeGreaterThan(0);
 
     const listId = await createShoppingList('local', 'local-user', {

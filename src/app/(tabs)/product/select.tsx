@@ -20,8 +20,9 @@ import { useSessionStore } from '@/store/session';
 export default function SelectProductScreen() {
   const t = useStrings();
   const language = useLanguage();
-  const params = useLocalSearchParams<{ listId?: string | string[] }>();
+  const params = useLocalSearchParams<{ listId?: string | string[]; returnTo?: string | string[] }>();
   const listId = paramValue(params.listId);
+  const returnTo = paramValue(params.returnTo);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const { products, loading, error } = useProducts(householdId);
   const { categories } = useCategories(householdId);
@@ -57,7 +58,7 @@ export default function SelectProductScreen() {
   const header = useMemo(
     () => (
       <View>
-        <BackToHomeButton />
+        <BackToHomeButton returnTo={returnTo ?? undefined} />
         <AppText variant="title" className="mb-2">{t.addProduct}</AppText>
         <AppText variant="caption" muted className="mb-6">{t.searchProductsBoth}</AppText>
 
@@ -112,6 +113,7 @@ export default function SelectProductScreen() {
       listId,
       openAddItem,
       query,
+      returnTo,
       suggestions,
       t,
       trimmed,
@@ -119,7 +121,7 @@ export default function SelectProductScreen() {
   );
 
   if (!householdId || !listId) {
-    return <Screen><BackToHomeButton /><StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} /></Screen>;
+    return <Screen><BackToHomeButton returnTo={returnTo ?? undefined} /><StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} /></Screen>;
   }
 
   return (

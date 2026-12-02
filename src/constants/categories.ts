@@ -10,7 +10,7 @@ export interface DefaultCategory {
 }
 
 export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
-  { id: 'groceries', name: 'Supermarket / Groceries', nameAr: 'بقالة وسوبر ماركت', icon: 'basket', color: '#2C8A6B' },
+  { id: 'groceries', name: 'Supermarket', nameAr: 'سوبر ماركت', icon: 'basket', color: '#2C8A6B' },
   { id: 'vegetables', name: 'Vegetables', nameAr: 'خضروات', icon: 'carrot', color: '#4CAF50' },
   { id: 'fruits', name: 'Fruits', nameAr: 'فواكه', icon: 'apple', color: '#E53935' },
   { id: 'meat', name: 'Meat & Poultry', nameAr: 'لحوم ودواجن', icon: 'beef', color: '#AD3B36' },
@@ -24,6 +24,7 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   { id: 'clothing', name: 'Clothing', nameAr: 'ملابس', icon: 'shirt', color: '#3949AB' },
   { id: 'personal-care', name: 'Personal Care', nameAr: 'عناية شخصية', icon: 'sparkles', color: '#EC407A' },
   { id: 'other', name: 'Other', nameAr: 'أخرى', icon: 'dots-horizontal', color: '#78909C' },
+  { id: 'motorcycle', name: 'Motorcycle', nameAr:'الموتوسيكل', icon: 'car', color: '#D22935' },
 ];
 
 /** Icon keys shown in the category editor and used by every category glyph. */
@@ -47,6 +48,7 @@ export const CATEGORY_ICON_OPTIONS = [
   { icon: 'book', label: 'Books' },
   { icon: 'paw', label: 'Pets' },
   { icon: 'dots-horizontal', label: 'Other' },
+  { icon: 'car', label: 'Motorcycle' },
 ] as const;
 
 export const CATEGORY_COLOR_OPTIONS = [
@@ -64,6 +66,7 @@ export const CATEGORY_COLOR_OPTIONS = [
   '#3949AB',
   '#EC407A',
   '#78909C',
+  '#D22935'
 ] as const;
 
 export function toCategory(category: DefaultCategory, householdId: string, now: number): Category {

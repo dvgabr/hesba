@@ -127,7 +127,7 @@ export default function SettingsScreen() {
         <PrimaryButton
           label={t.manageCategories}
           variant="secondary"
-          onPress={() => router.push('/categories')}
+          onPress={() => router.push('/settings/categories')}
           testID="manage-categories-button"
         />
       </Card>

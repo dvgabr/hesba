@@ -2,6 +2,10 @@ import { Stack } from 'expo-router';
 
 import { useIsRtl } from '@/hooks/useStrings';
 
+export const unstable_settings = {
+  anchor: 'index',
+};
+
 /** Shopping list screens live inside the tabs group so the tab bar stays visible. */
 export default function ListStackLayout() {
   const isRtl = useIsRtl();

@@ -8,6 +8,7 @@ import {
   PrimaryButton,
   Screen,
   ScreenHeader,
+  SectionHeader,
   SegmentedControl,
   StatePanel,
   TextField,
@@ -125,7 +126,7 @@ export default function ProductsScreen() {
 
         {deferredQuery ? null : (
           <View className="mb-6">
-            <AppText variant="heading" className="mb-3">{t.favorites}</AppText>
+            <SectionHeader title={t.favorites} icon="star" className="mb-3" />
             {favorites.length > 0 ? (
               favorites.map((product) => (
                 <ProductCard
@@ -143,9 +144,11 @@ export default function ProductsScreen() {
           </View>
         )}
 
-        <AppText variant="heading" className="mb-3">
-          {query ? `${t.products}: ${query}` : t.products}
-        </AppText>
+        <SectionHeader
+          title={query ? `${t.products}: ${query}` : t.products}
+          icon="basket-outline"
+          className="mb-3"
+        />
       </View>
     ),
     [

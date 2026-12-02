@@ -158,7 +158,7 @@ export default function ExpensesScreen() {
           </ScrollView>
 
           <Card className="mb-4">
-            <SectionHeader title={t.monthlyExpenses} className="mb-1" />
+            <SectionHeader title={t.monthlyExpenses} icon="wallet-outline" className="mb-1" />
             <AppText variant="caption" muted className="mb-2">
               {monthLabel(selectedKey, language, true)}
             </AppText>
@@ -183,7 +183,7 @@ export default function ExpensesScreen() {
           </Card>
 
           <Card className="mb-4">
-            <SectionHeader title={t.monthlyTrend} className="mb-2" />
+            <SectionHeader title={t.monthlyTrend} icon="trending-up-outline" className="mb-2" />
             <Suspense fallback={<ChartFallback height={140} />}>
               <LineChart
                 values={trendValues}
@@ -194,7 +194,7 @@ export default function ExpensesScreen() {
           </Card>
 
           <Card className="mb-4">
-            <SectionHeader title={t.categoryBreakdown} className="mb-2" />
+            <SectionHeader title={t.categoryBreakdown} icon="pie-chart-outline" className="mb-2" />
             {donutSegments.length === 0 ? (
               <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
             ) : (
@@ -225,7 +225,7 @@ export default function ExpensesScreen() {
           </Card>
 
           <Card className="mb-4">
-            <SectionHeader title={t.categoryComparison} className="mb-2" />
+            <SectionHeader title={t.categoryComparison} icon="bar-chart-outline" className="mb-2" />
             {donutSegments.length === 0 ? (
               <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
             ) : (
@@ -240,7 +240,7 @@ export default function ExpensesScreen() {
           </Card>
 
           <Card>
-            <SectionHeader title={t.topProducts} className="mb-3" />
+            <SectionHeader title={t.topProducts} icon="trophy-outline" className="mb-3" />
             {rankedProducts.length === 0 ? (
               <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
             ) : (

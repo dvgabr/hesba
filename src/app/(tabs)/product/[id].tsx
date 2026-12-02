@@ -107,7 +107,7 @@ export default function ProductDetailScreen() {
         testID="product-add-to-list-button"
       />
 
-      <SectionHeader title={t.priceHistory} className="mb-3 mt-7" />
+      <SectionHeader title={t.priceHistory} icon="receipt-outline" className="mb-3 mt-7" />
       {statistics.count === 0 ? (
         <StatePanel kind="empty" title={t.noPriceHistory} message={t.noProductsHint} />
       ) : (

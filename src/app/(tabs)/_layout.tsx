@@ -65,14 +65,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="lists"
+        name="list"
         options={{
           title: t.shoppingLists,
           tabBarIcon: ({ color, size }) => <TabIcon name={tabIcons.lists} color={color} size={size} />,
         }}
       />
       <Tabs.Screen
-        name="products"
+        name="product"
         options={{
           title: t.products,
           tabBarIcon: ({ color, size }) => <TabIcon name={tabIcons.products} color={color} size={size} />,
@@ -92,11 +92,6 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <TabIcon name={tabIcons.settings} color={color} size={size} />,
         }}
       />
-
-      {/* Detail stacks stay inside the tabs navigator so the bar is always visible. */}
-      <Tabs.Screen name="list" options={{ href: null }} />
-      <Tabs.Screen name="product" options={{ href: null }} />
-      <Tabs.Screen name="categories" options={{ href: null }} />
     </Tabs>
   );
 }
