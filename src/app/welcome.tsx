@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useForm, useWatch } from 'react-hook-form';
@@ -21,6 +23,13 @@ export default function WelcomeScreen() {
     defaultValues: { displayName },
   });
   const value = useWatch({ control: form.control, name: 'displayName' }) ?? '';
+
+  // The profile is read from AsyncStorage after the first render. If this
+  // screen is already mounted when that finishes, adopt the saved name instead
+  // of leaving the field empty.
+  useEffect(() => {
+    if (displayName) form.setValue('displayName', displayName);
+  }, [displayName, form]);
 
   const save = (values: NameValues) => {
     setDisplayName(values.displayName.trim());

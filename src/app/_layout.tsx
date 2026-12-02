@@ -3,12 +3,15 @@ import '../../global.css';
 import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
 
 import { AppEffects } from '@/components/common/AppEffects';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { useIsRtl } from '@/hooks/useStrings';
 
 function AppRoot() {
   const { isDark } = useAppTheme();
+  const isRtl = useIsRtl();
 
   return (
     <>
@@ -18,14 +21,18 @@ function AppRoot() {
           own scrim behind the buttons and the app shows through instead. */}
       <NavigationBar style={isDark ? 'light' : 'dark'} />
       <AppEffects />
-      <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="welcome" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="list" />
-        <Stack.Screen name="product" />
-        <Stack.Screen name="categories" />
-      </Stack>
+      {/* Yoga inherits `direction`, so setting it once here covers every
+          screen, the tab bar and any overlay without repeating it per screen. */}
+      <View style={{ flex: 1, direction: isRtl ? 'rtl' : 'ltr' }}>
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="welcome" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="list" />
+          <Stack.Screen name="product" />
+          <Stack.Screen name="categories" />
+        </Stack>
+      </View>
     </>
   );
 }

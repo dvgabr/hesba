@@ -59,7 +59,9 @@ export function LineChart({ values, labels, height = 140, color, testID }: LineC
         ))}
       </Svg>
       {labels && labels.length === points.length ? (
-        <View className="mt-1 flex-row justify-between">
+        // The SVG is drawn left-to-right, so keep its labels in the same
+        // physical order even when the surrounding screen is RTL.
+        <View className="mt-1 flex-row justify-between" style={{ direction: 'ltr' }}>
           {labels.map((label, index) => (
             <AppText key={`${label}-${index}`} variant="caption" muted className="text-[10px]">
               {label}

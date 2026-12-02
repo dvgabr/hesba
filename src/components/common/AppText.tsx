@@ -2,6 +2,7 @@ import { Text, type TextProps } from 'react-native';
 
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage } from '@/hooks/useStrings';
+import { startTextAlign } from '@/utils/textAlign';
 
 type Variant = 'title' | 'heading' | 'body' | 'caption';
 
@@ -23,6 +24,7 @@ export function AppText({ variant = 'body', muted, className, style, ...props }:
   const color = muted ? palette.textMuted : palette.text;
   const explicitAlignment = /\btext-(left|center|right)\b/.test(className ?? '');
   const rtl = language === 'ar';
+
   return (
     <Text
       {...props}
@@ -30,8 +32,11 @@ export function AppText({ variant = 'body', muted, className, style, ...props }:
       style={[
         {
           color,
+          // `direction` mirrors the Yoga layout of this text node; the native
+          // text pipeline mirrors `textAlign` when that direction is RTL.
+          direction: rtl ? 'rtl' : 'ltr',
           writingDirection: rtl ? 'rtl' : 'ltr',
-          textAlign: explicitAlignment ? undefined : rtl ? 'right' : 'left',
+          textAlign: explicitAlignment ? undefined : startTextAlign(rtl),
         },
         style,
       ]}

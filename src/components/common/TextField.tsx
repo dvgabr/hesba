@@ -3,6 +3,7 @@ import { TextInput, View, type TextInputProps } from 'react-native';
 import { AppText } from './AppText';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage } from '@/hooks/useStrings';
+import { inputTextAlign } from '@/utils/textAlign';
 
 interface TextFieldProps extends Omit<TextInputProps, 'onChangeText'> {
   label: string;
@@ -28,7 +29,8 @@ export function TextField({
   const { palette } = useAppTheme();
   const language = useLanguage();
   const writingDirection = direction ?? (language === 'ar' ? 'rtl' : 'ltr');
-  const textAlign = writingDirection === 'rtl' ? 'right' : writingDirection === 'ltr' ? 'left' : undefined;
+  const textAlign =
+    writingDirection === 'auto' ? undefined : inputTextAlign(writingDirection === 'rtl');
 
   return (
     <View className="mb-4">
@@ -50,6 +52,10 @@ export function TextField({
           backgroundColor: palette.surface,
           borderColor: error ? palette.danger : palette.border,
           color: palette.text,
+          // Keep the input's own layout direction in sync with its text so
+          // scripts and the caret behave correctly while typing. Alignment is
+          // physical for inputs (see `inputTextAlign`).
+          direction: writingDirection === 'auto' ? undefined : writingDirection,
           writingDirection,
           textAlign,
         }}

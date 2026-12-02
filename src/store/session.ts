@@ -25,7 +25,10 @@ const defaultSession: Session = {
 export const useSessionStore = create<SessionState>()(
   persist(
     (set) => ({
-      ready: true,
+      // AsyncStorage reads go over the native bridge. Until that read finishes
+      // `session` is still the empty default, so the app must not treat the
+      // missing name as "first launch" and route to the welcome screen.
+      ready: false,
       session: defaultSession,
       error: null,
       setDisplayName: (displayName) =>
@@ -42,6 +45,11 @@ export const useSessionStore = create<SessionState>()(
           ...current,
           session: saved ? { ...defaultSession, ...saved, role: 'admin' } : defaultSession,
         };
+      },
+      // Runs after the persisted profile has been merged (or after a failed /
+      // empty read). This is the only point where `session` is trustworthy.
+      onRehydrateStorage: () => () => {
+        useSessionStore.setState({ ready: true });
       },
     },
   ),

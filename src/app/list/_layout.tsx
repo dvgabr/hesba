@@ -1,6 +1,9 @@
 import { Stack } from 'expo-router';
 
+import { useIsRtl } from '@/hooks/useStrings';
+
 /** Shopping list screens are a root stack so they stay reachable outside the tabs. */
 export default function ListStackLayout() {
-  return <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />;
+  const isRtl = useIsRtl();
+  return <Stack screenOptions={{ headerShown: false, animation: isRtl ? 'slide_from_left' : 'slide_from_right' }} />;
 }
