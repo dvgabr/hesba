@@ -27,12 +27,13 @@ import { deleteListItem, deleteShoppingList, setListStatus } from '@/features/sh
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
+import { exportShoppingListFile } from '@/services/transfer/listFiles';
 import type { Category, ListStatus } from '@/types';
 import { activityLabel } from '@/utils/activity';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { paramValue } from '@/utils/params';
-import { groupItemsByCategory, listProgress } from '@/utils/shopping';
+import { groupItemsByCategory, isGroupComplete, listProgress, sortGroupsByProgress } from '@/utils/shopping';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
 
@@ -51,8 +52,9 @@ export default function ListDetailScreen() {
   const { categories } = useCategories(householdId);
   const { products } = useProducts(householdId);
   const { entries: activity } = useRecentActivity(householdId, 20);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const money = useCallback((minor: number) => formatMoney(minor, currency), [currency]);
@@ -66,7 +68,10 @@ export default function ListDetailScreen() {
     [products],
   );
   const groups = useMemo(
-    () => groupItemsByCategory(items, categories.map((category) => category.id)),
+    () =>
+      sortGroupsByProgress(
+        groupItemsByCategory(items, categories.map((category) => category.id)),
+      ),
     [categories, items],
   );
   const progress = useMemo(
@@ -128,6 +133,18 @@ export default function ListDetailScreen() {
         },
       },
     ]);
+  };
+
+  const exportList = async () => {
+    if (!list) return;
+    setExporting(true);
+    try {
+      await exportShoppingListFile(list, items, categories);
+    } catch (cause) {
+      Alert.alert(t.exportList, friendlyError(cause, t.exportListError));
+    } finally {
+      setExporting(false);
+    }
   };
 
   if (!id || !householdId) {
@@ -308,6 +325,17 @@ export default function ListDetailScreen() {
         />
       ) : null}
 
+      <PrimaryButton
+        label={t.exportList}
+        icon="share-outline"
+        variant="ghost"
+        size="sm"
+        className="mb-4"
+        loading={exporting}
+        onPress={() => void exportList()}
+        testID="export-list-button"
+      />
+
       <SectionHeader title={t.items} icon="cube-outline" className="mb-3" />
 
       {groups.length === 0 ? (
@@ -324,20 +352,24 @@ export default function ListDetailScreen() {
         <View className="mb-4">
           {groups.map((group) => {
             const category = categoryById.get(group.categoryId);
-            const isExpanded = collapsed[group.categoryId] !== true;
+            const complete = isGroupComplete(group);
+            // Finished categories start collapsed so the next shopping run is
+            // visible immediately; tapping still expands them.
+            const isExpanded = expandedOverrides[group.categoryId] ?? !complete;
+            const tint = category?.color ?? palette.primary;
             return (
               <View key={group.categoryId} className="mb-4">
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: isExpanded }}
                   onPress={() =>
-                    setCollapsed((current) => ({
+                    setExpandedOverrides((current) => ({
                       ...current,
-                      [group.categoryId]: isExpanded,
+                      [group.categoryId]: !isExpanded,
                     }))
                   }
                   className="mb-2 flex-row items-center gap-3 rounded-2xl border px-3 py-2.5 active:opacity-80"
-                  style={{ borderColor: palette.border, backgroundColor: palette.surface }}
+                  style={{ borderColor: `${tint}59`, backgroundColor: `${tint}0F` }}
                 >
                   {category ? (
                     <CategoryIcon icon={category.icon} color={category.color} size={34} />
@@ -350,6 +382,9 @@ export default function ListDetailScreen() {
                       {`${group.purchasedCount} / ${group.itemCount} · ${money(group.actualTotalMinor)}`}
                     </AppText>
                   </View>
+                  {complete ? (
+                    <Ionicons name="checkmark-circle" size={17} color={palette.success} />
+                  ) : null}
                   <View className="shrink-0">
                     <Ionicons
                       name={isExpanded ? 'chevron-up' : 'chevron-down'}

@@ -54,6 +54,24 @@ export function groupItemsByCategory(
   return result;
 }
 
+/**
+ * A category group is finished only when every item is fully purchased. Partial
+ * purchases still need attention, so they stay visible with unfinished groups.
+ */
+export function isGroupComplete(group: CategoryGroup): boolean {
+  return group.itemCount > 0 && group.items.every((item) => item.status === 'purchased');
+}
+
+/**
+ * Keeps unfinished categories at the top of a long list. Completed groups move
+ * to the bottom but stay in their configured category order (stable sort).
+ */
+export function sortGroupsByProgress(groups: readonly CategoryGroup[]): CategoryGroup[] {
+  return [...groups].sort(
+    (a, b) => Number(isGroupComplete(a)) - Number(isGroupComplete(b)),
+  );
+}
+
 export function listProgress(items: readonly ShoppingListItem[], estimatedTotalMinor = 0): ListProgress {
   const purchased = items.filter((item) => isPurchased(item.status)).length;
   return {

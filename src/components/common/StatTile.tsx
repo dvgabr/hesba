@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText } from './AppText';
+import { Card } from './Card';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -20,7 +21,11 @@ interface StatTileProps {
   size?: 'md' | 'lg';
 }
 
-/** Compact metric card used on Home and Expenses. */
+/**
+ * Compact metric card used on Home and Expenses. Values are allowed to wrap to
+ * two lines and shrink slightly, because amounts and category names are longer
+ * than the tile in Arabic and with three-letter currencies.
+ */
 export function StatTile({
   icon,
   label,
@@ -35,47 +40,39 @@ export function StatTile({
   const { palette } = useAppTheme();
   const accent = tint ?? palette.primary;
 
-  const body = (
-    <View
-      className={`min-h-[104px] rounded-2xl border p-4 ${className}`}
-      style={{ backgroundColor: palette.surface, borderColor: palette.border }}
+  return (
+    <Card
+      tint={tint}
+      onPress={onPress}
+      testID={testID}
+      className={`min-h-24 ${className}`}
     >
-      <View className="flex-row items-center gap-2">
-        <View
-          className="h-8 w-8 items-center justify-center rounded-lg"
-          style={{ backgroundColor: `${accent}1A` }}
-        >
-          <Ionicons name={icon} size={16} color={accent} />
-        </View>
-        <AppText variant="caption" muted numberOfLines={1} className="flex-1">
-          {label}
-        </AppText>
+      <View
+        className="h-9 w-9 items-center justify-center rounded-xl"
+        style={{ backgroundColor: `${accent}1F` }}
+      >
+        <Ionicons name={icon} size={17} color={accent} />
       </View>
+
+      <AppText variant="caption" muted numberOfLines={2} className="mt-2.5 text-[12px]">
+        {label}
+      </AppText>
+
       <AppText
         variant="heading"
-        numberOfLines={1}
-        className={size === 'md' ? 'mt-3 text-[15px]' : 'mt-3 text-[20px]'}
+        numberOfLines={2}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        className={size === 'md' ? 'mt-1 text-[16px]' : 'mt-1 text-[20px]'}
       >
         {value}
       </AppText>
+
       {hint ? (
-        <AppText variant="caption" muted numberOfLines={1} className="mt-0.5 text-[12px]">
+        <AppText variant="caption" muted numberOfLines={2} className="mt-0.5 text-[12px]">
           {hint}
         </AppText>
       ) : null}
-    </View>
-  );
-
-  if (!onPress) return <View testID={testID}>{body}</View>;
-
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      onPress={onPress}
-      className="active:opacity-80"
-    >
-      {body}
-    </Pressable>
+    </Card>
   );
 }

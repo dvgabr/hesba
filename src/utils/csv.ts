@@ -90,6 +90,15 @@ export function buildAllDataCsv(data: LocalData, displayName: string, generatedA
     iso(intent.createdAt), iso(intent.processedAt), intent.purchaseId,
   ])));
 
+  lines.push(...section('savings', [
+    'id', 'kind', 'name', 'currency', 'value', 'grams', 'karat', 'pricePerGram', 'place',
+    'notes', 'createdBy', 'createdAt', 'updatedAt',
+  ], data.savings.map((asset) => [
+    asset.id, asset.kind, asset.name, asset.currency, money(asset.amountMinor), asset.grams,
+    asset.karat, money(asset.pricePerGramMinor), asset.place, asset.notes, asset.createdBy,
+    iso(asset.createdAt), iso(asset.updatedAt),
+  ])));
+
   lines.push(...section('categories', [
     'id', 'name', 'icon', 'color', 'isActive', 'isDefault', 'createdAt', 'updatedAt',
   ], data.categories.map((category) => [

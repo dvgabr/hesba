@@ -38,10 +38,13 @@ export const QUANTITY_UNITS = [
 ] as const;
 export type QuantityUnit = (typeof QUANTITY_UNITS)[number];
 
+export const SAVINGS_KINDS = ['cash', 'money', 'gold'] as const;
+export type SavingsKind = (typeof SAVINGS_KINDS)[number];
+
 export const LANGUAGES = ['en', 'ar'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-export const CURRENCIES = ['EGP', 'USD'] as const;
+export const CURRENCIES = ['EGP', 'USD', 'SAR'] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number];
 
 export const THEMES = ['light', 'dark', 'system'] as const;
@@ -204,6 +207,36 @@ export interface PurchaseIntent {
   processedAt?: number;
   purchaseId?: string;
   error?: string;
+}
+
+/**
+ * One record of value the household keeps outside the shopping flow.
+ *
+ * `amountMinor` is always the value in the app currency at the time the record
+ * was saved. For gold it is derived from weight and price per gram so a record
+ * stays meaningful even if the gold price changes later.
+ */
+export interface SavingsAsset {
+  id: string;
+  householdId: string;
+  kind: SavingsKind;
+  name: string;
+  /** Currency the value and gold price are recorded in. */
+  currency: CurrencyCode;
+  /** Value of the whole record in minor units (cash amount or gold value). */
+  amountMinor: number;
+  /** Gold only: weight in grams. */
+  grams?: number;
+  /** Gold only: purity label, 1–24. */
+  karat?: number;
+  /** Gold only: price of one gram at the recorded karat, in minor units. */
+  pricePerGramMinor?: number;
+  /** Bank, wallet, safe, or any other free-text location. */
+  place?: string;
+  notes?: string;
+  createdBy: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface ActivityLog {

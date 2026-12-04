@@ -21,6 +21,7 @@ import { monthKey, monthKeysBack, monthRange, previousMonth } from '@/utils/date
 import { formatMoney, formatMoneyCompact, percentChange, sumMinor } from '@/utils/money';
 import { aggregateByCategory, aggregateByMonth, topProducts } from '@/utils/prices';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { COLORS } from '@/theme';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
 
@@ -274,12 +275,13 @@ export default function ExpensesScreen() {
                     ? formatMoneyCompact(report.rankedProducts[0].totalMinor, currency)
                     : undefined
                 }
+                tint={COLORS.amber}
                 size="md"
               />
             </View>
           </View>
 
-          <Card className="mb-4">
+          <Card className="mb-4" tint={COLORS.indigo}>
             <SectionHeader title={t.monthlyTrend} icon="trending-up-outline" className="mb-2" />
             <Suspense fallback={<ChartFallback height={140} />}>
               <LineChart
@@ -290,7 +292,7 @@ export default function ExpensesScreen() {
             </Suspense>
           </Card>
 
-          <Card className="mb-4">
+          <Card className="mb-4" tint={COLORS.teal}>
             <SectionHeader title={t.categoryBreakdown} icon="pie-chart-outline" className="mb-2" />
             {report.donutSegments.length === 0 ? (
               <StatePanel kind="empty" title={t.noExpenseData} message={t.recentPurchasesHint} />
@@ -323,7 +325,7 @@ export default function ExpensesScreen() {
             )}
           </Card>
 
-          <Card className="mb-4">
+          <Card className="mb-4" tint={COLORS.amber}>
             <SectionHeader title={t.categoryComparison} icon="bar-chart-outline" className="mb-2" />
             {report.donutSegments.length === 0 ? (
               <StatePanel kind="empty" title={t.noExpenseData} message={t.recentPurchasesHint} />
@@ -338,7 +340,7 @@ export default function ExpensesScreen() {
             )}
           </Card>
 
-          <Card>
+          <Card tint={COLORS.blue}>
             <SectionHeader title={t.topProducts} icon="trophy-outline" className="mb-3" />
             {report.rankedProducts.length === 0 ? (
               <StatePanel kind="empty" title={t.noExpenseData} message={t.recentPurchasesHint} />

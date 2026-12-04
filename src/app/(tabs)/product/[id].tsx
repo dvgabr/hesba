@@ -24,6 +24,7 @@ import { useProductPurchases } from '@/features/purchases/useProductPurchases';
 import { productDisplayName } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
+import { COLORS } from '@/theme';
 import { unitLabel } from '@/constants/units';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
@@ -142,6 +143,7 @@ export default function ProductDetailScreen() {
                 : money(product.lastKnownPriceMinor)
             }
             hint={product.lastPurchasedAt ? formatDate(product.lastPurchasedAt) : t.never}
+            tint={category?.color}
           />
         </View>
         <View className="flex-1">
@@ -150,6 +152,7 @@ export default function ProductDetailScreen() {
             label={t.purchased}
             value={String(product.purchaseCount)}
             hint={t.timesPurchased}
+            tint={COLORS.teal}
           />
         </View>
       </View>
@@ -173,7 +176,7 @@ export default function ProductDetailScreen() {
         />
       ) : (
         <View>
-          <Card className="mb-4">
+          <Card className="mb-4" tint={COLORS.amber}>
             <Suspense fallback={<ChartFallback height={140} />}>
               <PriceLineChart values={chartValues} testID="product-price-chart" />
             </Suspense>

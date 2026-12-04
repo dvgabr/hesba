@@ -1,4 +1,4 @@
-import type { ItemStatus, ListStatus, ShoppingList, ShoppingListItem } from '@/types';
+import type { ItemStatus, ListStatus, Product, ShoppingList, ShoppingListItem } from '@/types';
 import { AppError, toAppError } from '@/services/errors';
 import {
   LOCAL_HOUSEHOLD_ID,
@@ -9,8 +9,10 @@ import {
   type LocalData,
 } from '@/services/local/db';
 import { createId } from '@/utils/id';
+import { normalizeText } from '@/utils/search';
 import type { ItemFormValues, ListFormValues } from '@/utils/validation';
 import { assertItemEditable, assertListEditable } from './conflicts';
+import type { ImportedListInput } from './transfer';
 
 function sortLists(lists: readonly ShoppingList[]): ShoppingList[] {
   return [...lists].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -115,6 +117,100 @@ export async function createShoppingList(
     return id;
   } catch (error) {
     throw toAppError(error, 'Unable to create the list');
+  }
+}
+
+/**
+ * Imports a list file in a single mutation so the list, its items and any
+ * missing catalog products appear together. Products are reused by normalized
+ * name; purchase fields are never created here, keeping expenses intact.
+ */
+export async function importShoppingList(
+  _householdId: string,
+  uid: string,
+  values: ImportedListInput,
+): Promise<string> {
+  const id = createId();
+  try {
+    await mutateLocalData((data) => {
+      const now = Date.now();
+      const list: ShoppingList = {
+        id,
+        householdId: LOCAL_HOUSEHOLD_ID,
+        name: values.name,
+        description: values.description,
+        shoppingDate: values.shoppingDate,
+        status: values.status,
+        createdBy: uid,
+        createdAt: now,
+        updatedAt: now,
+        updatedBy: uid,
+        completedAt: undefined,
+        itemCount: 0,
+        purchasedCount: 0,
+        estimatedTotalMinor: 0,
+        actualTotalMinor: 0,
+      };
+      data.shoppingLists.unshift(list);
+
+      for (const [index, input] of values.items.entries()) {
+        const normalized = normalizeText(input.productName);
+        let product: Product | undefined = data.products.find(
+          (row) =>
+            (row.normalizedNames ?? []).includes(normalized) ||
+            normalizeText(row.name) === normalized,
+        );
+
+        if (!product) {
+          product = {
+            id: createId(),
+            householdId: LOCAL_HOUSEHOLD_ID,
+            name: input.productName,
+            normalizedNames: [normalized],
+            categoryId: input.categoryId,
+            defaultUnit: input.unit,
+            customUnit: input.customUnit,
+            imageUrl: undefined,
+            lastKnownPriceMinor: undefined,
+            lastPurchasedAt: undefined,
+            createdBy: uid,
+            createdAt: now,
+            updatedAt: now,
+            isActive: true,
+            purchaseCount: 0,
+          };
+          data.products.push(product);
+        }
+
+        data.items.push({
+          id: createId(),
+          householdId: LOCAL_HOUSEHOLD_ID,
+          listId: id,
+          productId: product.id,
+          productNameSnapshot: input.productName,
+          quantity: input.quantity,
+          unit: input.unit,
+          customUnit: input.customUnit,
+          categoryId: input.categoryId,
+          notes: input.notes,
+          status: 'pending',
+          addedBy: uid,
+          addedAt: now + index,
+          updatedAt: now + index,
+          updatedBy: uid,
+        });
+      }
+
+      recalculateListTotals(data, list);
+      logActivity(data, 'list_created', 'shoppingList', id, {
+        name: values.name,
+        imported: true,
+        itemCount: values.items.length,
+      });
+    });
+    return id;
+  } catch (error) {
+    throw toAppError(error, 'Unable to import the list');
   }
 }
 

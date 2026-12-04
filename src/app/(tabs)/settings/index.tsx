@@ -17,6 +17,8 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { exportAllDataCsv } from '@/services/export/csv';
+import { importShoppingListFromFile } from '@/services/transfer/listFiles';
+import { COLORS } from '@/theme';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
 import { CURRENCIES, type CurrencyCode, type Language, type ThemePreference } from '@/types';
@@ -31,9 +33,12 @@ export default function SettingsScreen() {
   const t = useStrings();
   const { isDark, palette } = useAppTheme();
   const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const displayName = useSessionStore((state) => state.session.displayName);
   const setDisplayName = useSessionStore((state) => state.setDisplayName);
+  const householdId = useSessionStore((state) => state.session?.householdId ?? null);
+  const uid = useSessionStore((state) => state.session?.uid ?? '');
   const [nameDraft, setNameDraft] = useState(displayName);
   const theme = usePreferencesStore((state) => state.theme);
   const currency = usePreferencesStore((state) => state.currency);
@@ -75,6 +80,21 @@ export default function SettingsScreen() {
     }
   };
 
+  const importList = async () => {
+    if (!householdId) return;
+    setImporting(true);
+    try {
+      const listId = await importShoppingListFromFile(householdId, uid);
+      if (!listId) return;
+      Alert.alert(t.importList, t.importListSuccess);
+      router.push({ pathname: '/list/[id]', params: { id: listId } });
+    } catch (error) {
+      Alert.alert(t.importList, friendlyError(error, t.importListError));
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const themeOptions: { value: ThemePreference; label: string }[] = [
     { value: 'light', label: t.light },
     { value: 'dark', label: t.dark },
@@ -87,7 +107,7 @@ export default function SettingsScreen() {
     <Screen testID="settings-screen">
       <ScreenHeader title={t.settings} subtitle={t.tagline} eyebrow={t.preferences} />
 
-      <Card className="mb-4">
+      <Card className="mb-4" tint={palette.primary}>
         <View className="flex-row items-center gap-3">
           <View
             className="h-14 w-14 items-center justify-center rounded-full"
@@ -148,7 +168,7 @@ export default function SettingsScreen() {
       <AppText variant="label" muted className="mb-2 ms-1">
         {t.preferences}
       </AppText>
-      <Card className="mb-4" padded={false}>
+      <Card className="mb-4" padded={false} tint={COLORS.indigo}>
         <View className="p-4">
           <View className="mb-2 flex-row items-center gap-2">
             <Ionicons name="contrast-outline" size={16} color={palette.primary} />
@@ -200,7 +220,7 @@ export default function SettingsScreen() {
       <AppText variant="label" muted className="mb-2 ms-1">
         {t.categories}
       </AppText>
-      <Card className="mb-4" padded={false}>
+      <Card className="mb-4" padded={false} tint={COLORS.amber}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.manageCategories}
@@ -229,9 +249,9 @@ export default function SettingsScreen() {
       <AppText variant="label" muted className="mb-2 ms-1">
         {t.dataSection}
       </AppText>
-      <Card className="mb-4">
+      <Card className="mb-4" tint={COLORS.teal}>
         <View className="mb-3 flex-row items-center gap-2">
-          <Ionicons name="download-outline" size={16} color={palette.primary} />
+          <Ionicons name="download-outline" size={16} color={COLORS.teal} />
           <AppText variant="heading" className="text-[15px]">
             {t.exportCsv}
           </AppText>
@@ -246,6 +266,26 @@ export default function SettingsScreen() {
           loading={exporting}
           onPress={() => void exportData()}
           testID="export-csv-button"
+        />
+      </Card>
+
+      <Card className="mb-4" tint={COLORS.blue}>
+        <View className="mb-3 flex-row items-center gap-2">
+          <Ionicons name="cloud-upload-outline" size={16} color={COLORS.blue} />
+          <AppText variant="heading" className="text-[15px]">
+            {t.importList}
+          </AppText>
+        </View>
+        <AppText variant="caption" muted className="mb-3">
+          {t.importListHint}
+        </AppText>
+        <PrimaryButton
+          label={t.importList}
+          icon="document-attach-outline"
+          variant="secondary"
+          loading={importing}
+          onPress={() => void importList()}
+          testID="import-list-button"
         />
       </Card>
     </Screen>

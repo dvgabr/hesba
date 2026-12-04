@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
@@ -13,6 +14,7 @@ const tabIcons: Record<string, { active: TabIconName; inactive: TabIconName }> =
   lists: { active: 'list', inactive: 'list-outline' },
   products: { active: 'basket', inactive: 'basket-outline' },
   expenses: { active: 'stats-chart', inactive: 'stats-chart-outline' },
+  savings: { active: 'wallet', inactive: 'wallet-outline' },
   settings: { active: 'settings', inactive: 'settings-outline' },
 };
 
@@ -53,7 +55,11 @@ export default function TabsLayout() {
   const t = useStrings();
   const language = useLanguage();
   const { palette } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const direction = language === 'ar' ? 'rtl' : 'ltr';
+  // Icon + label need ~50pt. The extra bottom inset keeps the bar above the
+  // Android gesture/3-button bar and the iOS home indicator.
+  const tabBarHeight = 56 + insets.bottom;
 
   return (
     <Tabs
@@ -63,17 +69,37 @@ export default function TabsLayout() {
         tabBarActiveTintColor: palette.primary,
         tabBarInactiveTintColor: palette.textMuted,
         tabBarHideOnKeyboard: true,
+        tabBarAllowFontScaling: false,
         tabBarStyle: {
           backgroundColor: palette.surface,
           borderTopColor: palette.border,
           borderTopWidth: 1,
+          height: tabBarHeight,
           paddingTop: 6,
+          paddingBottom: insets.bottom + 2,
           direction,
+          elevation: 8,
+          shadowColor: '#000000',
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
+          shadowOffset: { width: 0, height: -2 },
         },
-        tabBarItemStyle: { alignItems: 'center', justifyContent: 'center' },
+        tabBarItemStyle: {
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: 0,
+        },
         tabBarLabelPosition: 'below-icon',
-        tabBarIconStyle: { alignSelf: 'center', marginBottom: 2 },
-        tabBarLabelStyle: { alignSelf: 'center', textAlign: 'center', fontSize: 11, fontWeight: '600' },
+        tabBarIconStyle: { alignSelf: 'center', marginBottom: 1 },
+        tabBarLabelStyle: {
+          alignSelf: 'center',
+          textAlign: 'center',
+          fontSize: 11,
+          lineHeight: 14,
+          fontWeight: '600',
+          marginTop: 1,
+          includeFontPadding: false,
+        },
       }}
     >
       <Tabs.Screen
@@ -109,6 +135,15 @@ export default function TabsLayout() {
           title: t.expenses,
           tabBarIcon: ({ color, size, focused }) => (
             <TabIcon name="expenses" color={color} size={size} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="savings"
+        options={{
+          title: t.savings,
+          tabBarIcon: ({ color, size, focused }) => (
+            <TabIcon name="savings" color={color} size={size} focused={focused} />
           ),
         }}
       />

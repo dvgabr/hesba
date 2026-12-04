@@ -5,10 +5,29 @@ import { AppText, Card, ProgressBar } from '@/components/common';
 import { StatusChip } from './StatusChip';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
+import { COLORS } from '@/theme';
 import type { ShoppingList } from '@/types';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { usePreferencesStore } from '@/store/preferences';
+
+/** Stable per-list accent so neighbouring lists are visually distinguishable. */
+const LIST_TINTS = [
+  COLORS.teal,
+  COLORS.indigo,
+  COLORS.orange,
+  COLORS.blue,
+  COLORS.purple,
+  COLORS.emerald,
+];
+
+function tintForList(id: string): string {
+  let hash = 0;
+  for (let index = 0; index < id.length; index += 1) {
+    hash = (hash * 31 + id.charCodeAt(index)) % 997;
+  }
+  return LIST_TINTS[hash % LIST_TINTS.length]!;
+}
 
 export function ShoppingListCard({
   list,
@@ -24,17 +43,23 @@ export function ShoppingListCard({
   const totalMinor = list.actualTotalMinor || list.estimatedTotalMinor;
   const ratio = list.itemCount > 0 ? list.purchasedCount / list.itemCount : 0;
   const completed = list.purchasedCount >= list.itemCount && list.itemCount > 0;
+  const tint =
+    list.status === 'completed'
+      ? palette.success
+      : list.status === 'archived'
+        ? palette.textMuted
+        : tintForList(list.id);
 
   return (
-    <Card onPress={() => onPress(list)} testID={`shopping-list-${list.id}`} className="mb-3">
+    <Card onPress={() => onPress(list)} testID={`shopping-list-${list.id}`} className="mb-3" tint={tint}>
       <View className="flex-row items-start gap-3">
         <View
           accessible={false}
           testID="shopping-list-icon"
           className="h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-          style={{ backgroundColor: `${palette.primary}16` }}
+          style={{ backgroundColor: `${tint}16` }}
         >
-          <Ionicons name="cart-outline" size={21} color={palette.primary} />
+          <Ionicons name="cart-outline" size={21} color={tint} />
         </View>
         <View className="min-w-0 flex-1">
           <AppText variant="heading" numberOfLines={2}>
@@ -65,7 +90,7 @@ export function ShoppingListCard({
         <ProgressBar
           value={list.purchasedCount}
           max={Math.max(1, list.itemCount)}
-          color={completed ? palette.success : palette.primary}
+          color={completed ? palette.success : tint}
         />
       </View>
 

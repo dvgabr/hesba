@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
+import { DEFAULT_CURRENCY } from '@/constants/config';
 import { mergeSeedProducts, seedProducts } from '@/constants/products';
 import type {
   ActivityAction,
@@ -9,6 +10,7 @@ import type {
   Product,
   Purchase,
   PurchaseIntent,
+  SavingsAsset,
   ShoppingList,
   ShoppingListItem,
 } from '@/types';
@@ -30,6 +32,7 @@ export interface LocalData {
   products: Product[];
   purchases: Purchase[];
   purchaseIntents: PurchaseIntent[];
+  savings: SavingsAsset[];
   activityLogs: ActivityLog[];
   /** Migration marker: seeded catalog products have been merged into this store. */
   seededProducts?: boolean;
@@ -44,6 +47,7 @@ function emptyData(now: number): LocalData {
     products: seedProducts(LOCAL_HOUSEHOLD_ID, LOCAL_USER_ID, now),
     purchases: [],
     purchaseIntents: [],
+    savings: [],
     activityLogs: [],
     seededProducts: true,
   };
@@ -84,6 +88,11 @@ function parseData(raw: string | null): LocalData {
       products,
       purchases: array<Purchase>(value.purchases),
       purchaseIntents: array<PurchaseIntent>(value.purchaseIntents),
+      savings: array<SavingsAsset>(value.savings).map((asset) => ({
+        ...asset,
+        // Records saved before per-record currencies existed were all EGP.
+        currency: asset.currency ?? DEFAULT_CURRENCY,
+      })),
       activityLogs: array<ActivityLog>(value.activityLogs),
       seededProducts: true,
     };

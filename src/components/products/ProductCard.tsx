@@ -31,7 +31,7 @@ export function ProductCard({ product, category, onPress, onAdd, onToggleFavorit
   const hasPrice = product.lastKnownPriceMinor !== undefined;
 
   return (
-    <Card className="mb-2.5">
+    <Card className="mb-2.5" tint={category?.color}>
       <View className="flex-row items-start gap-3">
         <Pressable
           testID={`product-${product.id}`}

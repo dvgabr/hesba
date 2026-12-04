@@ -209,7 +209,7 @@ export default function SelectProductScreen() {
             </View>
           }
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          keyboardDismissMode="none"
           initialNumToRender={8}
           maxToRenderPerBatch={10}
           windowSize={7}

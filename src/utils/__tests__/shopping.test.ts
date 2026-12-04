@@ -1,5 +1,5 @@
 import type { ShoppingListItem } from '@/types';
-import { groupItemsByCategory, isPurchased, listProgress } from '../shopping';
+import { groupItemsByCategory, isGroupComplete, isPurchased, listProgress, sortGroupsByProgress } from '../shopping';
 
 function item(overrides: Partial<ShoppingListItem>): ShoppingListItem {
   return {
@@ -49,5 +49,22 @@ describe('shopping list aggregation', () => {
       actualTotalMinor: 7500,
       estimatedTotalMinor: 12000,
     });
+  });
+
+  it('moves finished category groups below unfinished ones', () => {
+    const groups = groupItemsByCategory([
+      item({ id: '1', categoryId: 'vegetables', status: 'purchased' }),
+      item({ id: '2', categoryId: 'groceries', status: 'purchased' }),
+      item({ id: '3', categoryId: 'groceries' }),
+      item({ id: '4', categoryId: 'dairy', status: 'partially_purchased' }),
+    ], ['vegetables', 'groceries', 'dairy']);
+
+    const sorted = sortGroupsByProgress(groups);
+
+    // Partially purchased groups are not finished, so they stay at the top.
+    expect(sorted.map((group) => group.categoryId)).toEqual(['groceries', 'dairy', 'vegetables']);
+    expect(isGroupComplete(sorted[0]!)).toBe(false);
+    expect(isGroupComplete(sorted[1]!)).toBe(false);
+    expect(isGroupComplete(sorted[2]!)).toBe(true);
   });
 });

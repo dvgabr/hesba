@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { router } from 'expo-router';
-import { FlatList, Platform, View } from 'react-native';
+import { Alert, FlatList, Platform, View } from 'react-native';
 
 import {
   AppText,
+  IconButton,
   PrimaryButton,
   Screen,
   ScreenHeader,
@@ -15,6 +16,8 @@ import {
 import { ShoppingListCard } from '@/components/shopping';
 import { useShoppingLists } from '@/features/shopping-lists/useShoppingLists';
 import { useStrings } from '@/hooks/useStrings';
+import { friendlyError } from '@/services/errors';
+import { importShoppingListFromFile } from '@/services/transfer/listFiles';
 import type { ListStatus, ShoppingList } from '@/types';
 import { useSessionStore } from '@/store/session';
 
@@ -23,13 +26,30 @@ type Filter = ListStatus | 'all';
 export default function ListsScreen() {
   const t = useStrings();
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
+  const uid = useSessionStore((state) => state.session?.uid ?? '');
   const [filter, setFilter] = useState<Filter>('all');
+  const [importing, setImporting] = useState(false);
   const { lists, loading, error } = useShoppingLists(
     householdId,
     filter === 'all' ? undefined : filter,
   );
 
   const createList = useCallback(() => router.push('/list/create'), []);
+
+  const importList = useCallback(async () => {
+    if (!householdId) return;
+    setImporting(true);
+    try {
+      const listId = await importShoppingListFromFile(householdId, uid);
+      if (!listId) return;
+      Alert.alert(t.importList, t.importListSuccess);
+      router.push({ pathname: '/list/[id]', params: { id: listId } });
+    } catch (cause) {
+      Alert.alert(t.importList, friendlyError(cause, t.importListError));
+    } finally {
+      setImporting(false);
+    }
+  }, [householdId, t, uid]);
 
   const filters = useMemo<{ value: Filter; label: string }[]>(
     () => [
@@ -53,13 +73,24 @@ export default function ListsScreen() {
           title={t.shoppingLists}
           subtitle={t.tagline}
           action={
-            <PrimaryButton
-              label={t.createList}
-              icon="add"
-              size="sm"
-              onPress={createList}
-              testID="create-list-button"
-            />
+            <View className="flex-row items-center gap-2">
+              <IconButton
+                icon="download-outline"
+                label={t.importList}
+                tone="primary"
+                size="sm"
+                disabled={importing}
+                onPress={() => void importList()}
+                testID="import-list-button"
+              />
+              <PrimaryButton
+                label={t.createList}
+                icon="add"
+                size="sm"
+                onPress={createList}
+                testID="create-list-button"
+              />
+            </View>
           }
         />
         <SegmentedControl
@@ -75,7 +106,7 @@ export default function ListsScreen() {
         ) : null}
       </View>
     ),
-    [createList, error, filter, filters, lists.length, loading, t],
+    [createList, error, filter, filters, importList, importing, lists.length, loading, t],
   );
 
   return (

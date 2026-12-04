@@ -12,6 +12,7 @@ function emptyData(): LocalData {
     products: [],
     purchases: [],
     purchaseIntents: [],
+    savings: [],
     activityLogs: [],
   };
 }
@@ -27,6 +28,7 @@ describe('buildAllDataCsv', () => {
     expect(csv).toContain('# products');
     expect(csv).toContain('# purchases');
     expect(csv).toContain('# purchaseIntents');
+    expect(csv).toContain('# savings');
     expect(csv).toContain('# categories');
     expect(csv).toContain('# activityLog');
   });

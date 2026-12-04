@@ -19,14 +19,17 @@ import { productDisplayName, suggestProducts } from '@/features/products/product
 import { useProducts } from '@/features/products/useProducts';
 import { useMonthlyPurchases } from '@/features/purchases/useMonthlyPurchases';
 import { useRecentPurchases } from '@/features/purchases/useRecentPurchases';
+import { useSavings } from '@/features/savings/useSavings';
 import { useShoppingLists } from '@/features/shopping-lists/useShoppingLists';
 import { useRecentActivity } from '@/features/activity/useRecentActivity';
 import { useStrings, useLanguage } from '@/hooks/useStrings';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { COLORS } from '@/theme';
 import { unitLabel } from '@/constants/units';
 import { activityLabel } from '@/utils/activity';
 import { formatDate, previousMonth } from '@/utils/dates';
-import { formatMoney, percentChange, sumMinor } from '@/utils/money';
+import { formatMoney, formatMoneyCompact, percentChange, sumMinor } from '@/utils/money';
+import { savingsTotals } from '@/utils/savings';
 import type { ShoppingList } from '@/types';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
@@ -54,6 +57,11 @@ export default function HomeScreen() {
   const { purchases: recentPurchases } = useRecentPurchases(householdId, 3);
   const { entries } = useRecentActivity(householdId, 4);
   const { products } = useProducts(householdId);
+  const { assets: savingsAssets } = useSavings(householdId);
+  const savings = useMemo(
+    () => savingsTotals(savingsAssets, currency),
+    [savingsAssets, currency],
+  );
 
   const recentProducts = useMemo(
     () => suggestProducts(products, { limit: 6, language }),
@@ -181,15 +189,18 @@ export default function HomeScreen() {
       <View className="mb-6 flex-row gap-2">
         <View className="flex-1">
           <StatTile
+          size="lg"
             icon="list-outline"
             label={t.activeLists}
             value={String(lists.length)}
+            tint={COLORS.emerald}
             onPress={() => router.push('/(tabs)/list')}
             testID="home-lists"
           />
         </View>
         <View className="flex-1">
           <StatTile
+          size="lg"
             icon="basket-outline"
             label={t.itemsRemaining}
             value={String(pendingItems)}
@@ -200,34 +211,78 @@ export default function HomeScreen() {
         </View>
         <View className="flex-1">
           <StatTile
+          size="lg"
             icon="receipt-outline"
             label={t.expenseCount}
             value={String(purchases.length)}
+            tint={COLORS.indigo}
             onPress={() => router.push('/(tabs)/expenses')}
             testID="home-expenses"
           />
         </View>
       </View>
 
+      <Card
+        className="mb-6"
+        tint={COLORS.golden}
+        onPress={() => router.push('/(tabs)/savings')}
+        testID="home-savings"
+      >
+        <View className="flex-row items-center gap-3">
+          <View
+            className="h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+            style={{ backgroundColor: `${COLORS.golden}1A` }}
+          >
+            <Ionicons name="wallet-outline" size={20} color={COLORS.golden} />
+          </View>
+          <View className="min-w-0 flex-1">
+            <AppText variant="caption" muted className="text-[11px]">
+              {t.totalSavings}
+            </AppText>
+            <AppText
+              variant="heading"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+            >
+              {formatMoney(savings.totalMinor, savings.primaryCurrency)}
+            </AppText>
+            <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
+              {savings.count === 0
+                ? t.noSavingsHint
+                : savings.currencies
+                    .map((entry) => formatMoneyCompact(entry.totalMinor, entry.currency))
+                    .join(' · ')}
+            </AppText>
+          </View>
+          <Ionicons
+            name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
+            size={17}
+            color={palette.textMuted}
+          />
+        </View>
+      </Card>
+
       <SectionHeader
         title={t.activeLists}
         icon="list-outline"
+        tint={COLORS.emerald}
         actionLabel={t.viewAll}
         onAction={() => router.push('/(tabs)/list')}
         className="mb-3"
       />
       {listsLoading ? (
-        <Card className="mb-6">
+        <Card className="mb-6" tint={COLORS.emerald}>
           <StatePanel kind="loading" title={t.loading} />
         </Card>
       ) : lists.length === 0 ? (
-        <Card className="mb-6">
+        <Card className="mb-6" tint={COLORS.emerald}>
           <View className="items-center px-2 py-3">
             <View
               className="mb-3 h-12 w-12 items-center justify-center rounded-2xl"
-              style={{ backgroundColor: `${palette.primary}16` }}
+              style={{ backgroundColor: `${COLORS.emerald}16` }}
             >
-              <Ionicons name="cart-outline" size={22} color={palette.primary} />
+              <Ionicons name="cart-outline" size={22} color={COLORS.emerald} />
             </View>
             <AppText variant="heading" className="text-center">
               {t.noActiveLists}
@@ -252,9 +307,14 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <SectionHeader title={t.recentPurchases} icon="cart-outline" className="mb-3" />
+      <SectionHeader
+        title={t.recentPurchases}
+        icon="cart-outline"
+        tint={COLORS.teal}
+        className="mb-3"
+      />
       {recentPurchases.length === 0 ? (
-        <Card className="mb-6">
+        <Card className="mb-6" tint={COLORS.teal}>
           <AppText variant="caption" muted>
             {t.noRecentPurchases}
           </AppText>
@@ -263,7 +323,7 @@ export default function HomeScreen() {
           </AppText>
         </Card>
       ) : (
-        <Card padded={false} className="mb-6">
+        <Card padded={false} className="mb-6" tint={COLORS.teal}>
           {recentPurchases.map((purchase, index) => {
             const product = purchase.productId ? productById.get(purchase.productId) : undefined;
             const name = product
@@ -281,9 +341,9 @@ export default function HomeScreen() {
               >
                 <View
                   className="h-9 w-9 items-center justify-center rounded-xl"
-                  style={{ backgroundColor: `${palette.primary}12` }}
+                  style={{ backgroundColor: `${COLORS.teal}12` }}
                 >
-                  <Ionicons name="receipt-outline" size={16} color={palette.primary} />
+                  <Ionicons name="receipt-outline" size={16} color={COLORS.teal} />
                 </View>
                 <View className="min-w-0 flex-1">
                   <AppText variant="caption" className="font-medium" numberOfLines={1}>
@@ -305,12 +365,13 @@ export default function HomeScreen() {
       <SectionHeader
         title={t.recentlyUsed}
         icon="basket-outline"
+        tint={COLORS.purple}
         actionLabel={t.viewAll}
         onAction={() => router.push('/(tabs)/product')}
         className="mb-3"
       />
       {recentProducts.length === 0 ? (
-        <Card className="mb-6">
+        <Card className="mb-6" tint={COLORS.purple}>
           <AppText variant="caption" muted>
             {t.noProductsHint}
           </AppText>
@@ -326,9 +387,12 @@ export default function HomeScreen() {
                 router.push({ pathname: '/product/[id]', params: { id: product.id } })
               }
               className="max-w-[48%] flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-70"
-              style={{ borderColor: palette.border, backgroundColor: palette.surface }}
+              style={{
+                borderColor: `${COLORS.purple}3D`,
+                backgroundColor: `${COLORS.purple}0D`,
+              }}
             >
-              <Ionicons name="basket-outline" size={14} color={palette.primary} />
+              <Ionicons name="basket-outline" size={14} color={COLORS.purple} />
               <AppText variant="caption" numberOfLines={1} className="text-[12px]">
                 {productDisplayName(product, language)}
               </AppText>
@@ -337,11 +401,16 @@ export default function HomeScreen() {
         </View>
       )}
 
-      <SectionHeader title={t.householdActivity} icon="time-outline" className="mb-3" />
+      <SectionHeader
+        title={t.householdActivity}
+        icon="time-outline"
+        tint={COLORS.indigo}
+        className="mb-3"
+      />
       {entries.length === 0 ? (
         <StatePanel kind="empty" title={t.noActivity} message={t.activityHint} />
       ) : (
-        <Card padded={false}>
+        <Card padded={false} tint={COLORS.indigo}>
           {entries.map((entry, index) => (
             <View
               key={entry.id}
@@ -350,7 +419,7 @@ export default function HomeScreen() {
                 index > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : undefined
               }
             >
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.primary }} />
+              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.indigo }} />
               <AppText variant="caption" className="min-w-0 flex-1" numberOfLines={2}>
                 {activityLabel(entry, t)}
               </AppText>

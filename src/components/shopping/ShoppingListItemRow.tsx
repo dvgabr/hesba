@@ -11,6 +11,7 @@ import { unitLabel } from '@/constants/units';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { usePreferencesStore } from '@/store/preferences';
+import { useSessionStore } from '@/store/session';
 
 interface ShoppingListItemRowProps {
   item: ShoppingListItem;
@@ -38,6 +39,8 @@ export function ShoppingListItemRow({
   const language = useLanguage();
   const { palette } = useAppTheme();
   const currency = usePreferencesStore((state) => state.currency);
+  const displayName = useSessionStore((state) => state.session.displayName);
+  const addedByName = displayName.trim() || t.you;
 
   const title = product ? productDisplayName(product, language) : item.productNameSnapshot;
   const purchased = item.status === 'purchased' || item.status === 'partially_purchased';
@@ -46,9 +49,17 @@ export function ShoppingListItemRow({
   const totalMinor = item.actualPriceMinor;
   const unitPriceMinor = item.actualUnitPriceMinor
     ?? (totalMinor !== undefined && purchasedQuantity > 0 ? Math.round(totalMinor / purchasedQuantity) : undefined);
+  const tint =
+    item.status === 'purchased'
+      ? palette.success
+      : item.status === 'partially_purchased'
+        ? palette.warning
+        : item.status === 'unavailable'
+          ? palette.textMuted
+          : undefined;
 
   return (
-    <Card testID={`shopping-item-${item.id}`} className="mb-2.5">
+    <Card testID={`shopping-item-${item.id}`} className="mb-2.5" tint={tint}>
       <View className="flex-row items-start gap-3">
         {category ? (
           <CategoryIcon icon={category.icon} color={category.color} size={38} />
@@ -110,7 +121,7 @@ export function ShoppingListItemRow({
 
       <View className="mt-2.5 flex-row items-center justify-between gap-2">
         <AppText variant="caption" muted className="min-w-0 flex-1 text-[11px]" numberOfLines={1}>
-          {`${t.addedBy}: ${item.addedBy.slice(0, 8)} · ${formatDate(item.updatedAt)}`}
+          {`${t.addedBy}: ${addedByName} · ${formatDate(item.updatedAt)}`}
         </AppText>
 
         <View className="flex-row items-center gap-1">

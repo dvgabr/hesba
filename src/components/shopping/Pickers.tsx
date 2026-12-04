@@ -112,16 +112,16 @@ export function CategoryPicker({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(category.id)}
-            className="w-[31%] items-center rounded-2xl border p-2.5 active:opacity-80"
+            className="w-[31%] min-h-[88px] items-center justify-center rounded-2xl border px-2 py-3 active:opacity-80"
             style={{
               borderColor: selected ? category.color : palette.border,
               backgroundColor: selected ? `${category.color}1A` : palette.surface,
             }}
           >
-            <CategoryIcon icon={category.icon} color={category.color} size={32} />
+            <CategoryIcon icon={category.icon} color={category.color} size={30} />
             <AppText
               variant="caption"
-              className="mt-1.5 text-center text-[11px]"
+              className="mt-1.5 w-full text-center text-[11px] leading-[15px]"
               numberOfLines={2}
               style={{ color: selected ? category.color : palette.text }}
             >

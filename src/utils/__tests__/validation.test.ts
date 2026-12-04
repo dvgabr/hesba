@@ -6,6 +6,7 @@ import {
   productFormSchema,
   purchaseFormSchema,
   quantitySchema,
+  savingsFormSchema,
 } from '@/utils/validation';
 
 describe('validation schemas', () => {
@@ -115,6 +116,68 @@ describe('validation schemas', () => {
       outcome: 'unavailable',
       quantity: '0',
       unitPrice: '5',
+    }).success).toBe(false);
+  });
+
+  it('validates savings records and derives gold value from the price per gram', () => {
+    expect(savingsFormSchema.parse({
+      kind: 'cash',
+      currency: 'EGP',
+      name: '  Home cash  ',
+      amount: '1250.50',
+      place: ' Drawer ',
+    })).toMatchObject({
+      kind: 'cash',
+      currency: 'EGP',
+      name: 'Home cash',
+      amountMinor: 125050,
+      place: 'Drawer',
+      grams: undefined,
+    });
+
+    expect(savingsFormSchema.parse({
+      kind: 'gold',
+      currency: 'USD',
+      name: 'Wedding gold',
+      grams: '2.5',
+      karat: '21',
+      pricePerGram: '4500',
+    })).toMatchObject({
+      kind: 'gold',
+      currency: 'USD',
+      grams: 2.5,
+      karat: 21,
+      pricePerGramMinor: 450000,
+      amountMinor: 1125000,
+    });
+
+    expect(savingsFormSchema.safeParse({
+      kind: 'cash',
+      currency: 'EGP',
+      name: 'Empty',
+      amount: '0',
+    }).success).toBe(false);
+    expect(savingsFormSchema.safeParse({
+      kind: 'gold',
+      currency: 'EGP',
+      name: 'Gold',
+      grams: '0',
+      karat: '21',
+      pricePerGram: '100',
+    }).success).toBe(false);
+    expect(savingsFormSchema.safeParse({
+      kind: 'gold',
+      currency: 'EGP',
+      name: 'Gold',
+      grams: '1',
+      karat: '30',
+      pricePerGram: '100',
+    }).success).toBe(false);
+    expect(savingsFormSchema.safeParse({
+      kind: 'cash',
+      currency: 'GBP',
+      name: 'Pounds',
+      amount: '100',
     }).success).toBe(false);
   });
 });

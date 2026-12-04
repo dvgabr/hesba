@@ -60,8 +60,10 @@ export function Screen({
           showsVerticalScrollIndicator={false}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
+          keyboardDismissMode="none"
           automaticallyAdjustKeyboardInsets
+          contentContainerStyle={{ flexGrow: 1 }}
+          nestedScrollEnabled
         >
           {content}
         </ScrollView>

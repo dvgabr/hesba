@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { LIST_STATUSES, QUANTITY_UNITS } from '@/types';
+import { CURRENCIES, LIST_STATUSES, QUANTITY_UNITS, SAVINGS_KINDS } from '@/types';
 import { lineTotalMinor, toMinor } from './money';
+import { goldValueMinor } from './savings';
 
 export const displayNameSchema = z
   .string()
@@ -160,6 +161,108 @@ export const categoryFormSchema = z.object({
   icon: z.string().min(1),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use a hex color'),
 });
+
+const moneyText = /^\d+(?:\.\d{1,2})?$/;
+const gramsText = /^\d+(?:\.\d{1,3})?$/;
+
+function parsedMoney(value: string | undefined): number | undefined {
+  if (!value || !moneyText.test(value)) return undefined;
+  try {
+    const minor = toMinor(value);
+    // Zero balances are not useful as a saving record and would make the
+    // "is this filled in?" checks ambiguous.
+    return minor > 0 ? minor : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Savings split into three practical kinds:
+ * - `cash`: physical money at home or in a wallet
+ * - `money`: bank accounts and digital wallets
+ * - `gold`: jewellery and bullion, valued by weight and price per gram
+ *
+ * Gold stores the price of one gram at the chosen karat, which is how gold is
+ * normally quoted at the counter.
+ */
+export const savingsFormSchema = z
+  .object({
+    kind: z.enum(SAVINGS_KINDS),
+    name: z.string().trim().min(2, 'Enter a name').max(80, 'Name is too long'),
+    currency: z.enum(CURRENCIES),
+    amount: z.string().trim().optional().or(z.literal('')),
+    grams: z.string().trim().optional().or(z.literal('')),
+    karat: z.string().trim().optional().or(z.literal('')),
+    pricePerGram: z.string().trim().optional().or(z.literal('')),
+    place: z.string().trim().max(80).optional().or(z.literal('')).transform((value) => value || undefined),
+    notes: z.string().trim().max(400).optional().or(z.literal('')).transform((value) => value || undefined),
+  })
+  .superRefine((value, context) => {
+    if (value.kind === 'gold') {
+      if (!value.grams || !gramsText.test(value.grams) || Number(value.grams) <= 0) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['grams'],
+          message: 'Enter the weight in grams',
+        });
+      }
+      const karat = Number(value.karat);
+      if (!value.karat || !Number.isInteger(karat) || karat < 1 || karat > 24) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['karat'],
+          message: 'Karat must be between 1 and 24',
+        });
+      }
+      if (parsedMoney(value.pricePerGram) === undefined) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['pricePerGram'],
+          message: 'Enter a valid price per gram',
+        });
+      }
+      return;
+    }
+
+    if (parsedMoney(value.amount) === undefined) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['amount'],
+        message: 'Enter a valid amount',
+      });
+    }
+  })
+  .transform((value) => {
+    const base = {
+      kind: value.kind,
+      name: value.name,
+      currency: value.currency,
+      place: value.place,
+      notes: value.notes,
+    };
+    if (value.kind === 'gold') {
+      const grams = Number(value.grams);
+      const pricePerGramMinor = parsedMoney(value.pricePerGram) ?? 0;
+      return {
+        ...base,
+        grams,
+        karat: Number(value.karat),
+        pricePerGramMinor,
+        amountMinor: goldValueMinor(grams, pricePerGramMinor),
+      };
+    }
+    return {
+      ...base,
+      grams: undefined,
+      karat: undefined,
+      pricePerGramMinor: undefined,
+      amountMinor: parsedMoney(value.amount) ?? 0,
+    };
+  });
+
+export type SavingsFormInput = z.input<typeof savingsFormSchema>;
+export type SavingsFormValues = z.output<typeof savingsFormSchema>;
 
 export function firstValidationMessage(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Invalid input';
