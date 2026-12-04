@@ -21,6 +21,7 @@ import { updateShoppingList } from '@/features/shopping-lists/repository';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { listFormSchema, type ListFormInput, type ListFormValues } from '@/utils/validation';
+import { goBackTo } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
 import { useSessionStore } from '@/store/session';
 import type { ShoppingList } from '@/types';
@@ -120,7 +121,11 @@ function EditForm({ list, householdId, uid }: { list: ShoppingList; householdId:
         testID="save-list-button"
       />
       <View className="mt-3">
-        <PrimaryButton label={t.cancel} variant="secondary" onPress={() => router.back()} />
+        <PrimaryButton
+          label={t.cancel}
+          variant="secondary"
+          onPress={() => goBackTo({ pathname: '/list/[id]', params: { id: list.id } })}
+        />
       </View>
     </Screen>
   );

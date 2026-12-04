@@ -7,6 +7,7 @@ import type {
   ActivityAction,
   ActivityLog,
   Category,
+  Due,
   Product,
   Purchase,
   PurchaseIntent,
@@ -33,6 +34,7 @@ export interface LocalData {
   purchases: Purchase[];
   purchaseIntents: PurchaseIntent[];
   savings: SavingsAsset[];
+  dues: Due[];
   activityLogs: ActivityLog[];
   /** Migration marker: seeded catalog products have been merged into this store. */
   seededProducts?: boolean;
@@ -48,6 +50,7 @@ function emptyData(now: number): LocalData {
     purchases: [],
     purchaseIntents: [],
     savings: [],
+    dues: [],
     activityLogs: [],
     seededProducts: true,
   };
@@ -92,6 +95,11 @@ function parseData(raw: string | null): LocalData {
         ...asset,
         // Records saved before per-record currencies existed were all EGP.
         currency: asset.currency ?? DEFAULT_CURRENCY,
+      })),
+      dues: array<Due>(value.dues).map((due) => ({
+        ...due,
+        // Older or hand-edited records must still be safe to summarize.
+        payments: Array.isArray(due.payments) ? due.payments : [],
       })),
       activityLogs: array<ActivityLog>(value.activityLogs),
       seededProducts: true,

@@ -72,6 +72,7 @@ export default function ListsScreen() {
         <ScreenHeader
           title={t.shoppingLists}
           subtitle={t.tagline}
+          showMenu
           action={
             <View className="flex-row items-center gap-2">
               <IconButton

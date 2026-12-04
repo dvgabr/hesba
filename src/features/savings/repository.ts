@@ -23,6 +23,8 @@ export interface SavingsInput {
   grams?: number;
   karat?: number;
   pricePerGramMinor?: number;
+  originalBaseValueMinor?: number;
+  originalBaseCurrency?: CurrencyCode;
   place?: string;
   notes?: string;
 }
@@ -114,6 +116,8 @@ export async function createSavingsAsset(
         grams: input.grams,
         karat: input.karat,
         pricePerGramMinor: input.pricePerGramMinor,
+        originalBaseValueMinor: input.originalBaseValueMinor,
+        originalBaseCurrency: input.originalBaseCurrency,
         place: input.place,
         notes: input.notes,
         createdBy: uid,
@@ -143,6 +147,8 @@ export async function updateSavingsAsset(
       asset.grams = input.grams;
       asset.karat = input.karat;
       asset.pricePerGramMinor = input.pricePerGramMinor;
+      asset.originalBaseValueMinor = input.originalBaseValueMinor;
+      asset.originalBaseCurrency = input.originalBaseCurrency;
       asset.place = input.place;
       asset.notes = input.notes;
       asset.updatedAt = Date.now();

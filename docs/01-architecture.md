@@ -4,7 +4,7 @@
 
 | Concern | Decision | Reason |
 | --- | --- | --- |
-| Navigation | Expo Router with file routes in `src/app/` | Required by project rules; tab screens live in `(tabs)`, while detail stacks (`list`, `product`, `categories`) sit on the root stack. Expo Router 58 redirects focused hidden tabs to the first tab, so detail routes must not be declared as `href: null` tabs. |
+| Navigation | Expo Router with file routes in `src/app/` | Required by project rules. A root drawer holds every screen link; the main sections stay in the `(tabs)` bottom navigator, and each section owns a nested stack for its detail/form screens. |
 | Storage | AsyncStorage behind `src/services/local/db.ts` | Device-only app: one durable local store, no backend or network dependency. |
 | Server state | Local subscriptions via `watchLocalRows` | Repository APIs update immediately and notify hooks after every mutation. |
 | Derived data | Pure utils + `useMemo` in hooks/screens | Expenses, price statistics and suggestions are derived from local records, never stored as a second source of truth. |

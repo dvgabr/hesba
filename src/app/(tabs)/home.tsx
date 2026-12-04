@@ -7,6 +7,7 @@ import { Pressable, View } from 'react-native';
 import {
   AppText,
   Card,
+  DrawerMenuButton,
   IconButton,
   PrimaryButton,
   Screen,
@@ -22,14 +23,21 @@ import { useRecentPurchases } from '@/features/purchases/useRecentPurchases';
 import { useSavings } from '@/features/savings/useSavings';
 import { useShoppingLists } from '@/features/shopping-lists/useShoppingLists';
 import { useRecentActivity } from '@/features/activity/useRecentActivity';
+import { useRates } from '@/hooks/useRates';
 import { useStrings, useLanguage } from '@/hooks/useStrings';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { COLORS } from '@/theme';
 import { unitLabel } from '@/constants/units';
 import { activityLabel } from '@/utils/activity';
 import { formatDate, previousMonth } from '@/utils/dates';
-import { formatMoney, formatMoneyCompact, percentChange, sumMinor } from '@/utils/money';
-import { savingsTotals } from '@/utils/savings';
+import {
+  MASKED_AMOUNT,
+  formatMoney,
+  formatMoneyCompact,
+  percentChange,
+  sumMinor,
+} from '@/utils/money';
+import { savingsValuation } from '@/utils/savings';
 import type { ShoppingList } from '@/types';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
@@ -40,6 +48,8 @@ export default function HomeScreen() {
   const { palette } = useAppTheme();
   const session = useSessionStore((state) => state.session);
   const currency = usePreferencesStore((state) => state.currency);
+  const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
+  const toggleHideAmounts = usePreferencesStore((state) => state.toggleHideAmounts);
   const householdId = session?.householdId ?? null;
 
   const now = useMemo(() => new Date(), []);
@@ -58,9 +68,10 @@ export default function HomeScreen() {
   const { entries } = useRecentActivity(householdId, 4);
   const { products } = useProducts(householdId);
   const { assets: savingsAssets } = useSavings(householdId);
+  const { rates } = useRates();
   const savings = useMemo(
-    () => savingsTotals(savingsAssets, currency),
-    [savingsAssets, currency],
+    () => savingsValuation(savingsAssets, currency, rates),
+    [savingsAssets, currency, rates],
   );
 
   const recentProducts = useMemo(
@@ -114,11 +125,20 @@ export default function HomeScreen() {
             </AppText>
           </View>
         </View>
-        <IconButton
-          icon="settings-outline"
-          label={t.settings}
-          onPress={() => router.push('/(tabs)/settings')}
-        />
+        <View className="flex-row items-center gap-1">
+          <DrawerMenuButton />
+          <IconButton
+            icon={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+            label={hideAmounts ? t.showAmounts : t.hideAmounts}
+            onPress={toggleHideAmounts}
+            testID="toggle-amounts-button"
+          />
+          <IconButton
+            icon="settings-outline"
+            label={t.settings}
+            onPress={() => router.push('/(tabs)/settings')}
+          />
+        </View>
       </View>
 
       <Card variant="accent" className="mb-5">
@@ -134,7 +154,7 @@ export default function HomeScreen() {
               adjustsFontSizeToFit
               minimumFontScale={0.6}
             >
-              {formatMoney(monthTotal, currency)}
+              {hideAmounts ? MASKED_AMOUNT : formatMoney(monthTotal, currency)}
             </AppText>
             <View className="mt-2 flex-row flex-wrap items-center gap-2">
               {change !== undefined ? (
@@ -148,7 +168,9 @@ export default function HomeScreen() {
                     color={changeColor}
                   />
                   <AppText variant="caption" className="text-[12px] font-semibold" style={{ color: changeColor }}>
-                    {`${change >= 0 ? '+' : ''}${change.toFixed(1)}%`}
+                    {hideAmounts
+                      ? MASKED_AMOUNT
+                      : `${change >= 0 ? '+' : ''}${change.toFixed(1)}%`}
                   </AppText>
                 </View>
               ) : null}
@@ -186,10 +208,10 @@ export default function HomeScreen() {
         </View>
       </Card>
 
-      <View className="mb-6 flex-row gap-2">
+      <View className="mb-6 flex flex-row flex-nowrap gap-2">
         <View className="flex-1">
           <StatTile
-          size="lg"
+            size="lg"
             icon="list-outline"
             label={t.activeLists}
             value={String(lists.length)}
@@ -245,14 +267,16 @@ export default function HomeScreen() {
               adjustsFontSizeToFit
               minimumFontScale={0.7}
             >
-              {formatMoney(savings.totalMinor, savings.primaryCurrency)}
+              {hideAmounts ? MASKED_AMOUNT : formatMoney(savings.totalMinor, currency)}
             </AppText>
             <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
               {savings.count === 0
                 ? t.noSavingsHint
-                : savings.currencies
-                    .map((entry) => formatMoneyCompact(entry.totalMinor, entry.currency))
-                    .join(' · ')}
+                : hideAmounts
+                  ? t.amountsHidden
+                  : savings.currencies
+                      .map((entry) => formatMoneyCompact(entry.totalMinor, entry.currency))
+                      .join(' · ')}
             </AppText>
           </View>
           <Ionicons
@@ -354,7 +378,7 @@ export default function HomeScreen() {
                   </AppText>
                 </View>
                 <AppText variant="caption" className="shrink-0 font-semibold">
-                  {formatMoney(purchase.totalPriceMinor, currency)}
+                  {hideAmounts ? MASKED_AMOUNT : formatMoney(purchase.totalPriceMinor, currency)}
                 </AppText>
               </View>
             );

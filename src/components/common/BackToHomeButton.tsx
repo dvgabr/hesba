@@ -1,19 +1,43 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useCanGoBack, type Href } from 'expo-router';
+import { usePathname, type Href } from 'expo-router';
 import { Pressable } from 'react-native';
 
 import { AppText } from './AppText';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
+import { goBackTo } from '@/utils/navigation';
 
 interface BackToHomeButtonProps {
   testID?: string;
   /**
-   * Explicit screen to return to when the previous screen lives in another tab
-   * stack. Cross-tab pushes do not keep their source in the tab history, so the
-   * destination has to carry the path it came from.
+   * Explicit screen to return to. Detail screens pass their logical parent so
+   * back navigation stays deterministic even when the screen was opened from
+   * another tab or from a deep link.
    */
   returnTo?: Href;
+}
+
+const TAB_ROOTS: Record<string, Href> = {
+  home: '/(tabs)/home',
+  list: '/(tabs)/list',
+  product: '/(tabs)/product',
+  expenses: '/(tabs)/expenses',
+  savings: '/(tabs)/savings',
+  settings: '/(tabs)/settings',
+  dues: '/(tabs)/dues',
+};
+
+/**
+ * First real path segment -> the root screen of the stack that owns it.
+ * Expo Router may or may not include the `(tabs)` group in `usePathname`, so
+ * group segments are skipped instead of being mistaken for a tab name.
+ */
+function tabRoot(pathname: string): Href {
+  const first = pathname
+    .split('/')
+    .filter(Boolean)
+    .find((segment) => !segment.startsWith('('));
+  return (first && TAB_ROOTS[first]) || '/(tabs)/home';
 }
 
 /** History-aware escape hatch on every detail screen. */
@@ -21,19 +45,10 @@ export function BackToHomeButton({ testID, returnTo }: BackToHomeButtonProps) {
   const t = useStrings();
   const language = useLanguage();
   const { palette } = useAppTheme();
-  const canGoBack = useCanGoBack();
+  const pathname = usePathname();
 
   const goBack = () => {
-    if (returnTo) {
-      router.push(returnTo);
-      return;
-    }
-    if (canGoBack) {
-      router.back();
-      return;
-    }
-    // Opened directly (for example from a deep link) with no history to follow.
-    router.replace('/(tabs)/home');
+    goBackTo(returnTo ?? tabRoot(pathname));
   };
 
   return (

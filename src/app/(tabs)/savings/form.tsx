@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -19,6 +19,7 @@ import {
   StatePanel,
   TextField,
 } from '@/components/common';
+import { LiveRatesEditor } from '@/components/savings/LiveRatesEditor';
 import { SAVINGS_KIND_META } from '@/constants/savings';
 import {
   createSavingsAsset,
@@ -39,7 +40,8 @@ import {
 import { formatTime } from '@/utils/dates';
 import { fromMinor, formatMoney, toMinor } from '@/utils/money';
 import { paramValue } from '@/utils/params';
-import { convertMinor, goldGramPriceMinor } from '@/utils/rates';
+import { goBackTo } from '@/utils/navigation';
+import { applyManualRates, convertMinor, goldGramPriceMinor } from '@/utils/rates';
 import { goldValueMinor } from '@/utils/savings';
 import {
   savingsFormSchema,
@@ -121,7 +123,13 @@ export default function SavingsFormScreen() {
   const pricePerGram = useWatch({ control: form.control, name: 'pricePerGram' }) ?? '';
   const place = useWatch({ control: form.control, name: 'place' }) ?? '';
   const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
-  const { rates, loading: ratesLoading, error: ratesError, refresh: refreshRates } = useRates();
+  const rawRates = useRates();
+  const manualRates = usePreferencesStore((state) => state.manualRates);
+  const rates = useMemo(
+    () => applyManualRates(rawRates.rates, manualRates),
+    [rawRates.rates, manualRates],
+  );
+  const { loading: ratesLoading, error: ratesError, refresh: refreshRates } = rawRates;
   // Market prices only replace the field while the user has not typed a price.
   const [autoPrice, setAutoPrice] = useState(() => !id);
 
@@ -188,12 +196,38 @@ export default function SavingsFormScreen() {
     setSubmitting(true);
     setError(null);
     try {
+      const unchangedBasis =
+        Boolean(asset) &&
+        asset?.kind === values.kind &&
+        asset?.currency === values.currency &&
+        asset?.amountMinor === values.amountMinor;
+      // Capture the value in the preferred currency at save time. Comparing it
+      // with the live value is what makes an FX or gold-price gain visible.
+      const originalBaseValueMinor = unchangedBasis
+        ? asset?.originalBaseValueMinor
+        : values.currency === preferredCurrency
+          ? values.amountMinor
+          : rates
+            ? convertMinor(values.amountMinor, values.currency, preferredCurrency, rates)
+            : undefined;
+      // Keep the currency that belongs to the preserved basis; only new or
+      // changed records are captured in the currently selected currency.
+      const originalBaseCurrency = unchangedBasis
+        ? asset?.originalBaseCurrency
+        : originalBaseValueMinor === undefined
+          ? undefined
+          : preferredCurrency;
+      const input = {
+        ...values,
+        originalBaseValueMinor,
+        originalBaseCurrency,
+      };
       if (id) {
-        await updateSavingsAsset(id, values);
+        await updateSavingsAsset(id, input);
       } else {
-        await createSavingsAsset(uid, values);
+        await createSavingsAsset(uid, input);
       }
-      router.back();
+      goBackTo('/(tabs)/savings');
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
     } finally {
@@ -285,6 +319,8 @@ export default function SavingsFormScreen() {
               scrollable={false}
               testID="saving-currency-picker"
             />
+
+            <LiveRatesEditor />
 
             {kind === 'gold' ? (
               <>
@@ -465,7 +501,7 @@ export default function SavingsFormScreen() {
             <PrimaryButton
               label={t.cancel}
               variant="secondary"
-              onPress={() => router.back()}
+              onPress={() => goBackTo('/(tabs)/savings')}
               testID="cancel-saving-button"
             />
           </View>

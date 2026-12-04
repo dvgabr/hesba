@@ -104,6 +104,7 @@ export default function ProductsScreen() {
         <ScreenHeader
           title={t.products}
           subtitle={t.tagline}
+          showMenu
           action={
             <PrimaryButton
               label={t.createProduct}
@@ -200,7 +201,7 @@ export default function ProductsScreen() {
         <StatePanel kind="error" title={t.somethingWrong} message={error} />
       ) : loading ? (
         <View className="gap-4">
-          <ScreenHeader title={t.products} subtitle={t.tagline} />
+          <ScreenHeader title={t.products} subtitle={t.tagline} showMenu />
           <SkeletonList count={5} />
         </View>
       ) : (

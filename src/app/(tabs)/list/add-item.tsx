@@ -18,6 +18,7 @@ import { addListItem } from '@/features/shopping-lists/repository';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { paramValue } from '@/utils/params';
+import { goBackTo } from '@/utils/navigation';
 import type { ItemFormValues } from '@/utils/validation';
 import { useSessionStore } from '@/store/session';
 
@@ -107,7 +108,7 @@ export default function AddItemScreen() {
         submitting={submitting}
         error={error}
         onSubmit={(values) => void submit(values)}
-        onCancel={() => router.back()}
+        onCancel={() => goBackTo({ pathname: '/list/[id]', params: { id: listId } })}
       />
     </Screen>
   );

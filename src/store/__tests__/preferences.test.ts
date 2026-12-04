@@ -1,0 +1,43 @@
+import { usePreferencesStore } from '../preferences';
+
+const mockStore = new Map<string, string>();
+
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getItem: jest.fn(async (key: string) => mockStore.get(key) ?? null),
+    setItem: jest.fn(async (key: string, value: string) => {
+      mockStore.set(key, value);
+    }),
+    removeItem: jest.fn(async (key: string) => {
+      mockStore.delete(key);
+    }),
+  },
+}));
+
+describe('preferences store', () => {
+  it('defaults to showing amounts and toggles the privacy flag', () => {
+    expect(usePreferencesStore.getState().hideAmounts).toBe(false);
+
+    usePreferencesStore.getState().toggleHideAmounts();
+    expect(usePreferencesStore.getState().hideAmounts).toBe(true);
+
+    usePreferencesStore.getState().toggleHideAmounts();
+    expect(usePreferencesStore.getState().hideAmounts).toBe(false);
+
+    usePreferencesStore.getState().setHideAmounts(true);
+    expect(usePreferencesStore.getState().hideAmounts).toBe(true);
+  });
+
+  it('restores a saved hide-amounts preference during hydration', async () => {
+    usePreferencesStore.getState().setHideAmounts(false);
+    mockStore.set(
+      'family-expenses-preferences',
+      JSON.stringify({ state: { hideAmounts: true }, version: 0 }),
+    );
+
+    await usePreferencesStore.persist.rehydrate();
+
+    expect(usePreferencesStore.getState().hideAmounts).toBe(true);
+  });
+});

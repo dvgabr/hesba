@@ -20,6 +20,7 @@ import { createShoppingList } from '@/features/shopping-lists/repository';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { listFormSchema, type ListFormInput, type ListFormValues } from '@/utils/validation';
+import { goBackTo } from '@/utils/navigation';
 import { useSessionStore } from '@/store/session';
 
 export default function CreateListScreen() {
@@ -129,7 +130,7 @@ export default function CreateListScreen() {
         <PrimaryButton
           label={t.cancel}
           variant="secondary"
-          onPress={() => router.back()}
+          onPress={() => goBackTo('/(tabs)/list')}
         />
       </View>
     </Screen>

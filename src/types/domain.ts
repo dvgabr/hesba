@@ -41,6 +41,12 @@ export type QuantityUnit = (typeof QUANTITY_UNITS)[number];
 export const SAVINGS_KINDS = ['cash', 'money', 'gold'] as const;
 export type SavingsKind = (typeof SAVINGS_KINDS)[number];
 
+export const DUE_TYPES = ['payable', 'receivable'] as const;
+export type DueType = (typeof DUE_TYPES)[number];
+
+export const DUE_CATEGORIES = ['debt', 'installment', 'other'] as const;
+export type DueCategory = (typeof DUE_CATEGORIES)[number];
+
 export const LANGUAGES = ['en', 'ar'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
@@ -231,10 +237,46 @@ export interface SavingsAsset {
   karat?: number;
   /** Gold only: price of one gram at the recorded karat, in minor units. */
   pricePerGramMinor?: number;
+  /**
+   * Cost basis in the preferred currency when the record was created. Stored
+   * separately so foreign-currency and gold holdings can show a real gain or
+   * loss instead of comparing a value with itself.
+   */
+  originalBaseValueMinor?: number;
+  originalBaseCurrency?: CurrencyCode;
   /** Bank, wallet, safe, or any other free-text location. */
   place?: string;
   notes?: string;
   createdBy: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DuePayment {
+  id: string;
+  amountMinor: number;
+  paidAt: number;
+  note?: string;
+  createdAt: number;
+}
+
+/** Money owed by or to the household. Payments are nested so edits stay atomic. */
+export interface Due {
+  id: string;
+  householdId: string;
+  type: DueType;
+  /** Free-text person or entity name. */
+  person: string;
+  /** Original amount due, in the app currency at the time it was recorded. */
+  amountMinor: number;
+  description?: string;
+  /** Optional `YYYY-MM-DD` deadline. */
+  dueDate?: string;
+  category: DueCategory;
+  notes?: string;
+  payments: DuePayment[];
+  createdBy: string;
+  updatedBy: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -254,6 +296,8 @@ export interface AppSettings {
   theme: ThemePreference;
   currency: CurrencyCode;
   language: Language;
+  /** Privacy mode for the dashboard: hides monetary values on the home screen. */
+  hideAmounts: boolean;
 }
 
 export interface Session {

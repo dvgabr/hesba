@@ -21,6 +21,9 @@ export function sumMinor(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
 
+/** Placeholder shown instead of financial values when privacy mode is on. */
+export const MASKED_AMOUNT = '••••••';
+
 /** Computes price per unit, rounded to the nearest minor unit. */
 export function unitPriceMinor(totalPriceMinor: number, quantity: number): number | undefined {
   if (!Number.isFinite(quantity) || quantity <= 0) return undefined;

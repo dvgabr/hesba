@@ -105,7 +105,12 @@ export default function SettingsScreen() {
 
   return (
     <Screen testID="settings-screen">
-      <ScreenHeader title={t.settings} subtitle={t.tagline} eyebrow={t.preferences} />
+      <ScreenHeader
+        title={t.settings}
+        subtitle={t.tagline}
+        eyebrow={t.preferences}
+        showMenu
+      />
 
       <Card className="mb-4" tint={palette.primary}>
         <View className="flex-row items-center gap-3">

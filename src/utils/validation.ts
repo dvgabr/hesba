@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { CURRENCIES, LIST_STATUSES, QUANTITY_UNITS, SAVINGS_KINDS } from '@/types';
+import {
+  CURRENCIES,
+  DUE_CATEGORIES,
+  DUE_TYPES,
+  LIST_STATUSES,
+  QUANTITY_UNITS,
+  SAVINGS_KINDS,
+} from '@/types';
 import { lineTotalMinor, toMinor } from './money';
 import { goldValueMinor } from './savings';
 
@@ -263,6 +270,40 @@ export const savingsFormSchema = z
 
 export type SavingsFormInput = z.input<typeof savingsFormSchema>;
 export type SavingsFormValues = z.output<typeof savingsFormSchema>;
+
+const optionalDueDate = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .optional()
+  .or(z.literal(''))
+  .transform((value) => value || undefined);
+
+/** Dues record an amount owed either by or to the household. */
+export const dueFormSchema = z
+  .object({
+    type: z.enum(DUE_TYPES),
+    person: z.string().trim().min(2, 'Enter a person or entity').max(80),
+    amount: moneyInputSchema,
+    description: z.string().trim().max(200).optional().or(z.literal('')).transform((value) => value || undefined),
+    dueDate: optionalDueDate,
+    category: z.enum(DUE_CATEGORIES),
+    notes: z.string().trim().max(400).optional().or(z.literal('')).transform((value) => value || undefined),
+  })
+  .superRefine((value, context) => {
+    if (!value.dueDate) return;
+    const parsed = new Date(`${value.dueDate}T12:00:00`).getTime();
+    if (!Number.isFinite(parsed)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['dueDate'],
+        message: 'Enter a valid date as YYYY-MM-DD',
+      });
+    }
+  });
+
+export type DueFormInput = z.input<typeof dueFormSchema>;
+export type DueFormValues = z.output<typeof dueFormSchema>;
 
 export function firstValidationMessage(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Invalid input';

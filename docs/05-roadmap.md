@@ -4,6 +4,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 
 ## Foundation `[x]`
 - Expo 58 + TypeScript strict + NativeWind + Expo Router + EAS config
+- Root drawer with links to every section and quick actions, while bottom tabs keep the main screens
 - Local profile, one free-text name field, theme/currency preferences
 - Domain types, Zod schemas, money/date/price/search/chart utilities + tests
 
@@ -26,9 +27,16 @@ Status legend: `[x]` implemented, `[ ]` next.
 - One fixed UI language; names accept Arabic or any script
 - Bottom navigation stays visible on detail screens
 
+## Savings and dues `[x]`
+- Cash, USD/foreign-currency and gold holdings valued at live exchange and gold rates
+- Recorded cost basis with gain/loss amount and percentage per holding
+- Home privacy toggle masks monetary values across dashboard cards
+- Payable/receivable dues with partial and full payments, filters, per-person balances and payment history
+- Dues and savings included in the CSV export
+
 ## Verification `[x]`
 - `npx tsc --noEmit`, `npx expo lint`, `npm test` and `npx expo export --platform web` pass
-- 14 test suites / 41 tests cover pure logic and local repository behavior
+- 32 test suites / 112 tests cover pure logic and local repository behavior
 
 ## Remaining `[ ]`
 - Real-device smoke test for CSV share sheet and AsyncStorage restart persistence

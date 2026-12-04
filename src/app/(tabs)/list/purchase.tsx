@@ -32,6 +32,7 @@ import type {
   UserRole,
 } from '@/types';
 import { formatMoney, fromMinor, lineTotalMinor, toMinor } from '@/utils/money';
+import { goBackTo } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
 import {
   purchaseFormSchema,
@@ -280,7 +281,7 @@ function PurchaseForm({
         <PrimaryButton
           label={t.cancel}
           variant="secondary"
-          onPress={() => router.back()}
+          onPress={() => goBackTo({ pathname: '/list/[id]', params: { id: list.id } })}
           testID="purchase-cancel-button"
         />
       </View>

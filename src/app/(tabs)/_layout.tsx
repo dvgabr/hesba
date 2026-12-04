@@ -15,6 +15,7 @@ const tabIcons: Record<string, { active: TabIconName; inactive: TabIconName }> =
   products: { active: 'basket', inactive: 'basket-outline' },
   expenses: { active: 'stats-chart', inactive: 'stats-chart-outline' },
   savings: { active: 'wallet', inactive: 'wallet-outline' },
+  dues: { active: 'swap-horizontal', inactive: 'swap-horizontal-outline' },
   settings: { active: 'settings', inactive: 'settings-outline' },
 };
 
@@ -147,7 +148,16 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen
+      {/* <Tabs.Screen
+        name="dues"
+        options={{
+          title: t.dues,
+          tabBarIcon: ({ color, size, focused }) => (
+            <TabIcon name="dues" color={color} size={size} focused={focused} />
+          ),
+        }}
+      /> */}
+      {/* <Tabs.Screen
         name="settings"
         options={{
           title: t.settings,
@@ -155,7 +165,7 @@ export default function TabsLayout() {
             <TabIcon name="settings" color={color} size={size} focused={focused} />
           ),
         }}
-      />
+      /> */}
     </Tabs>
   );
 }

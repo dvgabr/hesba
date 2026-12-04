@@ -132,7 +132,7 @@ export default function ExpensesScreen() {
   if (error) {
     return (
       <Screen testID="expenses-screen">
-        <ScreenHeader title={t.expenses} subtitle={t.tagline} />
+        <ScreenHeader title={t.expenses} subtitle={t.tagline} showMenu />
         <StatePanel kind="error" title={t.somethingWrong} message={error} />
       </Screen>
     );
@@ -141,7 +141,7 @@ export default function ExpensesScreen() {
   if (loading) {
     return (
       <Screen testID="expenses-screen">
-        <ScreenHeader title={t.expenses} subtitle={t.tagline} />
+        <ScreenHeader title={t.expenses} subtitle={t.tagline} showMenu />
         <StatePanel kind="loading" title={t.loading} />
       </Screen>
     );
@@ -156,7 +156,7 @@ export default function ExpensesScreen() {
 
   return (
     <Screen testID="expenses-screen">
-      <ScreenHeader title={t.expenses} subtitle={t.tagline} />
+      <ScreenHeader title={t.expenses} subtitle={t.tagline} showMenu />
 
       {monthOptions.length === 0 ? (
         <StatePanel

@@ -8,7 +8,7 @@ import { useStrings } from '@/hooks/useStrings';
 import { COLORS } from '@/theme';
 import type { ShoppingList } from '@/types';
 import { formatDate } from '@/utils/dates';
-import { formatMoney } from '@/utils/money';
+import { MASKED_AMOUNT, formatMoney } from '@/utils/money';
 import { usePreferencesStore } from '@/store/preferences';
 
 /** Stable per-list accent so neighbouring lists are visually distinguishable. */
@@ -40,6 +40,7 @@ export function ShoppingListCard({
   const t = useStrings();
   const { palette } = useAppTheme();
   const currency = usePreferencesStore((state) => state.currency);
+  const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
   const totalMinor = list.actualTotalMinor || list.estimatedTotalMinor;
   const ratio = list.itemCount > 0 ? list.purchasedCount / list.itemCount : 0;
   const completed = list.purchasedCount >= list.itemCount && list.itemCount > 0;
@@ -102,7 +103,7 @@ export function ShoppingListCard({
           </AppText>
         </View>
         <AppText variant="heading" className="text-[16px]">
-          {formatMoney(totalMinor, currency)}
+          {hideAmounts ? MASKED_AMOUNT : formatMoney(totalMinor, currency)}
         </AppText>
       </View>
     </Card>

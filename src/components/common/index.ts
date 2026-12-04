@@ -3,6 +3,7 @@ export * from './BackToHomeButton';
 export * from './Card';
 export * from './CategoryIcon';
 export * from './DetailRow';
+export * from './DrawerMenuButton';
 export * from './IconButton';
 export * from './PrimaryButton';
 export * from './ProgressBar';

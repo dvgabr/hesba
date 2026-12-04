@@ -1,4 +1,5 @@
 import type { LocalData } from '@/services/local/db';
+import { dueSummary } from './dues';
 import { fromMinor } from './money';
 
 type CsvValue = string | number | boolean | null | undefined;
@@ -98,6 +99,25 @@ export function buildAllDataCsv(data: LocalData, displayName: string, generatedA
     asset.karat, money(asset.pricePerGramMinor), asset.place, asset.notes, asset.createdBy,
     iso(asset.createdAt), iso(asset.updatedAt),
   ])));
+
+  lines.push(...section('dues', [
+    'id', 'type', 'person', 'amount', 'description', 'dueDate', 'category', 'notes',
+    'paid', 'remaining', 'status', 'overdue', 'createdBy', 'createdAt', 'updatedAt',
+  ], data.dues.map((due) => {
+    const summary = dueSummary(due);
+    return [
+      due.id, due.type, due.person, money(due.amountMinor), due.description, due.dueDate,
+      due.category, due.notes, money(summary.paidMinor), money(summary.remainingMinor),
+      summary.status, summary.isOverdue, due.createdBy, iso(due.createdAt), iso(due.updatedAt),
+    ];
+  })));
+
+  lines.push(...section('duePayments', [
+    'id', 'dueId', 'person', 'type', 'amount', 'paidAt', 'note', 'createdAt',
+  ], data.dues.flatMap((due) => due.payments.map((payment) => [
+    payment.id, due.id, due.person, due.type, money(payment.amountMinor),
+    iso(payment.paidAt), payment.note, iso(payment.createdAt),
+  ]))));
 
   lines.push(...section('categories', [
     'id', 'name', 'icon', 'color', 'isActive', 'isDefault', 'createdAt', 'updatedAt',

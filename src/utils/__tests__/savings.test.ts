@@ -1,5 +1,6 @@
 import type { SavingsAsset } from '@/types';
-import { goldValueMinor, savingsTotals, sortSavings } from '../savings';
+import { goldValueMinor, savingsTotals, savingsValuation, sortSavings } from '../savings';
+import type { GoldRates } from '../rates';
 
 const base = {
   householdId: 'local-household',
@@ -78,5 +79,90 @@ describe('savings helpers', () => {
     ]);
 
     expect(sorted.map((row) => row.id)).toEqual(['c', 'b', 'a']);
+  });
+
+  it('values gold and foreign currency at live rates and reports the gain', () => {
+    const rates: GoldRates = {
+      gram24kUsdMinor: 10_000,
+      usdRates: { USD: 1, EGP: 50, SAR: 3.75 },
+      fetchedAt: 1,
+    };
+    const assets = [
+      asset({ id: 'cash', kind: 'cash', name: 'Wallet', amountMinor: 100_000 }),
+      asset({
+        id: 'usd',
+        kind: 'money',
+        name: 'USD account',
+        currency: 'USD',
+        amountMinor: 10_000,
+        originalBaseValueMinor: 400_000,
+        originalBaseCurrency: 'EGP',
+      }),
+      asset({
+        id: 'gold',
+        kind: 'gold',
+        name: 'Ring',
+        amountMinor: 400_000,
+        grams: 10,
+        karat: 24,
+      }),
+    ];
+
+    const valuation = savingsValuation(assets, 'EGP', rates);
+
+    // $100 at 50 EGP and 10g × (100 USD/oz-g × 50) = 50,000 EGP.
+    expect(valuation.byKind).toEqual({ cash: 100_000, money: 500_000, gold: 5_000_000 });
+    expect(valuation.totalMinor).toBe(5_600_000);
+    expect(valuation.originalTotalMinor).toBe(900_000);
+    expect(valuation.gainMinor).toBe(4_700_000);
+    expect(valuation.goldGrams).toBe(10);
+    expect(valuation.needsRates).toBe(false);
+
+    const gold = valuation.assets.find((entry) => entry.asset.id === 'gold');
+    expect(gold?.currentValueMinor).toBe(5_000_000);
+    expect(gold?.marketPriceMinor).toBe(500_000);
+    expect(gold?.live).toBe(true);
+
+    const usd = valuation.assets.find((entry) => entry.asset.id === 'usd');
+    expect(usd?.currentBaseMinor).toBe(500_000);
+    expect(usd?.originalBaseMinor).toBe(400_000);
+    expect(usd?.gainMinor).toBe(100_000);
+    expect(usd?.marketPriceKind).toBe('exchangeRate');
+  });
+
+  it('flags records that need rates instead of dropping them silently', () => {
+    const valuation = savingsValuation(
+      [asset({ id: 'usd', kind: 'money', name: 'USD', currency: 'USD', amountMinor: 10_000 })],
+      'EGP',
+      null,
+    );
+
+    expect(valuation.needsRates).toBe(true);
+    expect(valuation.byKind.money).toBe(0);
+    expect(valuation.totalMinor).toBe(0);
+  });
+
+  it('falls back to the stored cost basis when live rates are unavailable', () => {
+    const valuation = savingsValuation(
+      [
+        asset({
+          id: 'usd',
+          kind: 'money',
+          name: 'USD',
+          currency: 'USD',
+          amountMinor: 10_000,
+          originalBaseValueMinor: 400_000,
+          originalBaseCurrency: 'EGP',
+        }),
+      ],
+      'EGP',
+      null,
+    );
+
+    expect(valuation.needsRates).toBe(true);
+    expect(valuation.byKind.money).toBe(400_000);
+    expect(valuation.totalMinor).toBe(400_000);
+    // Without a live rate the value is stale, so no misleading gain is shown.
+    expect(valuation.gainMinor).toBe(0);
   });
 });

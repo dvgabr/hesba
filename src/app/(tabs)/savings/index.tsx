@@ -18,6 +18,7 @@ import {
   type Segment,
 } from '@/components/common';
 import { SAVINGS_KIND_META } from '@/constants/savings';
+import { LiveRatesEditor } from '@/components/savings/LiveRatesEditor';
 import { deleteSavingsAsset } from '@/features/savings/repository';
 import { useSavings } from '@/features/savings/useSavings';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -27,13 +28,19 @@ import { friendlyError } from '@/services/errors';
 import { COLORS } from '@/theme';
 import type { SavingsAsset, SavingsKind } from '@/types';
 import { formatDate, formatTime } from '@/utils/dates';
+import { applyManualRates } from '@/utils/rates';
 import { formatMoney } from '@/utils/money';
-import { convertMinor } from '@/utils/rates';
-import { formatGrams, savingsTotals } from '@/utils/savings';
+import { formatGrams, savingsValuation } from '@/utils/savings';
+import type { SavingsAssetValuation } from '@/utils/savings';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
 
 type Filter = 'all' | SavingsKind;
+
+function signedMoney(minor: number, currency: Parameters<typeof formatMoney>[1]): string {
+  if (minor === 0) return formatMoney(0, currency);
+  return `${minor > 0 ? '+' : '-'}${formatMoney(Math.abs(minor), currency)}`;
+}
 
 export default function SavingsScreen() {
   const t = useStrings();
@@ -41,25 +48,35 @@ export default function SavingsScreen() {
   const currency = usePreferencesStore((state) => state.currency);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const { assets, loading } = useSavings(householdId);
-  const { rates, loading: ratesLoading, refresh: refreshRates } = useRates();
+  const rawRates = useRates();
+  const manualRates = usePreferencesStore((state) => state.manualRates);
+  const rates = useMemo(
+    () => applyManualRates(rawRates.rates, manualRates),
+    [rawRates.rates, manualRates],
+  );
+  const { loading: ratesLoading, refresh: refreshRates } = rawRates;
   const [filter, setFilter] = useState<Filter>('all');
 
-  const totals = useMemo(() => savingsTotals(assets, currency), [assets, currency]);
-  // Mixed currencies cannot be added directly; when rates are available they
-  // are converted into the preferred currency for one comparable headline.
-  const convertedTotal = useMemo(() => {
-    if (!rates || totals.currencies.length <= 1) return 0;
-    return totals.currencies.reduce(
-      (sum, entry) => sum + convertMinor(entry.totalMinor, entry.currency, currency, rates),
-      0,
-    );
-  }, [rates, totals, currency]);
-  const showConverted =
-    convertedTotal > 0 && totals.currencies.some((entry) => entry.currency !== currency);
+  // Gold and foreign currency are re-priced from today's rates so the headline
+  // is a live valuation rather than the value recorded when the row was saved.
+  const valuation = useMemo(
+    () => savingsValuation(assets, currency, rates),
+    [assets, currency, rates],
+  );
+  const valuationById = useMemo(
+    () => new Map(valuation.assets.map((entry) => [entry.asset.id, entry])),
+    [valuation.assets],
+  );
   const visible = useMemo(
     () => (filter === 'all' ? assets : assets.filter((asset) => asset.kind === filter)),
     [assets, filter],
   );
+  const gainColor =
+    valuation.gainMinor > 0
+      ? palette.success
+      : valuation.gainMinor < 0
+        ? palette.danger
+        : palette.textMuted;
 
   const kindLabel = (kind: SavingsKind) =>
     kind === 'cash' ? t.kindCash : kind === 'money' ? t.kindMoney : t.kindGold;
@@ -87,15 +104,29 @@ export default function SavingsScreen() {
     ]);
   };
 
-  const detailLine = (asset: SavingsAsset) => {
+  const marketLine = (entry: SavingsAssetValuation): string | undefined => {
+    if (entry.marketPriceKind === 'goldGram' && entry.marketPriceMinor) {
+      return `${formatMoney(entry.marketPriceMinor, entry.marketPriceCurrency ?? entry.currency)} / ${t.gramShort}`;
+    }
+    if (entry.marketPriceKind === 'exchangeRate' && entry.marketPriceMinor) {
+      return `1 ${entry.currency} ≈ ${formatMoney(entry.marketPriceMinor, entry.marketPriceCurrency ?? currency)}`;
+    }
+    return undefined;
+  };
+
+  const detailLine = (entry: SavingsAssetValuation): string => {
+    const { asset } = entry;
     if (asset.kind === 'gold') {
       const parts: string[] = [];
       if (asset.grams) parts.push(`${formatGrams(asset.grams)} ${t.gramShort}`);
       if (asset.karat) parts.push(`${asset.karat} ${t.karatShort}`);
-      if (asset.pricePerGramMinor) {
-        parts.push(`${formatMoney(asset.pricePerGramMinor, asset.currency)} / ${t.gramShort}`);
-      }
+      const market = marketLine(entry);
+      if (market) parts.push(market);
       return parts.join(' · ');
+    }
+    if (asset.kind === 'money' && asset.currency !== currency) {
+      const market = marketLine(entry);
+      if (market) return `${asset.place ?? ''}${asset.place ? ' · ' : ''}${market}`;
     }
     return [asset.place, formatDate(asset.updatedAt)].filter(Boolean).join(' · ');
   };
@@ -113,6 +144,7 @@ export default function SavingsScreen() {
         title={t.savings}
         subtitle={t.savingsSubtitle}
         eyebrow={t.overview}
+        showMenu
         action={
           <PrimaryButton
             label={t.addSaving}
@@ -137,12 +169,12 @@ export default function SavingsScreen() {
               adjustsFontSizeToFit
               minimumFontScale={0.6}
             >
-              {formatMoney(totals.totalMinor, totals.primaryCurrency)}
+              {formatMoney(valuation.totalMinor, currency)}
             </AppText>
-            {totals.currencies.length > 1 ? (
+            {valuation.currencies.length > 1 ? (
               <View className="mt-2 flex-row flex-wrap gap-1.5">
-                {totals.currencies
-                  .filter((entry) => entry.currency !== totals.primaryCurrency)
+                {valuation.currencies
+                  .filter((entry) => entry.currency !== currency)
                   .map((entry) => (
                     <View
                       key={entry.currency}
@@ -157,15 +189,24 @@ export default function SavingsScreen() {
               </View>
             ) : null}
             <AppText variant="caption" muted className="mt-1 text-[11px]">
-              {`${totals.count} ${t.savingRecords}`}
+              {`${valuation.count} ${t.savingRecords}`}
             </AppText>
-            {showConverted ? (
+            {valuation.originalTotalMinor > 0 ? (
               <AppText
                 variant="caption"
                 className="mt-1 text-[11px] font-semibold"
-                style={{ color: COLORS.golden }}
+                style={{ color: gainColor }}
               >
-                {`≈ ${formatMoney(convertedTotal, currency)}`}
+                {`${t.gainLoss}: ${signedMoney(valuation.gainMinor, currency)}${
+                  valuation.gainPercent === undefined
+                    ? ''
+                    : ` (${valuation.gainPercent >= 0 ? '+' : ''}${valuation.gainPercent.toFixed(1)}%)`
+                }`}
+              </AppText>
+            ) : null}
+            {valuation.needsRates ? (
+              <AppText variant="caption" muted className="mt-1 text-[10px]">
+                {t.ratesUnavailable}
               </AppText>
             ) : null}
           </View>
@@ -199,7 +240,7 @@ export default function SavingsScreen() {
                   adjustsFontSizeToFit
                   minimumFontScale={0.7}
                 >
-                  {formatMoney(totals.byKind[kind], totals.primaryCurrency)}
+                  {formatMoney(valuation.byKind[kind], currency)}
                 </AppText>
               </View>
             );
@@ -231,6 +272,8 @@ export default function SavingsScreen() {
         <Ionicons name="refresh-outline" size={14} color={palette.textMuted} />
       </Pressable>
 
+      <LiveRatesEditor />
+
       <SegmentedControl
         value={filter}
         options={filterOptions}
@@ -259,6 +302,15 @@ export default function SavingsScreen() {
         <View>
           {visible.map((asset) => {
             const meta = SAVINGS_KIND_META[asset.kind];
+            const entry = valuationById.get(asset.id);
+            if (!entry) return null;
+            const hasGain = entry.originalBaseMinor > 0 && entry.gainMinor !== 0;
+            const assetGainColor =
+              entry.gainMinor > 0
+                ? palette.success
+                : entry.gainMinor < 0
+                  ? palette.danger
+                  : palette.textMuted;
             return (
               <Card
                 key={asset.id}
@@ -279,18 +331,40 @@ export default function SavingsScreen() {
                       {asset.name}
                     </AppText>
                     <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
-                      {detailLine(asset)}
+                      {detailLine(entry)}
                     </AppText>
                   </View>
                   <View className="shrink-0 items-end">
                     <AppText variant="heading" className="text-[15px]">
-                      {formatMoney(asset.amountMinor, asset.currency)}
+                      {formatMoney(entry.currentValueMinor, entry.currency)}
                     </AppText>
                     <AppText variant="caption" muted className="text-[10px]">
-                      {kindLabel(asset.kind)}
+                      {entry.live ? t.liveValue : kindLabel(asset.kind)}
                     </AppText>
                   </View>
                 </View>
+
+                {hasGain ? (
+                  <View
+                    className="mt-2 flex-row items-center justify-between gap-2 rounded-lg px-2.5 py-1.5"
+                    style={{ backgroundColor: `${assetGainColor}12` }}
+                  >
+                    <AppText variant="caption" muted className="text-[11px]">
+                      {t.gainLoss}
+                    </AppText>
+                    <AppText
+                      variant="caption"
+                      className="text-[11px] font-semibold"
+                      style={{ color: assetGainColor }}
+                    >
+                      {`${signedMoney(entry.gainMinor, currency)}${
+                        entry.gainPercent === undefined
+                          ? ''
+                          : ` (${entry.gainPercent >= 0 ? '+' : ''}${entry.gainPercent.toFixed(1)}%)`
+                      }`}
+                    </AppText>
+                  </View>
+                ) : null}
 
                 <View
                   className="mt-3 flex-row items-center justify-end gap-1 border-t pt-2"

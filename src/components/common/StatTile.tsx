@@ -45,7 +45,7 @@ export function StatTile({
       tint={tint}
       onPress={onPress}
       testID={testID}
-      className={`min-h-24 ${className}`}
+      className={`min-h-27 ${className}`}
     >
       <View
         className="h-9 w-9 items-center justify-center rounded-xl"

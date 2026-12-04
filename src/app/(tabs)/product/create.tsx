@@ -21,6 +21,7 @@ import { createProduct } from '@/features/products/repository';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { paramValue } from '@/utils/params';
+import { goBackTo } from '@/utils/navigation';
 import {
   productFormSchema,
   type ProductFormInput,
@@ -177,7 +178,17 @@ export default function CreateProductScreen() {
         testID="save-product-button"
       />
       <View className="mt-3">
-        <PrimaryButton label={t.cancel} variant="secondary" onPress={() => router.back()} />
+        <PrimaryButton
+          label={t.cancel}
+          variant="secondary"
+          onPress={() =>
+            goBackTo(
+              listId
+                ? { pathname: '/list/add-item', params: { listId } }
+                : '/(tabs)/product',
+            )
+          }
+        />
       </View>
     </Screen>
   );
