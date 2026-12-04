@@ -24,6 +24,7 @@ const iconNames: Record<string, IconName> = {
   gift: 'gift-outline',
   book: 'book-open-page-variant-outline',
   paw: 'paw',
+  car: 'car-sports',
   'dots-horizontal': 'dots-horizontal',
 };
 

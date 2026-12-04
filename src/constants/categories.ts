@@ -24,7 +24,7 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   { id: 'clothing', name: 'Clothing', nameAr: 'ملابس', icon: 'shirt', color: '#3949AB' },
   { id: 'personal-care', name: 'Personal Care', nameAr: 'عناية شخصية', icon: 'sparkles', color: '#EC407A' },
   { id: 'other', name: 'Other', nameAr: 'أخرى', icon: 'dots-horizontal', color: '#78909C' },
-  { id: 'motorcycle', name: 'Motorcycle', nameAr:'الموتوسيكل', icon: 'car', color: '#D22935' },
+  { id: 'vehicles', name: 'Vehicles', nameAr:'مركبات', icon: 'car', color: '#D22935' },
 ];
 
 /** Icon keys shown in the category editor and used by every category glyph. */

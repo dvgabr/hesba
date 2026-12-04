@@ -1,20 +1,20 @@
 {
   "expo": {
-    "name": "My pocket",
-    "slug": "gabr-pocket",
+    "name": "حِسبة",
+    "slug": "Hesba",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.gabrpocket.app",
+      "bundleIdentifier": "com.hesba.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.gabrpocket.app",
+      "package": "com.hesba.app",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#061326",

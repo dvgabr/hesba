@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -31,6 +31,7 @@ import { useSessionStore } from '@/store/session';
 
 export default function CreateProductScreen() {
   const t = useStrings();
+  const pathname = usePathname();
   const params = useLocalSearchParams<{ listId?: string | string[]; name?: string | string[] }>();
   const listId = paramValue(params.listId);
   const initialName = paramValue(params.name) ?? '';
@@ -186,6 +187,7 @@ export default function CreateProductScreen() {
               listId
                 ? { pathname: '/list/add-item', params: { listId } }
                 : '/(tabs)/product',
+              { from: pathname },
             )
           }
         />

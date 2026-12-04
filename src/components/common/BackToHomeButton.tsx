@@ -48,7 +48,7 @@ export function BackToHomeButton({ testID, returnTo }: BackToHomeButtonProps) {
   const pathname = usePathname();
 
   const goBack = () => {
-    goBackTo(returnTo ?? tabRoot(pathname));
+    goBackTo(returnTo ?? tabRoot(pathname), { from: pathname });
   };
 
   return (

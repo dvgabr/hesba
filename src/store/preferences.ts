@@ -16,7 +16,7 @@ interface PreferencesState extends AppSettings {
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
     (set) => ({
-      theme: 'dark',
+      theme: 'light',
       currency: DEFAULT_CURRENCY,
       language: 'en',
       hideAmounts: true,

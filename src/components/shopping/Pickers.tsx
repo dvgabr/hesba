@@ -1,11 +1,11 @@
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from "react-native";
 
-import { AppText, CategoryIcon } from '@/components/common';
-import { useAppTheme } from '@/hooks/useAppTheme';
-import { useLanguage, useStrings } from '@/hooks/useStrings';
-import { QUANTITY_UNITS, type Category, type QuantityUnit } from '@/types';
-import { unitLabel } from '@/constants/units';
-import { categoryName } from '@/features/categories/repository';
+import { AppText, CategoryIcon } from "@/components/common";
+import { useAppTheme } from "@/hooks/useAppTheme";
+import { useLanguage, useStrings } from "@/hooks/useStrings";
+import { QUANTITY_UNITS, type Category, type QuantityUnit } from "@/types";
+import { unitLabel } from "@/constants/units";
+import { categoryName } from "@/features/categories/repository";
 
 interface Choice {
   value: string;
@@ -42,7 +42,7 @@ function ChoiceChips({
       >
         <AppText
           variant="caption"
-          className={selected ? 'font-semibold' : ''}
+          className={selected ? "font-semibold" : ""}
           style={{ color: selected ? palette.primary : palette.textMuted }}
         >
           {choice.label}
@@ -73,7 +73,13 @@ function ChoiceChips({
   );
 }
 
-export function UnitPicker({ value, onChange }: { value: QuantityUnit; onChange: (unit: QuantityUnit) => void }) {
+export function UnitPicker({
+  value,
+  onChange,
+}: {
+  value: QuantityUnit;
+  onChange: (unit: QuantityUnit) => void;
+}) {
   const t = useStrings();
   const language = useLanguage();
   return (
@@ -84,7 +90,10 @@ export function UnitPicker({ value, onChange }: { value: QuantityUnit; onChange:
       onChange={(next) => onChange(next as QuantityUnit)}
       choices={QUANTITY_UNITS.map((unit) => ({
         value: unit,
-        label: unit === 'other' ? t.customUnit : unitLabel(unit, undefined, language),
+        label:
+          unit === "other"
+            ? t.customUnit
+            : unitLabel(unit, undefined, language),
       }))}
     />
   );
@@ -112,21 +121,30 @@ export function CategoryPicker({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(category.id)}
-            className="w-[31%] min-h-[88px] items-center justify-center rounded-2xl border px-2 py-3 active:opacity-80"
+            className="w-[31%] min-h-16 items-center justify-center rounded-lg border p-3 active:opacity-80"
             style={{
               borderColor: selected ? category.color : palette.border,
-              backgroundColor: selected ? `${category.color}1A` : palette.surface,
+              backgroundColor: selected
+                ? `${category.color}1A`
+                : palette.surface,
             }}
           >
-            <CategoryIcon icon={category.icon} color={category.color} size={30} />
-            <AppText
-              variant="caption"
-              className="mt-1.5 w-full text-center text-[11px] leading-[15px]"
-              numberOfLines={2}
-              style={{ color: selected ? category.color : palette.text }}
-            >
-              {categoryName(category, language)}
-            </AppText>
+            <View className="flex-1 items-center justify-center">
+              <CategoryIcon
+                icon={category.icon}
+                color={category.color}
+                size={30}
+              />
+
+              <AppText
+                variant="caption"
+                className="mt-2 w-full text-center text-[9px] font-semibold"
+                numberOfLines={2}
+                style={{ color: selected ? category.color : palette.text }}
+              >
+                {categoryName(category, language)}
+              </AppText>
+            </View>
           </Pressable>
         );
       })}
