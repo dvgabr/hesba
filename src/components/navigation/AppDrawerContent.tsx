@@ -169,6 +169,30 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
     },
   ];
 
+  const aboutLinks: DrawerLink[] = [
+    {
+      href: '/privacy',
+      label: t.privacy,
+      icon: 'shield-checkmark-outline',
+      testID: 'drawer-privacy',
+      exact: true,
+    },
+    {
+      href: '/about',
+      label: t.aboutUs,
+      icon: 'information-circle-outline',
+      testID: 'drawer-about',
+      exact: true,
+    },
+    {
+      href: '/contact',
+      label: t.contactUs,
+      icon: 'chatbubble-ellipses-outline',
+      testID: 'drawer-contact',
+      exact: true,
+    },
+  ];
+
   const navigate = (link: DrawerLink) => {
     props.navigation.closeDrawer();
     if (link.tabRoot) {
@@ -250,6 +274,19 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
 
       <SectionLabel>{t.quickActions}</SectionLabel>
       {shortcutLinks.map((link) => (
+        <DrawerLinkRow
+          key={link.testID}
+          link={link}
+          active={isDrawerPathActive(pathname, link.href, {
+            exact: link.exact,
+            tabRoot: link.tabRoot,
+          })}
+          onPress={() => navigate(link)}
+        />
+      ))}
+
+      <SectionLabel>{t.aboutGroup}</SectionLabel>
+      {aboutLinks.map((link) => (
         <DrawerLinkRow
           key={link.testID}
           link={link}

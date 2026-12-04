@@ -148,24 +148,26 @@ export default function TabsLayout() {
           ),
         }}
       />
-      {/* <Tabs.Screen
+      {/* Dues and Settings are reachable from the drawer, so their tab
+          buttons are hidden. They must still be declared here: a route that is
+          missing from this list is dropped from the navigator and its URLs
+          fall back to Home. */}
+      <Tabs.Screen
         name="dues"
         options={{
           title: t.dues,
-          tabBarIcon: ({ color, size, focused }) => (
-            <TabIcon name="dues" color={color} size={size} focused={focused} />
-          ),
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: 'none' },
         }}
-      /> */}
-      {/* <Tabs.Screen
+      />
+      <Tabs.Screen
         name="settings"
         options={{
           title: t.settings,
-          tabBarIcon: ({ color, size, focused }) => (
-            <TabIcon name="settings" color={color} size={size} focused={focused} />
-          ),
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: 'none' },
         }}
-      /> */}
+      />
     </Tabs>
   );
 }

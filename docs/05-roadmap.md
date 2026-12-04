@@ -29,8 +29,10 @@ Status legend: `[x]` implemented, `[ ]` next.
 
 ## Savings and dues `[x]`
 - Cash, USD/foreign-currency and gold holdings valued at live exchange and gold rates
+- Read-only live rates panel: USD/SAR conversions and 21K/24K gold prices per gram
 - Recorded cost basis with gain/loss amount and percentage per holding
 - Home privacy toggle masks monetary values across dashboard cards
+- Privacy screen explaining on-device storage, optional public rate calls, support contacts and a dedication section
 - Payable/receivable dues with partial and full payments, filters, per-person balances and payment history
 - Dues and savings included in the CSV export
 

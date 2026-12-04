@@ -5,7 +5,7 @@
 | Concern | Decision | Reason |
 | --- | --- | --- |
 | Navigation | Expo Router with file routes in `src/app/` | Required by project rules. A root drawer holds every screen link; the main sections stay in the `(tabs)` bottom navigator, and each section owns a nested stack for its detail/form screens. |
-| Storage | AsyncStorage behind `src/services/local/db.ts` | Device-only app: one durable local store, no backend or network dependency. |
+| Storage | AsyncStorage behind `src/services/local/db.ts` | Device-only app: one durable local store, no app backend, and local records never leave the device. |
 | Server state | Local subscriptions via `watchLocalRows` | Repository APIs update immediately and notify hooks after every mutation. |
 | Derived data | Pure utils + `useMemo` in hooks/screens | Expenses, price statistics and suggestions are derived from local records, never stored as a second source of truth. |
 | UI state | Zustand | Small stores for the local profile and theme/currency preferences. |
@@ -15,6 +15,8 @@
 | Categories | Full local CRUD in Settings → Manage categories | Users can rename, recolor and change icons; deletion is blocked while a category is referenced. |
 | Language | One fixed English UI | Product and category names are single free-text fields; users can type Arabic or any script. |
 | Currency | Integer minor units (piasters) | Avoids floating-point drift; EGP is the default display currency. |
+| Live rates | Public gold/FX quotes, shown read-only | Savings are always valued from the latest fetched market data; users cannot accidentally diverge from the live rate. |
+| Privacy | Settings → Privacy screen | States that records are stored only on the device, explains optional public rate calls, and lists support contacts. |
 
 ## Layers
 
@@ -42,5 +44,7 @@ Data access is isolated in repositories under `src/features/*/repository.ts`.
 4. The local cache is updated immediately and published to watchers.
 5. The UI re-renders from the same records that were persisted.
 
-There is no remote API, account, household membership, push notification,
-synchronization path, or device-status badge in the UI.
+There is no remote app backend, account, household membership, push
+notification, synchronization path, or device-status badge in the UI. Public
+FX/gold APIs are optional and only return market rates; they never receive local
+records.

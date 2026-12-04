@@ -19,7 +19,7 @@ import {
   StatePanel,
   TextField,
 } from '@/components/common';
-import { LiveRatesEditor } from '@/components/savings/LiveRatesEditor';
+import { LiveRatesPanel } from '@/components/savings/LiveRatesPanel';
 import { SAVINGS_KIND_META } from '@/constants/savings';
 import {
   createSavingsAsset,
@@ -41,7 +41,7 @@ import { formatTime } from '@/utils/dates';
 import { fromMinor, formatMoney, toMinor } from '@/utils/money';
 import { paramValue } from '@/utils/params';
 import { goBackTo } from '@/utils/navigation';
-import { applyManualRates, convertMinor, goldGramPriceMinor } from '@/utils/rates';
+import { convertMinor, goldGramPriceMinor } from '@/utils/rates';
 import { goldValueMinor } from '@/utils/savings';
 import {
   savingsFormSchema,
@@ -123,13 +123,7 @@ export default function SavingsFormScreen() {
   const pricePerGram = useWatch({ control: form.control, name: 'pricePerGram' }) ?? '';
   const place = useWatch({ control: form.control, name: 'place' }) ?? '';
   const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
-  const rawRates = useRates();
-  const manualRates = usePreferencesStore((state) => state.manualRates);
-  const rates = useMemo(
-    () => applyManualRates(rawRates.rates, manualRates),
-    [rawRates.rates, manualRates],
-  );
-  const { loading: ratesLoading, error: ratesError, refresh: refreshRates } = rawRates;
+  const { rates, loading: ratesLoading, error: ratesError, refresh: refreshRates } = useRates();
   // Market prices only replace the field while the user has not typed a price.
   const [autoPrice, setAutoPrice] = useState(() => !id);
 
@@ -320,7 +314,7 @@ export default function SavingsFormScreen() {
               testID="saving-currency-picker"
             />
 
-            <LiveRatesEditor />
+            <LiveRatesPanel />
 
             {kind === 'gold' ? (
               <>

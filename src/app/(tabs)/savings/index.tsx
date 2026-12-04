@@ -18,7 +18,7 @@ import {
   type Segment,
 } from '@/components/common';
 import { SAVINGS_KIND_META } from '@/constants/savings';
-import { LiveRatesEditor } from '@/components/savings/LiveRatesEditor';
+import { LiveRatesPanel } from '@/components/savings/LiveRatesPanel';
 import { deleteSavingsAsset } from '@/features/savings/repository';
 import { useSavings } from '@/features/savings/useSavings';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -28,7 +28,6 @@ import { friendlyError } from '@/services/errors';
 import { COLORS } from '@/theme';
 import type { SavingsAsset, SavingsKind } from '@/types';
 import { formatDate, formatTime } from '@/utils/dates';
-import { applyManualRates } from '@/utils/rates';
 import { formatMoney } from '@/utils/money';
 import { formatGrams, savingsValuation } from '@/utils/savings';
 import type { SavingsAssetValuation } from '@/utils/savings';
@@ -48,13 +47,7 @@ export default function SavingsScreen() {
   const currency = usePreferencesStore((state) => state.currency);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const { assets, loading } = useSavings(householdId);
-  const rawRates = useRates();
-  const manualRates = usePreferencesStore((state) => state.manualRates);
-  const rates = useMemo(
-    () => applyManualRates(rawRates.rates, manualRates),
-    [rawRates.rates, manualRates],
-  );
-  const { loading: ratesLoading, refresh: refreshRates } = rawRates;
+  const { rates, loading: ratesLoading, refresh: refreshRates } = useRates();
   const [filter, setFilter] = useState<Filter>('all');
 
   // Gold and foreign currency are re-priced from today's rates so the headline
@@ -272,7 +265,7 @@ export default function SavingsScreen() {
         <Ionicons name="refresh-outline" size={14} color={palette.textMuted} />
       </Pressable>
 
-      <LiveRatesEditor />
+      <LiveRatesPanel />
 
       <SegmentedControl
         value={filter}

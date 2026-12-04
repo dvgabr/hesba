@@ -29,5 +29,8 @@ describe('drawer link matching', () => {
     expect(
       isDrawerPathActive('/dues', { pathname: '/(tabs)/dues', params: {} }, { tabRoot: true }),
     ).toBe(true);
+    expect(isDrawerPathActive('/privacy', '/privacy', { exact: true })).toBe(true);
+    expect(isDrawerPathActive('/about', '/about', { exact: true })).toBe(true);
+    expect(isDrawerPathActive('/contact', '/contact', { exact: true })).toBe(true);
   });
 });

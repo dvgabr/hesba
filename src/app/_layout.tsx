@@ -47,6 +47,11 @@ function AppRoot() {
           <Drawer.Screen name="index" options={{ swipeEnabled: false }} />
           <Drawer.Screen name="welcome" options={{ swipeEnabled: false }} />
           <Drawer.Screen name="(tabs)" />
+          {/* Root-level utility screens stay reachable regardless of which
+              tab stack is mounted. */}
+          <Drawer.Screen name="about" options={{ swipeEnabled: false }} />
+          <Drawer.Screen name="privacy" options={{ swipeEnabled: false }} />
+          <Drawer.Screen name="contact" options={{ swipeEnabled: false }} />
         </Drawer>
       </View>
     </>

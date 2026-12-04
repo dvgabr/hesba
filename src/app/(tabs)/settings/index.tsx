@@ -274,6 +274,81 @@ export default function SettingsScreen() {
         />
       </Card>
 
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.aboutUs}
+        onPress={() => router.push('/about')}
+        className="mb-4 flex-row items-center gap-3 rounded-2xl border px-4 py-3.5 active:opacity-70"
+        style={{ borderColor: palette.border, backgroundColor: palette.surface }}
+        testID="about-settings-button"
+      >
+        <View
+          className="h-10 w-10 items-center justify-center rounded-xl"
+          style={{ backgroundColor: `${COLORS.rose}16` }}
+        >
+          <Ionicons name="information-circle-outline" size={19} color={COLORS.rose} />
+        </View>
+        <View className="min-w-0 flex-1">
+          <AppText variant="heading" className="text-[15px]">
+            {t.aboutUs}
+          </AppText>
+          <AppText variant="caption" muted className="mt-0.5 text-[12px]" numberOfLines={2}>
+            {t.motherDedicationTitle}
+          </AppText>
+        </View>
+        <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.privacy}
+        onPress={() => router.push('/privacy')}
+        className="mb-4 flex-row items-center gap-3 rounded-2xl border px-4 py-3.5 active:opacity-70"
+        style={{ borderColor: palette.border, backgroundColor: palette.surface }}
+        testID="privacy-settings-button"
+      >
+        <View
+          className="h-10 w-10 items-center justify-center rounded-xl"
+          style={{ backgroundColor: `${COLORS.emerald}16` }}
+        >
+          <Ionicons name="shield-checkmark-outline" size={19} color={COLORS.emerald} />
+        </View>
+        <View className="min-w-0 flex-1">
+          <AppText variant="heading" className="text-[15px]">
+            {t.privacy}
+          </AppText>
+          <AppText variant="caption" muted className="mt-0.5 text-[12px]" numberOfLines={2}>
+            {t.privacyTitle}
+          </AppText>
+        </View>
+        <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.contactUs}
+        onPress={() => router.push('/contact')}
+        className="mb-4 flex-row items-center gap-3 rounded-2xl border px-4 py-3.5 active:opacity-70"
+        style={{ borderColor: palette.border, backgroundColor: palette.surface }}
+        testID="contact-settings-button"
+      >
+        <View
+          className="h-10 w-10 items-center justify-center rounded-xl"
+          style={{ backgroundColor: `${COLORS.blue}16` }}
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={19} color={COLORS.blue} />
+        </View>
+        <View className="min-w-0 flex-1">
+          <AppText variant="heading" className="text-[15px]">
+            {t.contactUs}
+          </AppText>
+          <AppText variant="caption" muted className="mt-0.5 text-[12px]" numberOfLines={2}>
+            {t.contactUsHint}
+          </AppText>
+        </View>
+        <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
+      </Pressable>
+
       <Card className="mb-4" tint={COLORS.blue}>
         <View className="mb-3 flex-row items-center gap-2">
           <Ionicons name="cloud-upload-outline" size={16} color={COLORS.blue} />

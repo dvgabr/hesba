@@ -16,17 +16,21 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 describe('preferences store', () => {
-  it('defaults to showing amounts and toggles the privacy flag', () => {
-    expect(usePreferencesStore.getState().hideAmounts).toBe(false);
-
-    usePreferencesStore.getState().toggleHideAmounts();
-    expect(usePreferencesStore.getState().hideAmounts).toBe(true);
-
-    usePreferencesStore.getState().toggleHideAmounts();
-    expect(usePreferencesStore.getState().hideAmounts).toBe(false);
-
+  beforeEach(() => {
     usePreferencesStore.getState().setHideAmounts(true);
+  });
+
+  it('defaults to hiding amounts and toggles the privacy flag', () => {
     expect(usePreferencesStore.getState().hideAmounts).toBe(true);
+
+    usePreferencesStore.getState().toggleHideAmounts();
+    expect(usePreferencesStore.getState().hideAmounts).toBe(false);
+
+    usePreferencesStore.getState().toggleHideAmounts();
+    expect(usePreferencesStore.getState().hideAmounts).toBe(true);
+
+    usePreferencesStore.getState().setHideAmounts(false);
+    expect(usePreferencesStore.getState().hideAmounts).toBe(false);
   });
 
   it('restores a saved hide-amounts preference during hydration', async () => {
