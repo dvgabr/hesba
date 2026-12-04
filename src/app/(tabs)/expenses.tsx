@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import {
   Screen,
   ScreenHeader,
   SectionHeader,
+  StatTile,
   StatePanel,
 } from '@/components/common';
 import { BarChart, ChartFallback, DonutChart, LineChart } from '@/components/charts/lazy';
@@ -17,7 +18,7 @@ import { categoryName } from '@/features/categories/repository';
 import { useAllPurchases } from '@/features/purchases/useAllPurchases';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { monthKey, monthKeysBack, monthRange, previousMonth } from '@/utils/dates';
-import { formatMoney, percentChange, sumMinor } from '@/utils/money';
+import { formatMoney, formatMoneyCompact, percentChange, sumMinor } from '@/utils/money';
 import { aggregateByCategory, aggregateByMonth, topProducts } from '@/utils/prices';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { usePreferencesStore } from '@/store/preferences';
@@ -34,12 +35,19 @@ const MONTH_FORMAT = {
   },
 };
 
+const monthLabelCache = new Map<string, string>();
+
 /** Renders a `YYYY-MM` key as a localized month name. */
 function monthLabel(key: string, language: 'en' | 'ar', withYear = false): string {
+  const cacheKey = `${language}:${key}:${withYear ? 'long' : 'short'}`;
+  const cached = monthLabelCache.get(cacheKey);
+  if (cached) return cached;
   const [year, month] = key.split('-').map(Number);
   if (!year || !month) return key;
   const formats = MONTH_FORMAT[language];
-  return (withYear ? formats.long : formats.short).format(new Date(year, month - 1, 1));
+  const label = (withYear ? formats.long : formats.short).format(new Date(year, month - 1, 1));
+  monthLabelCache.set(cacheKey, label);
+  return label;
 }
 
 export default function ExpensesScreen() {
@@ -51,54 +59,74 @@ export default function ExpensesScreen() {
   const { categories } = useCategories(householdId);
   const { purchases, loading, error } = useAllPurchases(householdId);
 
-  // Only offer months that actually have purchase records; newest comes first.
-  const monthlyTotals = aggregateByMonth(purchases);
-  const monthOptions = [...monthlyTotals].reverse().map((month) => month.key);
+  // One pass over the purchases for every section on this screen.
+  const monthlyTotals = useMemo(() => aggregateByMonth(purchases), [purchases]);
+  const monthOptions = useMemo(
+    () => [...monthlyTotals].reverse().map((month) => month.key),
+    [monthlyTotals],
+  );
   const fallbackKey = monthOptions[0] ?? monthKey(new Date());
   const [pickedKey, setPickedKey] = useState<string | null>(null);
-  const selectedKey =
-    pickedKey && monthOptions.includes(pickedKey) ? pickedKey : fallbackKey;
+  const selectedKey = pickedKey && monthOptions.includes(pickedKey) ? pickedKey : fallbackKey;
   const [selectedYear, selectedMonth] = selectedKey.split('-').map(Number);
   const year = selectedYear ?? new Date().getFullYear();
   const month = selectedMonth ?? new Date().getMonth() + 1;
 
-  const selectedRange = monthRange(year, month);
-  const previous = previousMonth(year, month);
-  const previousRange = monthRange(previous.year, previous.month);
-  const previousKey = previousRange.key;
+  const report = useMemo(() => {
+    const selectedRange = monthRange(year, month);
+    const previous = previousMonth(year, month);
+    const previousRange = monthRange(previous.year, previous.month);
 
-  const selectedPurchases = purchases.filter(
-    (purchase) => purchase.purchasedAt >= selectedRange.start && purchase.purchasedAt < selectedRange.end,
-  );
-  const previousPurchases = purchases.filter(
-    (purchase) => purchase.purchasedAt >= previousRange.start && purchase.purchasedAt < previousRange.end,
-  );
+    const selectedPurchases = purchases.filter(
+      (purchase) =>
+        purchase.purchasedAt >= selectedRange.start && purchase.purchasedAt < selectedRange.end,
+    );
+    const previousPurchases = purchases.filter(
+      (purchase) =>
+        purchase.purchasedAt >= previousRange.start && purchase.purchasedAt < previousRange.end,
+    );
 
-  const selectedTotal = sumMinor(selectedPurchases.map((purchase) => purchase.totalPriceMinor));
-  const previousTotal = sumMinor(previousPurchases.map((purchase) => purchase.totalPriceMinor));
-  const change = percentChange(selectedTotal, previousTotal);
+    const selectedTotal = sumMinor(selectedPurchases.map((purchase) => purchase.totalPriceMinor));
+    const previousTotal = sumMinor(previousPurchases.map((purchase) => purchase.totalPriceMinor));
+    const change = percentChange(selectedTotal, previousTotal);
 
-  const trendKeys = monthKeysBack(6, new Date(year, month - 1, 1));
-  const monthlyMap = new Map(monthlyTotals.map((entry) => [entry.key, entry.totalMinor]));
-  const trendValues = trendKeys.map((key) => monthlyMap.get(key) ?? 0);
+    const trendKeys = monthKeysBack(6, new Date(year, month - 1, 1));
+    const monthlyMap = new Map(monthlyTotals.map((entry) => [entry.key, entry.totalMinor]));
+    const trendValues = trendKeys.map((key) => monthlyMap.get(key) ?? 0);
 
-  const selectedCategoryTotals = aggregateByCategory(selectedPurchases);
-  const categoryBreakdown = categories
-    .map((category) => ({
-      label: categoryName(category, language),
-      value: selectedCategoryTotals[category.id] ?? 0,
-      color: category.color,
-    }))
-    .filter((segment) => segment.value > 0)
-    .sort((a, b) => b.value - a.value);
-  const mainSegments = categoryBreakdown.slice(0, 6);
-  const otherTotal = categoryBreakdown.slice(6).reduce((sum, segment) => sum + segment.value, 0);
-  const donutSegments = otherTotal > 0
-    ? [...mainSegments, { label: t.other ?? 'Other', value: otherTotal, color: palette.textMuted }]
-    : mainSegments;
+    const categoryTotals = aggregateByCategory(selectedPurchases);
+    const categoryBreakdown = categories
+      .map((category) => ({
+        label: categoryName(category, language),
+        value: categoryTotals[category.id] ?? 0,
+        color: category.color,
+      }))
+      .filter((segment) => segment.value > 0)
+      .sort((a, b) => b.value - a.value);
 
-  const rankedProducts = topProducts(selectedPurchases, 10);
-  const maxProductSpend = Math.max(1, ...rankedProducts.map((item) => item.totalMinor));
+    const mainSegments = categoryBreakdown.slice(0, 6);
+    const otherTotal = categoryBreakdown.slice(6).reduce((sum, segment) => sum + segment.value, 0);
+    const donutSegments =
+      otherTotal > 0
+        ? [...mainSegments, { label: t.other, value: otherTotal, color: palette.textMuted }]
+        : mainSegments;
+
+    const rankedProducts = topProducts(selectedPurchases, 10);
+    const maxProductSpend = Math.max(1, ...rankedProducts.map((item) => item.totalMinor));
+
+    return {
+      previousKey: previousRange.key,
+      selectedPurchases,
+      selectedTotal,
+      previousTotal,
+      change,
+      trendKeys,
+      trendValues,
+      donutSegments,
+      rankedProducts,
+      maxProductSpend,
+    };
+  }, [categories, language, month, monthlyTotals, palette.textMuted, purchases, t.other, year]);
 
   if (error) {
     return (
@@ -118,12 +146,24 @@ export default function ExpensesScreen() {
     );
   }
 
+  const changeColor =
+    report.change === undefined || report.change === 0
+      ? palette.textMuted
+      : report.change > 0
+        ? palette.danger
+        : palette.success;
+
   return (
     <Screen testID="expenses-screen">
       <ScreenHeader title={t.expenses} subtitle={t.tagline} />
 
       {monthOptions.length === 0 ? (
-        <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
+        <StatePanel
+          kind="empty"
+          icon="wallet-outline"
+          title={t.noExpenseData}
+          message={t.recentPurchasesHint}
+        />
       ) : (
         <>
           <ScrollView
@@ -131,6 +171,7 @@ export default function ExpensesScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8 }}
             className="mb-4"
+            style={{ flexGrow: 0 }}
             testID="expense-month-picker"
           >
             {monthOptions.map((key) => {
@@ -143,13 +184,17 @@ export default function ExpensesScreen() {
                   accessibilityLabel={monthLabel(key, language, true)}
                   onPress={() => setPickedKey(key)}
                   testID={`expense-month-${key}`}
-                  className="rounded-full border px-3 py-2"
+                  className="min-h-10 rounded-full border px-3.5 py-2 active:opacity-75"
                   style={{
                     borderColor: active ? palette.primary : palette.border,
-                    backgroundColor: active ? `${palette.primary}1F` : palette.surface,
+                    backgroundColor: active ? `${palette.primary}1A` : palette.surface,
                   }}
                 >
-                  <AppText variant="caption" style={{ color: active ? palette.primary : palette.text }}>
+                  <AppText
+                    variant="caption"
+                    className={active ? 'font-semibold' : ''}
+                    style={{ color: active ? palette.primary : palette.textMuted }}
+                  >
                     {monthLabel(key, language, true)}
                   </AppText>
                 </Pressable>
@@ -157,37 +202,89 @@ export default function ExpensesScreen() {
             })}
           </ScrollView>
 
-          <Card className="mb-4">
-            <SectionHeader title={t.monthlyExpenses} icon="wallet-outline" className="mb-1" />
-            <AppText variant="caption" muted className="mb-2">
+          <Card variant="accent" className="mb-4">
+            <AppText variant="label" accent>
               {monthLabel(selectedKey, language, true)}
             </AppText>
-            <AppText variant="title" testID="expense-month-total">{formatMoney(selectedTotal, currency)}</AppText>
-            <View className="mt-3 gap-2">
+            <AppText
+              variant="display"
+              className="mt-1.5"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              testID="expense-month-total"
+            >
+              {formatMoney(report.selectedTotal, currency)}
+            </AppText>
+            <View className="mt-2 flex-row flex-wrap items-center gap-2">
+              {report.change !== undefined ? (
+                <View
+                  className="flex-row items-center gap-1 rounded-full px-2 py-0.5"
+                  style={{ backgroundColor: `${changeColor}16` }}
+                >
+                  <AppText
+                    variant="caption"
+                    className="text-[12px] font-semibold"
+                    style={{ color: changeColor }}
+                  >
+                    {`${report.change >= 0 ? '+' : ''}${report.change.toFixed(1)}%`}
+                  </AppText>
+                </View>
+              ) : null}
+              <AppText variant="caption" muted>
+                {`${t.vsPreviousMonth}: ${formatMoney(report.previousTotal, currency)}`}
+              </AppText>
+            </View>
+            <View className="mt-3 gap-1.5">
+              <DetailRow label={t.expenseCount} value={String(report.selectedPurchases.length)} />
               <DetailRow
-                label={t.expenseCount}
-                value={String(selectedPurchases.length)}
-              />
-              <DetailRow
-                label={monthLabel(previousKey, language, true)}
-                value={`${formatMoney(previousTotal, currency)}${change === undefined ? '' : ` (${change >= 0 ? '+' : ''}${change.toFixed(1)}%)`}`}
-              />
-              <DetailRow
-                label={t.averagePrice}
+                label={t.averagePurchase}
                 value={formatMoney(
-                  selectedPurchases.length ? Math.round(selectedTotal / selectedPurchases.length) : 0,
+                  report.selectedPurchases.length
+                    ? Math.round(report.selectedTotal / report.selectedPurchases.length)
+                    : 0,
                   currency,
                 )}
               />
             </View>
           </Card>
 
+          <View className="mb-4 flex-row gap-2">
+            <View className="flex-1">
+              <StatTile
+                icon="pricetag-outline"
+                label={t.categoryBreakdown}
+                value={report.donutSegments[0]?.label ?? '—'}
+                hint={
+                  report.donutSegments[0]
+                    ? formatMoneyCompact(report.donutSegments[0].value, currency)
+                    : undefined
+                }
+                tint={report.donutSegments[0]?.color}
+                size="md"
+              />
+            </View>
+            <View className="flex-1">
+              <StatTile
+                icon="trophy-outline"
+                label={t.topProducts}
+                value={report.rankedProducts[0]?.name ?? '—'}
+                hint={
+                  report.rankedProducts[0]
+                    ? formatMoneyCompact(report.rankedProducts[0].totalMinor, currency)
+                    : undefined
+                }
+                size="md"
+              />
+            </View>
+          </View>
+
           <Card className="mb-4">
             <SectionHeader title={t.monthlyTrend} icon="trending-up-outline" className="mb-2" />
             <Suspense fallback={<ChartFallback height={140} />}>
               <LineChart
-                values={trendValues}
-                labels={trendKeys.map((key) => monthLabel(key, language))}
+                values={report.trendValues}
+                labels={report.trendKeys.map((key) => monthLabel(key, language))}
                 testID="monthly-spending-chart"
               />
             </Suspense>
@@ -195,26 +292,28 @@ export default function ExpensesScreen() {
 
           <Card className="mb-4">
             <SectionHeader title={t.categoryBreakdown} icon="pie-chart-outline" className="mb-2" />
-            {donutSegments.length === 0 ? (
-              <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
+            {report.donutSegments.length === 0 ? (
+              <StatePanel kind="empty" title={t.noExpenseData} message={t.recentPurchasesHint} />
             ) : (
               <>
                 <Suspense fallback={<ChartFallback height={160} />}>
                   <DonutChart
-                    segments={donutSegments}
+                    segments={report.donutSegments}
                     centerLabel={monthLabel(selectedKey, language)}
-                    centerValue={formatMoney(selectedTotal, currency)}
+                    centerValue={formatMoney(report.selectedTotal, currency)}
                     testID="category-breakdown-chart"
                   />
                 </Suspense>
                 <View className="mt-3 gap-2">
-                  {donutSegments.map((segment) => (
+                  {report.donutSegments.map((segment) => (
                     <View key={segment.label} className="flex-row items-center justify-between gap-3">
-                      <View className="flex-row items-center gap-2">
-                        <View className="h-3 w-3 rounded-full" style={{ backgroundColor: segment.color }} />
-                        <AppText variant="caption">{segment.label}</AppText>
+                      <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                        <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: segment.color }} />
+                        <AppText variant="caption" numberOfLines={1}>
+                          {segment.label}
+                        </AppText>
                       </View>
-                      <AppText variant="caption" muted>
+                      <AppText variant="caption" muted className="shrink-0">
                         {formatMoney(segment.value, currency)}
                       </AppText>
                     </View>
@@ -226,13 +325,13 @@ export default function ExpensesScreen() {
 
           <Card className="mb-4">
             <SectionHeader title={t.categoryComparison} icon="bar-chart-outline" className="mb-2" />
-            {donutSegments.length === 0 ? (
-              <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
+            {report.donutSegments.length === 0 ? (
+              <StatePanel kind="empty" title={t.noExpenseData} message={t.recentPurchasesHint} />
             ) : (
               <Suspense fallback={<ChartFallback height={120} />}>
                 <BarChart
-                  values={donutSegments.map((segment) => segment.value)}
-                  labels={donutSegments.map((segment) => segment.label.split(' ')[0] ?? segment.label)}
+                  values={report.donutSegments.map((segment) => segment.value)}
+                  labels={report.donutSegments.map((segment) => segment.label.split(' ')[0] ?? segment.label)}
                   testID="category-comparison-chart"
                 />
               </Suspense>
@@ -241,25 +340,28 @@ export default function ExpensesScreen() {
 
           <Card>
             <SectionHeader title={t.topProducts} icon="trophy-outline" className="mb-3" />
-            {rankedProducts.length === 0 ? (
-              <StatePanel kind="empty" title={t.noExpenseData} message={t.noPriceHistory} />
+            {report.rankedProducts.length === 0 ? (
+              <StatePanel kind="empty" title={t.noExpenseData} message={t.recentPurchasesHint} />
             ) : (
               <View className="gap-3">
-                {rankedProducts.map((item, index) => (
+                {report.rankedProducts.map((item, index) => (
                   <View key={item.key}>
                     <View className="mb-1 flex-row justify-between gap-3">
-                      <AppText variant="caption" numberOfLines={1}>
+                      <AppText variant="caption" numberOfLines={1} className="min-w-0 flex-1">
                         {`${index + 1}. ${item.name}`}
                       </AppText>
-                      <AppText variant="caption" muted>
+                      <AppText variant="caption" muted className="shrink-0">
                         {formatMoney(item.totalMinor, currency)}
                       </AppText>
                     </View>
-                    <View className="h-2 overflow-hidden rounded-full" style={{ backgroundColor: palette.border }}>
+                    <View
+                      className="h-2 overflow-hidden rounded-full"
+                      style={{ backgroundColor: palette.surfaceMuted }}
+                    >
                       <View
                         className="h-full rounded-full"
                         style={{
-                          width: `${Math.max(2, (item.totalMinor / maxProductSpend) * 100)}%`,
+                          width: `${Math.max(2, (item.totalMinor / report.maxProductSpend) * 100)}%`,
                           backgroundColor: palette.primary,
                         }}
                       />

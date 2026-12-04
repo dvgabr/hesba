@@ -5,11 +5,13 @@ import { Alert, FlatList, Platform, View } from 'react-native';
 
 import {
   AppText,
+  IconButton,
   PrimaryButton,
   Screen,
   ScreenHeader,
   SectionHeader,
   SegmentedControl,
+  SkeletonList,
   StatePanel,
   TextField,
 } from '@/components/common';
@@ -92,6 +94,10 @@ export default function ProductsScreen() {
     });
   }, [householdId, t.saveError, t.somethingWrong]);
 
+  const createProduct = useCallback(() => {
+    router.push({ pathname: '/product/create', params: { name: query } });
+  }, [query]);
+
   const header = useMemo(
     () => (
       <View>
@@ -101,7 +107,9 @@ export default function ProductsScreen() {
           action={
             <PrimaryButton
               label={t.createProduct}
-              onPress={() => router.push({ pathname: '/product/create', params: { name: query } })}
+              icon="add"
+              size="sm"
+              onPress={createProduct}
               testID="create-product-button"
             />
           }
@@ -113,7 +121,19 @@ export default function ProductsScreen() {
           onChangeText={setQuery}
           placeholder={t.searchProductsBoth}
           autoCapitalize="none"
+          icon="search-outline"
           testID="product-search-input"
+          rightAccessory={
+            query ? (
+              <IconButton
+                icon="close-circle"
+                label={t.clearSearch}
+                size="sm"
+                filled={false}
+                onPress={() => setQuery('')}
+              />
+            ) : undefined
+          }
         />
 
         <SegmentedControl value={sort} options={sortOptions} onChange={setSort} testID="product-sort" />
@@ -125,8 +145,8 @@ export default function ProductsScreen() {
         />
 
         {deferredQuery ? null : (
-          <View className="mb-6">
-            <SectionHeader title={t.favorites} icon="star" className="mb-3" />
+          <View className="mb-5">
+            <SectionHeader title={t.favorites} icon="star" className="mb-2" />
             {favorites.length > 0 ? (
               favorites.map((product) => (
                 <ProductCard
@@ -139,16 +159,21 @@ export default function ProductsScreen() {
                 />
               ))
             ) : (
-              <AppText variant="caption" muted>{t.noFavoritesHint}</AppText>
+              <AppText variant="caption" muted>
+                {t.noFavoritesHint}
+              </AppText>
             )}
           </View>
         )}
 
-        <SectionHeader
-          title={query ? `${t.products}: ${query}` : t.products}
-          icon="basket-outline"
-          className="mb-3"
-        />
+        <View className="mb-2 flex-row items-center justify-between gap-2">
+          <AppText variant="heading" numberOfLines={1} className="min-w-0 flex-1">
+            {deferredQuery ? `${t.products}: ${deferredQuery}` : t.products}
+          </AppText>
+          <AppText variant="caption" muted>
+            {String(visible.length)}
+          </AppText>
+        </View>
       </View>
     ),
     [
@@ -156,6 +181,7 @@ export default function ProductsScreen() {
       categoryById,
       categoryFilter,
       categoryOptions,
+      createProduct,
       deferredQuery,
       favorites,
       openProduct,
@@ -164,6 +190,7 @@ export default function ProductsScreen() {
       sortOptions,
       t,
       toggleFavorite,
+      visible.length,
     ],
   );
 
@@ -172,7 +199,10 @@ export default function ProductsScreen() {
       {error ? (
         <StatePanel kind="error" title={t.somethingWrong} message={error} />
       ) : loading ? (
-        <StatePanel kind="loading" title={t.loading} />
+        <View className="gap-4">
+          <ScreenHeader title={t.products} subtitle={t.tagline} />
+          <SkeletonList count={5} />
+        </View>
       ) : (
         <FlatList
           data={visible}
@@ -188,14 +218,23 @@ export default function ProductsScreen() {
           )}
           ListHeaderComponent={header}
           ListEmptyComponent={
-            <StatePanel kind="empty" title={t.noMatchingProducts} message={t.noProductsHint} />
+            <StatePanel
+              kind="empty"
+              icon="search-outline"
+              title={t.noMatchingProducts}
+              message={deferredQuery ? t.searchEmptyHint : t.noProductsHint}
+              actionLabel={deferredQuery ? t.clearSearch : t.createProduct}
+              onAction={deferredQuery ? () => setQuery('') : createProduct}
+            />
           }
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           initialNumToRender={8}
           maxToRenderPerBatch={10}
           windowSize={7}
           updateCellsBatchingPeriod={50}
           removeClippedSubviews={Platform.OS !== 'web'}
+          contentContainerStyle={{ paddingBottom: 8 }}
           style={{ flex: 1 }}
         />
       )}

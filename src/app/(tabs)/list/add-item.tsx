@@ -2,7 +2,13 @@ import { useState } from 'react';
 
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { AppText, BackToHomeButton, Screen, StatePanel } from '@/components/common';
+import {
+  BackToHomeButton,
+  Screen,
+  ScreenHeader,
+  SkeletonList,
+  StatePanel,
+} from '@/components/common';
 import { ItemForm } from '@/components/shopping';
 import { useCategories } from '@/features/categories/useCategories';
 import { productDisplayName } from '@/features/products/productMatching';
@@ -47,14 +53,36 @@ export default function AddItemScreen() {
   };
 
   if (!householdId || !listId) {
-    return <Screen><BackToHomeButton /><StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} /></Screen>;
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} />
+      </Screen>
+    );
   }
   if (loading || (productId && productsLoading)) {
-    return <Screen><BackToHomeButton /><StatePanel kind="loading" title={t.loading} /></Screen>;
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <SkeletonList count={3} />
+      </Screen>
+    );
   }
-  if (!list) return <Screen><BackToHomeButton /><StatePanel kind="error" title={t.somethingWrong} message={t.listLocked} /></Screen>;
+  if (!list) {
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="error" title={t.somethingWrong} message={t.listLocked} />
+      </Screen>
+    );
+  }
   if (list.status === 'completed' || list.status === 'archived') {
-    return <Screen><BackToHomeButton /><StatePanel kind="empty" title={list.name} message={t.listLocked} /></Screen>;
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="empty" title={list.name} message={t.listLocked} />
+      </Screen>
+    );
   }
 
   const selectedProduct = products.find((entry) => entry.id === productId);
@@ -71,8 +99,7 @@ export default function AddItemScreen() {
   return (
     <Screen testID="add-item-screen">
       <BackToHomeButton />
-      <AppText variant="title" className="mb-6">{t.addProduct}</AppText>
-      <AppText variant="caption" muted className="mb-5">{list.name}</AppText>
+      <ScreenHeader title={t.addProduct} subtitle={list.name} eyebrow={t.items} />
       <ItemForm
         key={productId ?? 'manual'}
         categories={categories}

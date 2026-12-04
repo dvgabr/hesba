@@ -6,6 +6,7 @@ import {
   logActivity,
   mutateLocalData,
   watchLocalRows,
+  type LocalData,
 } from '@/services/local/db';
 import { createId } from '@/utils/id';
 import { categoryFormSchema, firstValidationMessage } from '@/utils/validation';
@@ -35,6 +36,11 @@ export function visibleCategories(categories: readonly Category[], householdId: 
     ? categories.filter((category) => category.isActive)
     : DEFAULT_CATEGORIES.map((category) => toCategory(category, householdId || LOCAL_HOUSEHOLD_ID, now));
   return [...source].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Cached variant used by category consumers via `useLocalQuery`. */
+export function selectVisibleCategories(data: LocalData): Category[] {
+  return visibleCategories(data.categories, LOCAL_HOUSEHOLD_ID);
 }
 
 /** Category names are free text; defaults also carry an Arabic display name. */

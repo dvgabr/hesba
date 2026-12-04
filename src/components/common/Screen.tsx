@@ -14,9 +14,16 @@ interface ScreenProps extends Omit<ViewProps, 'children'> {
    * ScrollView would disable the list's recycling and make long catalogs slow.
    */
   scroll?: boolean;
+  contentClassName?: string;
 }
 
-export function Screen({ children, testID, scroll = true, ...props }: ScreenProps) {
+export function Screen({
+  children,
+  testID,
+  scroll = true,
+  contentClassName = '',
+  ...props
+}: ScreenProps) {
   const { palette } = useAppTheme();
   const language = useLanguage();
   const segments = useSegments();
@@ -29,7 +36,11 @@ export function Screen({ children, testID, scroll = true, ...props }: ScreenProp
 
   const content = (
     <View
-      className={scroll ? 'px-5 pb-10 pt-5' : 'flex-1 px-5 pb-10 pt-5'}
+      className={
+        scroll
+          ? `w-full max-w-[720px] self-center px-5 pb-12 pt-4 ${contentClassName}`
+          : `w-full max-w-[720px] flex-1 self-center px-5 pb-6 pt-4 ${contentClassName}`
+      }
       style={{ direction }}
     >
       {children}
@@ -45,8 +56,18 @@ export function Screen({ children, testID, scroll = true, ...props }: ScreenProp
       {...props}
     >
       {scroll ? (
-        <ScrollView keyboardShouldPersistTaps="handled">{content}</ScrollView>
-      ) : content}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          automaticallyAdjustKeyboardInsets
+        >
+          {content}
+        </ScrollView>
+      ) : (
+        content
+      )}
     </SafeAreaView>
   );
 }

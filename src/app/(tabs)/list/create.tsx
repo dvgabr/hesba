@@ -2,12 +2,21 @@ import { useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { AppText, BackToHomeButton, PrimaryButton, Screen, ScreenHeader, StatePanel, TextField } from '@/components/common';
+import {
+  AppText,
+  BackToHomeButton,
+  Card,
+  PrimaryButton,
+  Screen,
+  ScreenHeader,
+  SegmentedControl,
+  StatePanel,
+  TextField,
+} from '@/components/common';
 import { createShoppingList } from '@/features/shopping-lists/repository';
-import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { listFormSchema, type ListFormInput, type ListFormValues } from '@/utils/validation';
@@ -15,7 +24,6 @@ import { useSessionStore } from '@/store/session';
 
 export default function CreateListScreen() {
   const t = useStrings();
-  const { palette } = useAppTheme();
   const session = useSessionStore((state) => state.session);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,69 +57,80 @@ export default function CreateListScreen() {
   return (
     <Screen testID="create-list-screen">
       <BackToHomeButton />
-      <ScreenHeader title={t.createList} subtitle={t.tagline} />
+      <ScreenHeader title={t.createList} subtitle={t.tagline} eyebrow={t.shoppingLists} />
 
-      <TextField
-        label={t.listName}
-        value={name}
-        onChangeText={(value) => form.setValue('name', value)}
-        onBlur={() => void form.trigger('name')}
-        error={form.formState.errors.name?.message}
-        testID="list-name-input"
-      />
-      <TextField
-        label={t.listDescription}
-        value={description}
-        onChangeText={(value) => form.setValue('description', value)}
-        onBlur={() => void form.trigger('description')}
-        error={form.formState.errors.description?.message}
-        testID="list-description-input"
-      />
-      <TextField
-        label={t.shoppingDate}
-        value={shoppingDate}
-        onChangeText={(value) => form.setValue('shoppingDate', value)}
-        onBlur={() => void form.trigger('shoppingDate')}
-        error={form.formState.errors.shoppingDate?.message}
-        placeholder="2026-12-01"
-        keyboardType="numbers-and-punctuation"
-        autoCapitalize="none"
-        testID="shopping-date-input"
-      />
+      <Card className="mb-4">
+        <TextField
+          label={t.listName}
+          value={name}
+          onChangeText={(value) => form.setValue('name', value)}
+          onBlur={() => void form.trigger('name')}
+          error={form.formState.errors.name?.message}
+          icon="cart-outline"
+          autoFocus
+          returnKeyType="next"
+          testID="list-name-input"
+        />
+        <TextField
+          label={t.listDescription}
+          value={description}
+          onChangeText={(value) => form.setValue('description', value)}
+          onBlur={() => void form.trigger('description')}
+          error={form.formState.errors.description?.message}
+          multiline
+          testID="list-description-input"
+        />
+        <TextField
+          label={t.shoppingDate}
+          value={shoppingDate}
+          onChangeText={(value) => form.setValue('shoppingDate', value)}
+          onBlur={() => void form.trigger('shoppingDate')}
+          error={form.formState.errors.shoppingDate?.message}
+          placeholder="2026-12-01"
+          keyboardType="numbers-and-punctuation"
+          autoCapitalize="none"
+          direction="ltr"
+          icon="calendar-outline"
+          containerClassName="mb-0"
+          testID="shopping-date-input"
+        />
+      </Card>
 
-      <AppText variant="caption" muted className="mb-2 mt-2">{t.status}</AppText>
-      <View className="mb-6 flex-row gap-2" testID="list-status-picker">
-        {(['draft', 'active'] as const).map((value) => {
-          const selected = status === value;
-          return (
-            <Pressable
-              key={value}
-              accessibilityRole="button"
-              onPress={() => form.setValue('status', value)}
-              className="rounded-full border px-4 py-2"
-              style={{
-                borderColor: selected ? palette.primary : palette.border,
-                backgroundColor: selected ? `${palette.primary}1F` : palette.surface,
-              }}
-            >
-              <AppText variant="caption" style={{ color: selected ? palette.primary : palette.text }}>
-                {value === 'draft' ? t.draft : t.active}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Card className="mb-5">
+        <AppText variant="caption" className="mb-2 font-medium">
+          {t.status}
+        </AppText>
+        <SegmentedControl
+          value={status}
+          options={[
+            { value: 'active', label: t.active },
+            { value: 'draft', label: t.draft },
+          ]}
+          onChange={(value) => form.setValue('status', value)}
+          scrollable={false}
+          className=""
+          testID="list-status-picker"
+        />
+      </Card>
 
-      {error ? <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" /> : null}
+      {error ? (
+        <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
+      ) : null}
 
       <PrimaryButton
         label={t.save}
+        icon="checkmark"
+        size="lg"
         loading={submitting}
         onPress={form.handleSubmit(submit)}
         testID="save-list-button"
       />
       <View className="mt-3">
-        <PrimaryButton label={t.cancel} variant="secondary" onPress={() => router.back()} />
+        <PrimaryButton
+          label={t.cancel}
+          variant="secondary"
+          onPress={() => router.back()}
+        />
       </View>
     </Screen>
   );

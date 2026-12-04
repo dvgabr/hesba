@@ -6,6 +6,7 @@ import {
   mutateLocalData,
   recalculateListTotals,
   watchLocalRows,
+  type LocalData,
 } from '@/services/local/db';
 import { createId } from '@/utils/id';
 import type { ItemFormValues, ListFormValues } from '@/utils/validation';
@@ -17,6 +18,31 @@ function sortLists(lists: readonly ShoppingList[]): ShoppingList[] {
 
 function sortItems(items: readonly ShoppingListItem[]): ShoppingListItem[] {
   return [...items].sort((a, b) => a.addedAt - b.addedAt || a.id.localeCompare(b.id));
+}
+
+/** Pure selectors shared by `useLocalQuery` consumers. */
+export function selectShoppingLists(data: LocalData, status?: ListStatus): ShoppingList[] {
+  return sortLists(status ? data.shoppingLists.filter((list) => list.status === status) : data.shoppingLists);
+}
+
+export function selectShoppingList(data: LocalData, listId: string): ShoppingList | null {
+  return data.shoppingLists.find((list) => list.id === listId) ?? null;
+}
+
+export function selectListItems(data: LocalData, listId: string): ShoppingListItem[] {
+  return sortItems(data.items.filter((item) => item.listId === listId));
+}
+
+export interface ListDetailSnapshot {
+  list: ShoppingList | null;
+  items: ShoppingListItem[];
+}
+
+export function selectListDetail(data: LocalData, listId: string): ListDetailSnapshot {
+  return {
+    list: selectShoppingList(data, listId),
+    items: selectListItems(data, listId),
+  };
 }
 
 export function watchShoppingLists(

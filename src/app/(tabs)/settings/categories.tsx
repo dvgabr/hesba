@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -8,9 +7,11 @@ import {
   BackToHomeButton,
   Card,
   CategoryIcon,
+  IconButton,
   PrimaryButton,
   Screen,
   ScreenHeader,
+  SkeletonList,
   StatePanel,
   TextField,
 } from '@/components/common';
@@ -37,7 +38,7 @@ type FormState =
   | null;
 
 const initialIcon = CATEGORY_ICON_OPTIONS[0]?.icon ?? 'basket';
-const initialColor = CATEGORY_COLOR_OPTIONS[0] ?? '#2C8A6B';
+const initialColor = CATEGORY_COLOR_OPTIONS[0] ?? '#187A5B';
 
 export default function CategoriesScreen() {
   const t = useStrings();
@@ -113,7 +114,15 @@ export default function CategoriesScreen() {
       <ScreenHeader
         title={t.categories}
         subtitle={t.manageCategoriesHint}
-        action={<PrimaryButton label={t.newCategory} onPress={openCreate} testID="new-category-button" />}
+        action={
+          <PrimaryButton
+            label={t.newCategory}
+            icon="add"
+            size="sm"
+            onPress={openCreate}
+            testID="new-category-button"
+          />
+        }
       />
 
       {form ? (
@@ -128,7 +137,7 @@ export default function CategoriesScreen() {
             testID="category-name-input"
           />
 
-          <AppText variant="caption" muted className="mb-2 mt-4">
+          <AppText variant="caption" className="mb-2 mt-5 font-medium">
             {t.icon}
           </AppText>
           <View className="mb-4 flex-row flex-wrap gap-2">
@@ -156,7 +165,7 @@ export default function CategoriesScreen() {
             })}
           </View>
 
-          <AppText variant="caption" muted className="mb-2">
+          <AppText variant="caption" className="mb-2 font-medium">
             {t.color}
           </AppText>
           <View className="mb-5 flex-row flex-wrap gap-2">
@@ -199,7 +208,7 @@ export default function CategoriesScreen() {
       ) : null}
 
       {loading ? (
-        <StatePanel title={t.loading} kind="loading" />
+        <SkeletonList count={4} />
       ) : categories.length === 0 ? (
         <StatePanel
           title={t.noCategories}
@@ -224,26 +233,22 @@ export default function CategoriesScreen() {
               <AppText variant="body" className="min-w-0 flex-1 font-medium" numberOfLines={1}>
                 {categoryName(category, language)}
               </AppText>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${t.edit} ${categoryName(category, language)}`}
+              <IconButton
+                icon="pencil-outline"
+                label={`${t.edit} ${categoryName(category, language)}`}
+                tone="primary"
+                size="sm"
                 onPress={() => openEdit(category)}
-                className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
-                style={{ backgroundColor: palette.surfaceMuted }}
                 testID={`edit-category-${category.id}`}
-              >
-                <Ionicons name="pencil-outline" size={16} color={palette.primary} />
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${t.deleteCategory} ${categoryName(category, language)}`}
+              />
+              <IconButton
+                icon="trash-outline"
+                label={`${t.deleteCategory} ${categoryName(category, language)}`}
+                tone="danger"
+                size="sm"
                 onPress={() => confirmDelete(category)}
-                className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
-                style={{ backgroundColor: palette.surfaceMuted }}
                 testID={`delete-category-${category.id}`}
-              >
-                <Ionicons name="trash-outline" size={16} color={palette.danger} />
-              </Pressable>
+              />
             </View>
           ))}
         </Card>

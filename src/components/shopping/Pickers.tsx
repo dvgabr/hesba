@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { AppText, CategoryIcon } from '@/components/common';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -17,34 +17,58 @@ function ChoiceChips({
   value,
   onChange,
   testID,
+  scrollable = false,
 }: {
   choices: Choice[];
   value: string | undefined;
   onChange: (value: string) => void;
   testID: string;
+  scrollable?: boolean;
 }) {
   const { palette } = useAppTheme();
+  const chips = choices.map((choice) => {
+    const selected = value === choice.value;
+    return (
+      <Pressable
+        key={choice.value}
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        onPress={() => onChange(choice.value)}
+        className="min-h-10 items-center justify-center rounded-full border px-3.5 py-2 active:opacity-75"
+        style={{
+          borderColor: selected ? palette.primary : palette.border,
+          backgroundColor: selected ? `${palette.primary}1A` : palette.surface,
+        }}
+      >
+        <AppText
+          variant="caption"
+          className={selected ? 'font-semibold' : ''}
+          style={{ color: selected ? palette.primary : palette.textMuted }}
+        >
+          {choice.label}
+        </AppText>
+      </Pressable>
+    );
+  });
+
+  if (scrollable) {
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: 8 }}
+        style={{ flexGrow: 0 }}
+        testID={testID}
+      >
+        {chips}
+      </ScrollView>
+    );
+  }
+
   return (
     <View className="flex-row flex-wrap gap-2" testID={testID}>
-      {choices.map((choice) => {
-        const selected = value === choice.value;
-        return (
-          <Pressable
-            key={choice.value}
-            accessibilityRole="button"
-            onPress={() => onChange(choice.value)}
-            className="rounded-full border px-3 py-2"
-            style={{
-              borderColor: selected ? palette.primary : palette.border,
-              backgroundColor: selected ? `${palette.primary}1F` : palette.surface,
-            }}
-          >
-            <AppText variant="caption" style={{ color: selected ? palette.primary : palette.text }}>
-              {choice.label}
-            </AppText>
-          </Pressable>
-        );
-      })}
+      {chips}
     </View>
   );
 }
@@ -55,6 +79,7 @@ export function UnitPicker({ value, onChange }: { value: QuantityUnit; onChange:
   return (
     <ChoiceChips
       testID="unit-picker"
+      scrollable
       value={value}
       onChange={(next) => onChange(next as QuantityUnit)}
       choices={QUANTITY_UNITS.map((unit) => ({
@@ -85,15 +110,21 @@ export function CategoryPicker({
           <Pressable
             key={category.id}
             accessibilityRole="button"
+            accessibilityState={{ selected }}
             onPress={() => onChange(category.id)}
-            className="w-[31%] items-center rounded-2xl border p-3"
+            className="w-[31%] items-center rounded-2xl border p-2.5 active:opacity-80"
             style={{
               borderColor: selected ? category.color : palette.border,
-              backgroundColor: selected ? `${category.color}1F` : palette.surface,
+              backgroundColor: selected ? `${category.color}1A` : palette.surface,
             }}
           >
             <CategoryIcon icon={category.icon} color={category.color} size={32} />
-            <AppText variant="caption" className="mt-2 text-center" numberOfLines={2} style={{ color: selected ? category.color : palette.text }}>
+            <AppText
+              variant="caption"
+              className="mt-1.5 text-center text-[11px]"
+              numberOfLines={2}
+              style={{ color: selected ? category.color : palette.text }}
+            >
               {categoryName(category, language)}
             </AppText>
           </Pressable>

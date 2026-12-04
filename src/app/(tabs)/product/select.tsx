@@ -3,7 +3,18 @@ import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FlatList, Platform, View } from 'react-native';
 
-import { AppText, BackToHomeButton, PrimaryButton, Screen, StatePanel, TextField } from '@/components/common';
+import {
+  AppText,
+  BackToHomeButton,
+  IconButton,
+  PrimaryButton,
+  Screen,
+  ScreenHeader,
+  SectionHeader,
+  SkeletonList,
+  StatePanel,
+  TextField,
+} from '@/components/common';
 import { ProductCard } from '@/components/products';
 import { useCategories } from '@/features/categories/useCategories';
 import {
@@ -59,8 +70,11 @@ export default function SelectProductScreen() {
     () => (
       <View>
         <BackToHomeButton returnTo={returnTo ?? undefined} />
-        <AppText variant="title" className="mb-2">{t.addProduct}</AppText>
-        <AppText variant="caption" muted className="mb-6">{t.searchProductsBoth}</AppText>
+        <ScreenHeader
+          title={t.addProduct}
+          subtitle={t.searchProductsBoth}
+          eyebrow={t.items}
+        />
 
         <TextField
           label={t.searchProducts}
@@ -68,29 +82,47 @@ export default function SelectProductScreen() {
           onChangeText={setQuery}
           placeholder={t.searchProductsBoth}
           autoCapitalize="none"
+          icon="search-outline"
           testID="select-product-search-input"
+          rightAccessory={
+            query ? (
+              <IconButton
+                icon="close-circle"
+                label={t.clearSearch}
+                size="sm"
+                filled={false}
+                onPress={() => setQuery('')}
+              />
+            ) : undefined
+          }
         />
 
         {trimmed && !duplicate ? (
           <View className="mb-5">
             <PrimaryButton
               label={`${t.createProduct}: ${trimmed}`}
-              onPress={() => router.push({
-                pathname: '/product/create',
-                params: { listId, name: trimmed },
-              })}
+              icon="add"
+              variant="secondary"
+              onPress={() =>
+                router.push({
+                  pathname: '/product/create',
+                  params: { listId, name: trimmed },
+                })
+              }
               testID="create-product-from-search-button"
             />
           </View>
         ) : null}
 
         {trimmed && duplicate ? (
-          <AppText variant="caption" muted className="mb-4">{t.useExisting}</AppText>
+          <AppText variant="caption" muted className="mb-4">
+            {t.useExisting}
+          </AppText>
         ) : null}
 
         {suggestions.length > 0 ? (
-          <View className="mb-6">
-            <AppText variant="heading" className="mb-3">{t.suggestions}</AppText>
+          <View className="mb-4">
+            <SectionHeader title={t.suggestions} icon="sparkles-outline" className="mb-2" />
             {suggestions.map((product) => (
               <ProductCard
                 key={`suggestion-${product.id}`}
@@ -102,15 +134,21 @@ export default function SelectProductScreen() {
           </View>
         ) : null}
 
-        <AppText variant="heading" className="mb-3">
-          {trimmed ? `${t.products}: ${trimmed}` : t.products}
-        </AppText>
+        <View className="mb-2 flex-row items-center justify-between gap-2">
+          <AppText variant="heading" numberOfLines={1} className="min-w-0 flex-1">
+            {trimmed ? `${t.products}: ${trimmed}` : t.products}
+          </AppText>
+          <AppText variant="caption" muted>
+            {String(matched.length)}
+          </AppText>
+        </View>
       </View>
     ),
     [
       categoryById,
       duplicate,
       listId,
+      matched.length,
       openAddItem,
       query,
       returnTo,
@@ -121,16 +159,27 @@ export default function SelectProductScreen() {
   );
 
   if (!householdId || !listId) {
-    return <Screen><BackToHomeButton returnTo={returnTo ?? undefined} /><StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} /></Screen>;
+    return (
+      <Screen>
+        <BackToHomeButton returnTo={returnTo ?? undefined} />
+        <StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} />
+      </Screen>
+    );
   }
 
   return (
     <Screen scroll={false} testID="select-product-screen">
       {error ? (
         <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
+      ) : loading ? (
+        <View className="gap-4">
+          <BackToHomeButton returnTo={returnTo ?? undefined} />
+          <ScreenHeader title={t.addProduct} subtitle={t.searchProductsBoth} eyebrow={t.items} />
+          <SkeletonList count={5} />
+        </View>
       ) : (
         <FlatList
-          data={loading ? [] : matched}
+          data={matched}
           keyExtractor={(product) => product.id}
           renderItem={({ item }) => (
             <ProductCard
@@ -141,14 +190,18 @@ export default function SelectProductScreen() {
           )}
           ListHeaderComponent={header}
           ListEmptyComponent={
-            loading
-              ? <StatePanel kind="loading" title={t.loading} className="mb-4" />
-              : <StatePanel kind="empty" title={t.noMatchingProducts} message={t.noProductsHint} />
+            <StatePanel
+              kind="empty"
+              icon="search-outline"
+              title={t.noMatchingProducts}
+              message={t.searchEmptyHint}
+            />
           }
           ListFooterComponent={
             <View className="mt-5">
               <PrimaryButton
                 label={t.manualEntry}
+                icon="create-outline"
                 variant="secondary"
                 onPress={() => openAddItem()}
                 testID="manual-product-button"
@@ -156,11 +209,13 @@ export default function SelectProductScreen() {
             </View>
           }
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           initialNumToRender={8}
           maxToRenderPerBatch={10}
           windowSize={7}
           updateCellsBatchingPeriod={50}
           removeClippedSubviews={Platform.OS !== 'web'}
+          contentContainerStyle={{ paddingBottom: 8 }}
           style={{ flex: 1 }}
         />
       )}

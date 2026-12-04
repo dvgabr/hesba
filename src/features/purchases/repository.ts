@@ -11,6 +11,7 @@ import {
   mutateLocalData,
   recalculateListTotals,
   watchLocalRows,
+  type LocalData,
 } from '@/services/local/db';
 import { createId } from '@/utils/id';
 import type { PurchaseFormValues } from '@/utils/validation';
@@ -19,6 +20,37 @@ import { purchaseDocumentId } from './idempotency';
 import { summarizeProductPurchases } from './productSummary';
 
 const newestFirst = (a: Purchase, b: Purchase) => b.purchasedAt - a.purchasedAt;
+
+/** Pure selectors shared by `useLocalQuery` consumers. */
+export function selectAllPurchases(data: LocalData): Purchase[] {
+  return [...data.purchases].sort(newestFirst);
+}
+
+export function selectPurchasesInRange(data: LocalData, start: number, end: number): Purchase[] {
+  return data.purchases
+    .filter((purchase) => purchase.purchasedAt >= start && purchase.purchasedAt < end)
+    .sort(newestFirst);
+}
+
+export function selectRecentPurchases(data: LocalData, max: number): Purchase[] {
+  return [...data.purchases].sort(newestFirst).slice(0, max);
+}
+
+export function selectProductPurchases(data: LocalData, productId: string): Purchase[] {
+  return data.purchases
+    .filter((purchase) => purchase.productId === productId)
+    .sort(newestFirst);
+}
+
+export function selectPurchaseForItem(data: LocalData, itemId: string): Purchase | null {
+  return data.purchases.find((purchase) => purchase.itemId === itemId) ?? null;
+}
+
+export function selectPurchaseIntentsForItem(data: LocalData, itemId: string): PurchaseIntent[] {
+  return data.purchaseIntents
+    .filter((intent) => intent.itemId === itemId)
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
 
 /** Rewrites the catalog summary from purchase history after a purchase change. */
 function refreshProductSummary(

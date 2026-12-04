@@ -8,6 +8,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import {
   AppText,
   BackToHomeButton,
+  Card,
   PrimaryButton,
   Screen,
   ScreenHeader,
@@ -95,57 +96,86 @@ export default function CreateProductScreen() {
   return (
     <Screen testID="create-product-screen">
       <BackToHomeButton />
-      <ScreenHeader title={t.createProduct} subtitle={t.productNameHint} />
-
-      <TextField
-        label={t.productName}
-        value={name}
-        onChangeText={(value) => form.setValue('name', value)}
-        onBlur={() => void form.trigger('name')}
-        error={form.formState.errors.name?.message}
-        testID="product-name-input"
+      <ScreenHeader
+        title={t.createProduct}
+        subtitle={t.productNameHint}
+        eyebrow={t.products}
       />
 
-      <TextField
-        label={`${t.productNameEn} (${t.optional})`}
-        value={nameEn}
-        onChangeText={(value) => form.setValue('nameEn', value)}
-        direction="ltr"
-        autoCapitalize="words"
-        testID="product-name-en-input"
-      />
-
-      <TextField
-        label={`${t.productNameAr} (${t.optional})`}
-        value={nameAr}
-        onChangeText={(value) => form.setValue('nameAr', value)}
-        direction="rtl"
-        testID="product-name-ar-input"
-      />
-
-      <AppText variant="caption" muted className="mb-2">{t.category}</AppText>
-      <View className="mb-4">
-        <CategoryPicker categories={categories} value={categoryId} onChange={(value) => form.setValue('categoryId', value)} />
-      </View>
-
-      <AppText variant="caption" muted className="mb-2">{t.defaultUnit}</AppText>
-      <View className="mb-4">
-        <UnitPicker value={defaultUnit} onChange={(value) => form.setValue('defaultUnit', value)} />
-      </View>
-
-      {defaultUnit === 'other' ? (
+      <Card className="mb-4">
         <TextField
-          label={t.customUnit}
-          value={customUnit}
-          onChangeText={(value) => form.setValue('customUnit', value)}
-          onBlur={() => void form.trigger('customUnit')}
-          error={form.formState.errors.customUnit?.message}
-          testID="product-custom-unit-input"
+          label={t.productName}
+          value={name}
+          onChangeText={(value) => form.setValue('name', value)}
+          onBlur={() => void form.trigger('name')}
+          error={form.formState.errors.name?.message}
+          icon="basket-outline"
+          autoFocus
+          testID="product-name-input"
         />
-      ) : null}
 
-      {error ? <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" /> : null}
-      <PrimaryButton label={t.save} loading={submitting} onPress={form.handleSubmit(submit)} testID="save-product-button" />
+        <TextField
+          label={`${t.productNameEn} (${t.optional})`}
+          value={nameEn}
+          onChangeText={(value) => form.setValue('nameEn', value)}
+          direction="ltr"
+          autoCapitalize="words"
+          testID="product-name-en-input"
+        />
+
+        <TextField
+          label={`${t.productNameAr} (${t.optional})`}
+          value={nameAr}
+          onChangeText={(value) => form.setValue('nameAr', value)}
+          direction="rtl"
+          containerClassName="mb-0"
+          testID="product-name-ar-input"
+        />
+      </Card>
+
+      <Card className="mb-4">
+        <AppText variant="caption" className="mb-3 font-medium">
+          {t.category}
+        </AppText>
+        <CategoryPicker
+          categories={categories}
+          value={categoryId}
+          onChange={(value) => form.setValue('categoryId', value)}
+        />
+      </Card>
+
+      <Card className="mb-5">
+        <AppText variant="caption" className="mb-2 font-medium">
+          {t.defaultUnit}
+        </AppText>
+        <UnitPicker value={defaultUnit} onChange={(value) => form.setValue('defaultUnit', value)} />
+
+        {defaultUnit === 'other' ? (
+          <View className="mt-4">
+            <TextField
+              label={t.customUnit}
+              value={customUnit}
+              onChangeText={(value) => form.setValue('customUnit', value)}
+              onBlur={() => void form.trigger('customUnit')}
+              error={form.formState.errors.customUnit?.message}
+              containerClassName="mb-0"
+              testID="product-custom-unit-input"
+            />
+          </View>
+        ) : null}
+      </Card>
+
+      {error ? (
+        <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
+      ) : null}
+      <PrimaryButton
+        label={t.save}
+        icon="checkmark"
+        size="lg"
+        loading={submitting}
+        onPress={form.handleSubmit(submit)}
+        testID="save-product-button"
+      />
       <View className="mt-3">
         <PrimaryButton label={t.cancel} variant="secondary" onPress={() => router.back()} />
       </View>

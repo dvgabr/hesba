@@ -1,5 +1,3 @@
-import { memo } from 'react';
-
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
@@ -22,7 +20,7 @@ interface ProductCardProps {
   onToggleFavorite?: (product: Product) => void;
 }
 
-function ProductCardComponent({ product, category, onPress, onAdd, onToggleFavorite }: ProductCardProps) {
+export function ProductCard({ product, category, onPress, onAdd, onToggleFavorite }: ProductCardProps) {
   const t = useStrings();
   const language = useLanguage();
   const { palette } = useAppTheme();
@@ -30,77 +28,108 @@ function ProductCardComponent({ product, category, onPress, onAdd, onToggleFavor
   const primaryName = productDisplayName(product, language);
   const alternateName = language === 'ar' ? product.nameEn : product.nameAr;
   const showAlternate = Boolean(alternateName && alternateName !== primaryName);
+  const hasPrice = product.lastKnownPriceMinor !== undefined;
 
   return (
-    <Card className="mb-3">
+    <Card className="mb-2.5">
       <View className="flex-row items-start gap-3">
         <Pressable
           testID={`product-${product.id}`}
           accessibilityRole="button"
+          accessibilityLabel={primaryName}
           onPress={onPress ? () => onPress(product) : undefined}
           disabled={!onPress}
           className="min-w-0 flex-1 flex-row items-start gap-3 active:opacity-70"
         >
-          {category ? <CategoryIcon icon={category.icon} color={category.color} size={40} /> : null}
+          {category ? (
+            <CategoryIcon icon={category.icon} color={category.color} size={40} />
+          ) : (
+            <View
+              className="h-10 w-10 items-center justify-center rounded-xl"
+              style={{ backgroundColor: palette.surfaceMuted }}
+            >
+              <Ionicons name="basket-outline" size={20} color={palette.textMuted} />
+            </View>
+          )}
+
           <View className="min-w-0 flex-1">
-            <AppText variant="heading" numberOfLines={2}>{primaryName}</AppText>
+            <AppText variant="heading" numberOfLines={1}>
+              {primaryName}
+            </AppText>
             {showAlternate ? (
               <AppText
                 variant="caption"
                 muted
-                className="mt-0.5"
+                className="mt-0.5 text-[12px]"
                 numberOfLines={1}
                 style={{ writingDirection: language === 'ar' ? 'ltr' : 'rtl' }}
               >
                 {alternateName}
               </AppText>
             ) : null}
-            <AppText variant="caption" muted className="mt-1">
+            <AppText variant="caption" muted className="mt-1 text-[12px]" numberOfLines={1}>
               {[
                 category ? categoryName(category, language) : null,
                 unitLabel(product.defaultUnit, product.customUnit, language),
-              ].filter(Boolean).join(' · ')}
+                product.purchaseCount > 0
+                  ? `${product.purchaseCount} ${t.timesPurchased}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </AppText>
-            <AppText variant="caption" muted className="mt-1">
-              {product.lastKnownPriceMinor !== undefined
-                ? `${t.lastPrice}: ${formatMoney(product.lastKnownPriceMinor, currency)}`
-                : t.priceNotSet}
-            </AppText>
-            {product.lastPurchasedAt ? (
-              <AppText variant="caption" muted className="mt-1">
-                {`${t.lastPurchased}: ${formatDate(product.lastPurchasedAt)}`}
-              </AppText>
-            ) : null}
+
+            <View className="mt-2 flex-row flex-wrap items-center gap-2">
+              <View
+                className="rounded-full px-2.5 py-1"
+                style={{ backgroundColor: hasPrice ? `${palette.primary}14` : palette.surfaceMuted }}
+              >
+                <AppText
+                  variant="caption"
+                  className="text-[12px] font-semibold"
+                  style={{ color: hasPrice ? palette.primary : palette.textMuted }}
+                >
+                  {hasPrice ? formatMoney(product.lastKnownPriceMinor!, currency) : t.priceNotSet}
+                </AppText>
+              </View>
+              {product.lastPurchasedAt ? (
+                <AppText variant="caption" muted className="text-[11px]">
+                  {`${t.lastPurchased}: ${formatDate(product.lastPurchasedAt)}`}
+                </AppText>
+              ) : null}
+            </View>
           </View>
         </Pressable>
 
-        <View className="shrink-0 flex-row items-start gap-1">
-          {onAdd ? (
-            <Pressable
-              testID={`add-product-${product.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={t.addToList}
-              hitSlop={8}
-              onPress={() => onAdd(product)}
-              className="p-1 active:opacity-60"
-            >
-              <Ionicons name="add-circle-outline" size={20} color={palette.primary} />
-            </Pressable>
-          ) : null}
+        <View className="shrink-0 items-center gap-1">
           {onToggleFavorite ? (
             <Pressable
               testID={`favorite-product-${product.id}`}
               accessibilityRole="button"
               accessibilityLabel={product.isFavorite ? t.removeFavorite : t.addFavorite}
-              hitSlop={8}
+              hitSlop={6}
               onPress={() => onToggleFavorite(product)}
-              className="p-1 active:opacity-60"
+              className="h-9 w-9 items-center justify-center rounded-full active:opacity-60"
+              style={{ backgroundColor: product.isFavorite ? `${palette.warning}18` : palette.surfaceMuted }}
             >
               <Ionicons
                 name={product.isFavorite ? 'star' : 'star-outline'}
-                size={20}
+                size={17}
                 color={product.isFavorite ? palette.warning : palette.textMuted}
               />
+            </Pressable>
+          ) : null}
+          {onAdd ? (
+            <Pressable
+              testID={`add-product-${product.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={t.addToList}
+              hitSlop={6}
+              onPress={() => onAdd(product)}
+              className="h-9 w-9 items-center justify-center rounded-full active:opacity-60"
+              style={{ backgroundColor: `${palette.primary}16` }}
+            >
+              <Ionicons name="add" size={19} color={palette.primary} />
             </Pressable>
           ) : null}
         </View>
@@ -108,6 +137,3 @@ function ProductCardComponent({ product, category, onPress, onAdd, onToggleFavor
     </Card>
   );
 }
-
-/** Catalog rows are recycled often; skip work when the product did not change. */
-export const ProductCard = memo(ProductCardComponent);

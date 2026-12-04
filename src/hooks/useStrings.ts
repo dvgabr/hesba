@@ -1,18 +1,23 @@
 import { getStrings } from '@/localization';
+import { useAppConfigContext } from '@/providers/AppConfigProvider';
 import { usePreferencesStore } from '@/store/preferences';
 import type { Language } from '@/types';
 
-/** Active UI language; persisted with the other preferences. */
+/** Active UI language; resolved once at the root configuration provider. */
 export function useLanguage(): Language {
-  return usePreferencesStore((state) => state.language);
+  const config = useAppConfigContext();
+  return config?.language ?? usePreferencesStore.getState().language;
 }
 
 /** True when the active UI language is written right to left. */
 export function useIsRtl(): boolean {
-  return useLanguage() === 'ar';
+  const config = useAppConfigContext();
+  const fallback = usePreferencesStore((state) => state.language) === 'ar';
+  return config ? config.isRtl : fallback;
 }
 
 /** Dictionary for the active language. Screens re-render when it changes. */
 export function useStrings() {
-  return getStrings(useLanguage());
+  const config = useAppConfigContext();
+  return config ? config.strings : getStrings(usePreferencesStore.getState().language);
 }

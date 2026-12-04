@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { useWindowDimensions, View } from 'react-native';
 
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
@@ -15,7 +17,7 @@ interface LineChartProps {
 }
 
 /** Explicit pixel dimensions keep react-native-svg reliable on native and web. */
-export function LineChart({ values, labels, height = 140, color, testID }: LineChartProps) {
+function LineChartComponent({ values, labels, height = 140, color, testID }: LineChartProps) {
   const { palette } = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
   const width = Math.max(180, Math.min(420, windowWidth - 72));
@@ -72,3 +74,6 @@ export function LineChart({ values, labels, height = 140, color, testID }: LineC
     </View>
   );
 }
+
+/** Charts only re-render when their aggregated values change. */
+export const LineChart = memo(LineChartComponent);

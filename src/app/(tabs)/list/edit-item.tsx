@@ -2,7 +2,13 @@ import { useState } from 'react';
 
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { AppText, BackToHomeButton, Screen, StatePanel } from '@/components/common';
+import {
+  BackToHomeButton,
+  Screen,
+  ScreenHeader,
+  SkeletonList,
+  StatePanel,
+} from '@/components/common';
 import { ItemForm } from '@/components/shopping';
 import { useCategories } from '@/features/categories/useCategories';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
@@ -44,12 +50,36 @@ export default function EditItemScreen() {
   };
 
   if (!householdId || !listId || !itemId) {
-    return <Screen><BackToHomeButton /><StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} /></Screen>;
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} />
+      </Screen>
+    );
   }
-  if (loading) return <Screen><BackToHomeButton /><StatePanel kind="loading" title={t.loading} /></Screen>;
-  if (!item) return <Screen><BackToHomeButton /><StatePanel kind="error" title={t.somethingWrong} message={t.noItems} /></Screen>;
+  if (loading) {
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <SkeletonList count={3} />
+      </Screen>
+    );
+  }
+  if (!item) {
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="error" title={t.somethingWrong} message={t.noItems} />
+      </Screen>
+    );
+  }
   if (item.status !== 'pending') {
-    return <Screen><BackToHomeButton /><StatePanel kind="empty" title={item.productNameSnapshot} message={t.productLocked} /></Screen>;
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="empty" title={item.productNameSnapshot} message={t.productLocked} />
+      </Screen>
+    );
   }
 
   const initialValues: ItemFormValues = {
@@ -65,7 +95,7 @@ export default function EditItemScreen() {
   return (
     <Screen testID="edit-item-screen">
       <BackToHomeButton />
-      <AppText variant="title" className="mb-6">{t.edit} · {item.productNameSnapshot}</AppText>
+      <ScreenHeader title={t.edit} subtitle={item.productNameSnapshot} eyebrow={t.items} />
       <ItemForm
         key={item.id}
         categories={categories}

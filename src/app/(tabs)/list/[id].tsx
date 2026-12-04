@@ -1,9 +1,22 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 
-import { AppText, BackToHomeButton, Card, CategoryIcon, PrimaryButton, Screen, ScreenHeader, SectionHeader, StatePanel } from '@/components/common';
+import {
+  AppText,
+  BackToHomeButton,
+  Card,
+  CategoryIcon,
+  PrimaryButton,
+  ProgressBar,
+  Screen,
+  ScreenHeader,
+  SectionHeader,
+  SkeletonList,
+  StatePanel,
+} from '@/components/common';
 import { ShoppingListItemRow, StatusChip } from '@/components/shopping';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
@@ -15,6 +28,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import type { Category, ListStatus } from '@/types';
+import { activityLabel } from '@/utils/activity';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { paramValue } from '@/utils/params';
@@ -37,17 +51,40 @@ export default function ListDetailScreen() {
   const { categories } = useCategories(householdId);
   const { products } = useProducts(householdId);
   const { entries: activity } = useRecentActivity(householdId, 20);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const money = (minor: number) => formatMoney(minor, currency);
-  const categoryById = new Map<string, Category>(categories.map((category) => [category.id, category]));
-  const productById = new Map(products.map((product) => [product.id, product]));
-  const categoryOrder = categories.map((category) => category.id);
-  const groups = groupItemsByCategory(items, categoryOrder);
-  const progress = listProgress(items, list?.estimatedTotalMinor ?? 0);
+  const money = useCallback((minor: number) => formatMoney(minor, currency), [currency]);
+
+  const categoryById = useMemo(
+    () => new Map<string, Category>(categories.map((category) => [category.id, category])),
+    [categories],
+  );
+  const productById = useMemo(
+    () => new Map(products.map((product) => [product.id, product])),
+    [products],
+  );
+  const groups = useMemo(
+    () => groupItemsByCategory(items, categories.map((category) => category.id)),
+    [categories, items],
+  );
+  const progress = useMemo(
+    () => listProgress(items, list?.estimatedTotalMinor ?? 0),
+    [items, list?.estimatedTotalMinor],
+  );
+  const relatedActivity = useMemo(() => {
+    if (!list) return [];
+    const itemIds = new Set(items.map((item) => item.id));
+    return activity
+      .filter((entry) => entry.entityId === list.id || entry.entityId === id || itemIds.has(entry.entityId))
+      .slice(0, 6);
+  }, [activity, id, items, list]);
+
   const unlocked = list?.status === 'draft' || list?.status === 'active';
+  const canManageList = Boolean(list && (role === 'admin' || list.createdBy === uid));
+  const ratio = progress.total > 0 ? progress.purchased / progress.total : 0;
+  const done = progress.total > 0 && progress.purchased >= progress.total;
 
   const changeStatus = (status: ListStatus) => {
     if (!householdId || !id) return;
@@ -85,118 +122,243 @@ export default function ListDetailScreen() {
         text: t.remove,
         style: 'destructive',
         onPress: () => {
-          void deleteListItem(householdId, id, itemId, uid)
-            .catch((cause) => setActionError(friendlyError(cause, t.saveError)));
+          void deleteListItem(householdId, id, itemId, uid).catch((cause) =>
+            setActionError(friendlyError(cause, t.saveError)),
+          );
         },
       },
     ]);
   };
 
   if (!id || !householdId) {
-    return <Screen><BackToHomeButton /><StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} /></Screen>;
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} />
+      </Screen>
+    );
   }
-  if (loading) return <Screen><BackToHomeButton /><StatePanel kind="loading" title={t.loading} /></Screen>;
-  if (error || !list) return <Screen><BackToHomeButton /><StatePanel kind="error" title={t.somethingWrong} message={error ?? t.somethingWrong} /></Screen>;
+  if (loading && !list) {
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <SkeletonList count={4} />
+      </Screen>
+    );
+  }
+  if (error || !list) {
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="error" title={t.somethingWrong} message={error ?? t.somethingWrong} />
+      </Screen>
+    );
+  }
 
-  const canManageList = role === 'admin' || list.createdBy === uid;
-  const itemIds = new Set(items.map((item) => item.id));
-  const relatedActivity = activity
-    .filter((entry) => entry.entityId === list.id || entry.entityId === id || itemIds.has(entry.entityId))
-    .slice(0, 5);
+  const openProductSelect = () =>
+    router.push({ pathname: '/product/select', params: { listId: id, returnTo: pathname } });
 
   return (
     <Screen testID="list-detail-screen">
       <BackToHomeButton />
+
       <ScreenHeader
         title={list.name}
-        subtitle={formatDate(list.createdAt)}
+        subtitle={`${formatDate(list.createdAt)}${list.shoppingDate ? ` · ${list.shoppingDate}` : ''}`}
+        eyebrow={t.shoppingLists}
       />
 
-      <View className="mb-3 flex-row items-center gap-2">
+      <View className="mb-3 flex-row flex-wrap items-center gap-2">
         <StatusChip status={list.status} />
         <AppText variant="caption" muted>
-          {`${progress.purchased}/${progress.total} ${t.purchased.toLowerCase()}`}
+          {`${progress.purchased} / ${progress.total}`}
         </AppText>
       </View>
 
-      {list.description ? <AppText variant="caption" muted className="mb-3">{list.description}</AppText> : null}
-      {list.shoppingDate ? <AppText variant="caption" muted className="mb-3">{list.shoppingDate}</AppText> : null}
-      {actionError ? <StatePanel kind="error" title={t.somethingWrong} message={actionError} className="mb-4" /> : null}
+      {list.description ? (
+        <AppText variant="caption" muted className="mb-3">
+          {list.description}
+        </AppText>
+      ) : null}
+      {actionError ? (
+        <StatePanel
+          kind="error"
+          title={t.somethingWrong}
+          message={actionError}
+          className="mb-4"
+        />
+      ) : null}
 
-      <View className="mb-5 flex-row flex-wrap gap-2">
-        {unlocked && canManageList ? (
-          <>
-            <View className="w-[48%]">
-              <PrimaryButton
-                label={t.edit}
-                variant="secondary"
-                onPress={() => router.push({ pathname: '/list/edit', params: { id } })}
-              />
-            </View>
-            <View className="w-[48%]">
-              <PrimaryButton label={t.addProduct} onPress={() => router.push({ pathname: '/product/select', params: { listId: id, returnTo: pathname } })} />
-            </View>
-            <View className="w-[48%]">
-              <PrimaryButton label={t.complete} variant="secondary" disabled={busy} onPress={() => changeStatus('completed')} />
-            </View>
-            <View className="w-[48%]">
-              <PrimaryButton label={t.archive} variant="secondary" disabled={busy} onPress={() => changeStatus('archived')} />
-            </View>
-            {list.status === 'draft' ? (
-              <View className="w-full">
-                <PrimaryButton label={t.remove} variant="secondary" disabled={busy} onPress={removeList} />
-              </View>
-            ) : null}
-          </>
-        ) : unlocked ? (
-          <View className="w-full">
-            <PrimaryButton label={t.addProduct} onPress={() => router.push({ pathname: '/product/select', params: { listId: id, returnTo: pathname } })} />
-          </View>
-        ) : canManageList ? (
-          <View className="w-full">
-            <PrimaryButton label={t.reopen} variant="secondary" disabled={busy} onPress={() => changeStatus('active')} />
-          </View>
-        ) : null}
-      </View>
-
-      <Card className="mb-6">
-        <View className="flex-row justify-between">
-          <AppText variant="caption" muted>{t.estimatedTotal}</AppText>
-          <AppText variant="caption">{money(progress.estimatedTotalMinor)}</AppText>
+      <Card variant={done ? 'muted' : 'accent'} className="mb-4">
+        <View className="flex-row items-center justify-between gap-3">
+          <AppText variant="label" accent>
+            {t.shoppingProgress}
+          </AppText>
+          <AppText variant="caption" muted>
+            {`${Math.round(ratio * 100)}%`}
+          </AppText>
         </View>
-        <View className="mt-2 flex-row justify-between">
-          <AppText variant="caption" muted>{t.actualTotal}</AppText>
-          <AppText variant="caption" className="font-semibold">{money(list.actualTotalMinor || progress.actualTotalMinor)}</AppText>
+        <View className="mt-2 flex-row items-end gap-2">
+          <AppText variant="display" className="text-[30px]" numberOfLines={1}>
+            {progress.purchased}
+          </AppText>
+          <AppText variant="heading" muted className="pb-1">
+            {`/ ${progress.total}`}
+          </AppText>
+          <View className="flex-1" />
+          {progress.pending > 0 ? (
+            <AppText variant="caption" muted className="pb-1">
+              {`${progress.pending} ${t.itemsRemaining}`}
+            </AppText>
+          ) : null}
+        </View>
+        <ProgressBar
+          value={progress.purchased}
+          max={Math.max(1, progress.total)}
+          height={8}
+          color={done ? palette.success : palette.primary}
+          className="mt-2"
+        />
+
+        <View
+          className="mt-4 flex-row items-center justify-between gap-3 border-t pt-3"
+          style={{ borderTopColor: `${palette.primary}26` }}
+        >
+          <View>
+            <AppText variant="caption" muted className="text-[11px]">
+              {t.estimatedTotal}
+            </AppText>
+            <AppText variant="caption" className="font-semibold">
+              {money(progress.estimatedTotalMinor)}
+            </AppText>
+          </View>
+          <View className="items-end">
+            <AppText variant="caption" muted className="text-[11px]">
+              {t.actualTotal}
+            </AppText>
+            <AppText variant="heading" className="text-[18px]">
+              {money(list.actualTotalMinor || progress.actualTotalMinor)}
+            </AppText>
+          </View>
         </View>
       </Card>
 
-      <SectionHeader title={t.items} icon="cube-outline" className="mb-2" />
+      {unlocked ? (
+        <View className="mb-4 gap-2">
+          <PrimaryButton
+            label={t.addProduct}
+            icon="add"
+            onPress={openProductSelect}
+            testID="list-add-product-button"
+          />
+          <View className="flex-row gap-2">
+            {canManageList ? (
+              <>
+                <View className="flex-1">
+                  <PrimaryButton
+                    label={t.edit}
+                    icon="pencil-outline"
+                    variant="secondary"
+                    size="sm"
+                    onPress={() => router.push({ pathname: '/list/edit', params: { id } })}
+                  />
+                </View>
+                <View className="flex-1">
+                  <PrimaryButton
+                    label={t.complete}
+                    icon="checkmark-done-outline"
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy || progress.total === 0}
+                    onPress={() => changeStatus('completed')}
+                  />
+                </View>
+                <View className="flex-1">
+                  <PrimaryButton
+                    label={t.archive}
+                    icon="archive-outline"
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy}
+                    onPress={() => changeStatus('archived')}
+                  />
+                </View>
+              </>
+            ) : null}
+          </View>
+          {canManageList && list.status === 'draft' ? (
+            <PrimaryButton
+              label={t.remove}
+              icon="trash-outline"
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onPress={removeList}
+            />
+          ) : null}
+        </View>
+      ) : canManageList ? (
+        <PrimaryButton
+          label={t.reopen}
+          icon="refresh-outline"
+          variant="secondary"
+          className="mb-4"
+          disabled={busy}
+          onPress={() => changeStatus('active')}
+        />
+      ) : null}
+
+      <SectionHeader title={t.items} icon="cube-outline" className="mb-3" />
+
       {groups.length === 0 ? (
-        <StatePanel kind="empty" title={t.noItems} message={t.noItemsHint} className="mb-6" />
+        <StatePanel
+          kind="empty"
+          icon="basket-outline"
+          title={t.noItems}
+          message={t.noItemsHint}
+          actionLabel={unlocked ? t.addFirstProduct : undefined}
+          onAction={unlocked ? openProductSelect : undefined}
+          className="mb-6"
+        />
       ) : (
-        <View className="mb-6">
+        <View className="mb-4">
           {groups.map((group) => {
             const category = categoryById.get(group.categoryId);
-            const isExpanded = expanded[group.categoryId] !== false;
+            const isExpanded = collapsed[group.categoryId] !== true;
             return (
               <View key={group.categoryId} className="mb-4">
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => setExpanded((current) => ({ ...current, [group.categoryId]: !isExpanded }))}
-                  className="mb-2 flex-row items-center gap-3 rounded-2xl border p-3"
+                  accessibilityState={{ expanded: isExpanded }}
+                  onPress={() =>
+                    setCollapsed((current) => ({
+                      ...current,
+                      [group.categoryId]: isExpanded,
+                    }))
+                  }
+                  className="mb-2 flex-row items-center gap-3 rounded-2xl border px-3 py-2.5 active:opacity-80"
                   style={{ borderColor: palette.border, backgroundColor: palette.surface }}
                 >
-                  {category ? <CategoryIcon icon={category.icon} color={category.color} size={36} /> : null}
-                  <View className="flex-1">
-                    <AppText variant="heading">
+                  {category ? (
+                    <CategoryIcon icon={category.icon} color={category.color} size={34} />
+                  ) : null}
+                  <View className="min-w-0 flex-1">
+                    <AppText variant="heading" numberOfLines={1} className="text-[15px]">
                       {category ? categoryName(category, language) : group.categoryId}
                     </AppText>
-                    <AppText variant="caption" muted>
-                      {`${group.purchasedCount}/${group.itemCount} ${t.purchased.toLowerCase()} · ${money(group.actualTotalMinor)}`}
+                    <AppText variant="caption" muted className="text-[12px]">
+                      {`${group.purchasedCount} / ${group.itemCount} · ${money(group.actualTotalMinor)}`}
                     </AppText>
                   </View>
-                  <AppText variant="caption" muted>{isExpanded ? t.showLess : t.showMore}</AppText>
+                  <View className="shrink-0">
+                    <Ionicons
+                      name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={17}
+                      color={palette.textMuted}
+                    />
+                  </View>
                 </Pressable>
+
                 {isExpanded ? (
                   <View>
                     {group.items.map((item) => (
@@ -207,15 +369,19 @@ export default function ListDetailScreen() {
                         product={item.productId ? productById.get(item.productId) : undefined}
                         canRemove={role === 'admin' || item.addedBy === uid}
                         canPurchase={role === 'admin' && unlocked}
-                        onEdit={() => router.push({
-                          pathname: '/list/edit-item',
-                          params: { listId: id, itemId: item.id },
-                        })}
+                        onEdit={() =>
+                          router.push({
+                            pathname: '/list/edit-item',
+                            params: { listId: id, itemId: item.id },
+                          })
+                        }
                         onRemove={() => removeItem(item.id, item.productNameSnapshot)}
-                        onPurchase={() => router.push({
-                          pathname: '/list/purchase',
-                          params: { listId: id, itemId: item.id },
-                        })}
+                        onPurchase={() =>
+                          router.push({
+                            pathname: '/list/purchase',
+                            params: { listId: id, itemId: item.id },
+                          })
+                        }
                       />
                     ))}
                   </View>
@@ -226,15 +392,26 @@ export default function ListDetailScreen() {
         </View>
       )}
 
-      <SectionHeader title={t.activity} icon="time-outline" className="mb-2" />
+      <SectionHeader title={t.activity} icon="time-outline" className="mb-3" />
       {relatedActivity.length === 0 ? (
-        <StatePanel kind="empty" title={t.activity} message={t.noActiveListsHint} />
+        <StatePanel kind="empty" title={t.noActivity} message={t.activityHint} />
       ) : (
-        <Card>
-          {relatedActivity.map((entry) => (
-            <View key={entry.id} className="mb-3 flex-row justify-between gap-3">
-              <AppText variant="caption" className="flex-1">{entry.action.replaceAll('_', ' ')}</AppText>
-              <AppText variant="caption" muted>{formatDate(entry.createdAt)}</AppText>
+        <Card padded={false}>
+          {relatedActivity.map((entry, index) => (
+            <View
+              key={entry.id}
+              className="flex-row items-center gap-3 px-4 py-3"
+              style={
+                index > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : undefined
+              }
+            >
+              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.primary }} />
+              <AppText variant="caption" className="min-w-0 flex-1" numberOfLines={2}>
+                {activityLabel(entry, t)}
+              </AppText>
+              <AppText variant="caption" muted className="text-[11px]">
+                {formatDate(entry.createdAt)}
+              </AppText>
             </View>
           ))}
         </Card>

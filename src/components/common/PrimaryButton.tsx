@@ -1,53 +1,88 @@
-import { Pressable, type PressableProps } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
+import { Pressable, type PressableProps, View } from 'react-native';
 
 import { AppText } from './AppText';
 import { useAppTheme } from '@/hooks/useAppTheme';
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface PrimaryButtonProps extends Omit<PressableProps, 'children' | 'onPress'> {
   label: string;
   onPress: () => void;
   loading?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: ComponentProps<typeof Ionicons>['name'];
+  className?: string;
 }
+
+const sizeClass: Record<ButtonSize, string> = {
+  sm: 'min-h-10 px-4 py-2',
+  md: 'min-h-12 px-5 py-3',
+  lg: 'min-h-14 px-6 py-4',
+};
 
 export function PrimaryButton({
   label,
   onPress,
   loading = false,
   variant = 'primary',
+  size = 'md',
+  icon,
   disabled,
   testID,
+  className = '',
   ...props
 }: PrimaryButtonProps) {
   const { palette } = useAppTheme();
-  const isPrimary = variant === 'primary';
   const inactive = disabled === true || loading;
+
+  const background = (() => {
+    if (inactive) return variant === 'ghost' ? 'transparent' : palette.surfaceMuted;
+    if (variant === 'primary') return palette.primary;
+    if (variant === 'danger') return palette.danger;
+    if (variant === 'ghost') return 'transparent';
+    return palette.surface;
+  })();
+
+  const borderColor = (() => {
+    if (variant === 'primary' || variant === 'danger') return background;
+    if (variant === 'ghost') return 'transparent';
+    return palette.border;
+  })();
+
+  const textColor = inactive
+    ? palette.textMuted
+    : variant === 'primary'
+      ? palette.onPrimary
+      : variant === 'danger'
+        ? '#FFFFFF'
+        : palette.primary;
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
-      className="min-h-12 items-center justify-center rounded-xl border px-5 py-3 active:opacity-80"
-      style={{
-        backgroundColor: inactive
-          ? palette.surfaceMuted
-          : isPrimary
-            ? palette.primary
-            : palette.surface,
-        borderColor: isPrimary && !inactive ? palette.primary : palette.border,
-      }}
+      className={`items-center justify-center rounded-xl border active:opacity-80 ${sizeClass[size]} ${className}`}
+      style={{ backgroundColor: background, borderColor }}
       {...props}
     >
-      <AppText
-        variant="caption"
-        className="font-semibold"
-        style={{ color: inactive ? palette.textMuted : isPrimary ? palette.onPrimary : palette.text }}
-      >
-        {loading ? `${label}…` : label}
-      </AppText>
+      <View className="flex-row items-center justify-center gap-2">
+        {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 19} color={textColor} /> : null}
+        <AppText
+          className={`text-center ${size === 'sm' ? 'text-[13px]' : 'text-[15px]'} font-semibold`}
+          numberOfLines={1}
+          style={{ color: textColor }}
+        >
+          {loading ? `${label}…` : label}
+        </AppText>
+      </View>
     </Pressable>
   );
 }

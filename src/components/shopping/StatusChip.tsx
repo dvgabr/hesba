@@ -17,23 +17,34 @@ export function StatusChip({ status }: { status: ChipStatus }) {
     completed: t.completed,
     archived: t.archived,
     pending: t.pending,
-    partially_purchased: t.purchased,
+    partially_purchased: t.partiallyPurchased,
     purchased: t.purchased,
     unavailable: t.unavailable,
   };
 
-  const positive = ['active', 'purchased', 'partially_purchased'].includes(status);
-  const muted = ['archived', 'unavailable', 'draft'].includes(status);
+  const color =
+    status === 'active' || status === 'purchased'
+      ? palette.success
+      : status === 'partially_purchased'
+        ? palette.warning
+        : status === 'pending'
+          ? palette.warning
+          : palette.textMuted;
+  const tinted = status !== 'draft' && status !== 'archived' && status !== 'unavailable';
 
   return (
     <View
-      className="rounded-full border px-2.5 py-1"
+      className="flex-row items-center gap-1.5 rounded-full border px-2.5 py-1"
       style={{
-        borderColor: positive ? palette.success : muted ? palette.border : palette.warning,
-        backgroundColor: positive ? `${palette.success}18` : palette.surfaceMuted,
+        borderColor: tinted ? `${color}44` : palette.border,
+        backgroundColor: tinted ? `${color}14` : palette.surfaceMuted,
       }}
     >
-      <AppText variant="caption" style={{ color: positive ? palette.success : palette.textMuted }}>
+      <View
+        className="h-1.5 w-1.5 rounded-full"
+        style={{ backgroundColor: tinted ? color : palette.textMuted }}
+      />
+      <AppText variant="caption" className="text-[11px] font-semibold" style={{ color }}>
         {labels[status]}
       </AppText>
     </View>

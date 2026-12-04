@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
-import { AppText, Card } from '@/components/common';
+import { AppText, Card, ProgressBar } from '@/components/common';
 import { StatusChip } from './StatusChip';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
@@ -10,43 +10,74 @@ import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { usePreferencesStore } from '@/store/preferences';
 
-export function ShoppingListCard({ list, onPress }: { list: ShoppingList; onPress: () => void }) {
+export function ShoppingListCard({
+  list,
+  onPress,
+}: {
+  list: ShoppingList;
+  /** Receives the list so callers can pass one stable callback for every row. */
+  onPress: (list: ShoppingList) => void;
+}) {
   const t = useStrings();
   const { palette } = useAppTheme();
   const currency = usePreferencesStore((state) => state.currency);
+  const totalMinor = list.actualTotalMinor || list.estimatedTotalMinor;
+  const ratio = list.itemCount > 0 ? list.purchasedCount / list.itemCount : 0;
+  const completed = list.purchasedCount >= list.itemCount && list.itemCount > 0;
 
   return (
-    <Card onPress={onPress} testID={`shopping-list-${list.id}`} className="mb-3">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="min-w-0 flex-1 flex-row items-start gap-3">
-          <View
-            accessible={false}
-            testID="shopping-list-icon"
-            className="h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-            style={{ backgroundColor: `${palette.primary}1F` }}
-          >
-            <Ionicons name="list-outline" size={18} color={palette.primary} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <AppText variant="heading" numberOfLines={2}>{list.name}</AppText>
-            <AppText variant="caption" muted className="mt-1">
-              {formatDate(list.createdAt)}
-            </AppText>
-          </View>
+    <Card onPress={() => onPress(list)} testID={`shopping-list-${list.id}`} className="mb-3">
+      <View className="flex-row items-start gap-3">
+        <View
+          accessible={false}
+          testID="shopping-list-icon"
+          className="h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+          style={{ backgroundColor: `${palette.primary}16` }}
+        >
+          <Ionicons name="cart-outline" size={21} color={palette.primary} />
+        </View>
+        <View className="min-w-0 flex-1">
+          <AppText variant="heading" numberOfLines={2}>
+            {list.name}
+          </AppText>
+          <AppText variant="caption" muted className="mt-0.5">
+            {formatDate(list.createdAt)}
+          </AppText>
         </View>
         <StatusChip status={list.status} />
       </View>
+
       {list.description ? (
-        <AppText variant="caption" muted className="mt-3" numberOfLines={2}>
+        <AppText variant="caption" muted className="mt-2.5" numberOfLines={2}>
           {list.description}
         </AppText>
       ) : null}
-      <View className="mt-4 flex-row justify-between gap-3">
-        <AppText variant="caption" style={{ color: palette.textMuted }}>
-          {`${list.itemCount} ${t.items.toLowerCase()} · ${list.purchasedCount} ${t.purchased.toLowerCase()}`}
-        </AppText>
-        <AppText variant="caption" className="font-semibold">
-          {formatMoney(list.actualTotalMinor || list.estimatedTotalMinor, currency)}
+
+      <View className="mt-3.5 gap-1.5">
+        <View className="flex-row items-center justify-between gap-3">
+          <AppText variant="caption" muted>
+            {`${list.purchasedCount} / ${list.itemCount}`}
+          </AppText>
+          <AppText variant="caption" muted>
+            {`${Math.round(ratio * 100)}%`}
+          </AppText>
+        </View>
+        <ProgressBar
+          value={list.purchasedCount}
+          max={Math.max(1, list.itemCount)}
+          color={completed ? palette.success : palette.primary}
+        />
+      </View>
+
+      <View className="mt-3.5 flex-row items-center justify-between gap-3">
+        <View className="flex-row items-center gap-1.5">
+          <Ionicons name="receipt-outline" size={14} color={palette.textMuted} />
+          <AppText variant="caption" muted>
+            {list.actualTotalMinor > 0 ? t.actualTotal : t.estimatedTotal}
+          </AppText>
+        </View>
+        <AppText variant="heading" className="text-[16px]">
+          {formatMoney(totalMinor, currency)}
         </AppText>
       </View>
     </Card>

@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 
 import { router } from 'expo-router';
+import { View } from 'react-native';
 
-import { AppText, Screen, StatePanel } from '@/components/common';
+import { AppText, Screen, Skeleton, StatePanel } from '@/components/common';
 import { useStrings } from '@/hooks/useStrings';
 import { useSessionStore } from '@/store/session';
 
@@ -32,7 +33,18 @@ export default function EntryScreen() {
           onAction={() => router.reload()}
         />
       ) : (
-        <AppText variant="heading">{t.loading}</AppText>
+        <View className="mt-16 items-center gap-4">
+          <Skeleton width={72} height={72} radius={24} />
+          <Skeleton width={180} height={20} radius={10} />
+          <Skeleton width={120} height={12} radius={6} />
+          <View className="mt-6 w-full gap-3">
+            <Skeleton height={88} radius={18} />
+            <Skeleton height={88} radius={18} />
+          </View>
+          <AppText variant="caption" muted className="mt-2">
+            {t.loading}
+          </AppText>
+        </View>
       )}
     </Screen>
   );

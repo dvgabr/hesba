@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { View } from 'react-native';
 
 import { AppText } from '@/components/common/AppText';
@@ -13,7 +15,7 @@ interface BarChartProps {
 }
 
 /** Lightweight bars rendered with native views; no canvas or native module needed. */
-export function BarChart({ values, labels, color, height = 120, testID }: BarChartProps) {
+function BarChartComponent({ values, labels, color, height = 120, testID }: BarChartProps) {
   const { palette } = useAppTheme();
   const bars = barHeights(values, height);
   const barColor = color ?? palette.primary;
@@ -42,3 +44,5 @@ export function BarChart({ values, labels, color, height = 120, testID }: BarCha
     </View>
   );
 }
+
+export const BarChart = memo(BarChartComponent);

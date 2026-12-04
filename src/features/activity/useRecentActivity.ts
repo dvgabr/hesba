@@ -1,34 +1,13 @@
-import { useEffect, useState } from 'react';
-
 import type { ActivityLog } from '@/types';
-import { watchRecentActivity } from './repository';
+import { useLocalQuery } from '@/hooks/useLocalQuery';
+import { selectRecentActivity } from './repository';
 
-interface ActivityState {
-  key: string;
-  entries: ActivityLog[];
-  loading: boolean;
-}
+const EMPTY: ActivityLog[] = [];
 
 export function useRecentActivity(householdId: string | null, count = 8) {
-  const key = `${householdId ?? 'none'}:${count}`;
-  const [state, setState] = useState<ActivityState>({
-    key,
-    entries: [],
-    loading: Boolean(householdId),
-  });
+  const key = `activity:${count}`;
+  const { data, loading } = useLocalQuery(key, (store) => selectRecentActivity(store, count));
 
-  useEffect(() => {
-    if (!householdId) return undefined;
-    return watchRecentActivity(
-      householdId,
-      (value) => setState({ key, entries: value, loading: false }),
-      count,
-    );
-  }, [householdId, count, key]);
-
-  const current = state.key === key
-    ? state
-    : { key, entries: [] as ActivityLog[], loading: Boolean(householdId) };
-
-  return { entries: current.entries, loading: current.loading };
+  if (!householdId) return { entries: EMPTY, loading: false };
+  return { entries: data ?? EMPTY, loading };
 }

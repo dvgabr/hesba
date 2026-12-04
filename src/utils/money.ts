@@ -33,13 +33,52 @@ export function lineTotalMinor(unitPriceMinorValue: number, quantity: number): n
   return Math.round(unitPriceMinorValue * quantity);
 }
 
-export function formatMoney(amountMinor: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
-  return new Intl.NumberFormat(CURRENCY_LOCALE[currency], {
+/**
+ * Intl formatters are surprisingly expensive to construct and the UI formats
+ * dozens of amounts per screen. One formatter per currency is enough.
+ */
+const moneyFormatters = new Map<CurrencyCode, Intl.NumberFormat>();
+
+function formatterFor(currency: CurrencyCode): Intl.NumberFormat {
+  const cached = moneyFormatters.get(currency);
+  if (cached) return cached;
+  const formatter = new Intl.NumberFormat(CURRENCY_LOCALE[currency], {
     style: 'currency',
     currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(fromMinor(amountMinor));
+  });
+  moneyFormatters.set(currency, formatter);
+  return formatter;
+}
+
+export function formatMoney(amountMinor: number, currency: CurrencyCode = DEFAULT_CURRENCY): string {
+  return formatterFor(currency).format(fromMinor(amountMinor));
+}
+
+const compactFormatters = new Map<CurrencyCode, Intl.NumberFormat>();
+
+function compactFormatterFor(currency: CurrencyCode): Intl.NumberFormat {
+  const cached = compactFormatters.get(currency);
+  if (cached) return cached;
+  const formatter = new Intl.NumberFormat(CURRENCY_LOCALE[currency], {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  compactFormatters.set(currency, formatter);
+  return formatter;
+}
+
+/** Compact currency for narrow stat tiles: avoids wrapping long amounts. */
+export function formatMoneyCompact(
+  amountMinor: number,
+  currency: CurrencyCode = DEFAULT_CURRENCY,
+): string {
+  const major = fromMinor(amountMinor);
+  if (Math.abs(major) < 10_000) return formatterFor(currency).format(major);
+  return compactFormatterFor(currency).format(major);
 }
 
 /** Percentage change from previous to current; undefined when no baseline exists. */

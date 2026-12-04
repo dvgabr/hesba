@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 
+import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useForm, useWatch } from 'react-hook-form';
+import { View } from 'react-native';
 import { z } from 'zod';
 
 import { AppText, Card, PrimaryButton, Screen, TextField } from '@/components/common';
-import { useStrings } from '@/hooks/useStrings';
+import { useAppTheme } from '@/hooks/useAppTheme';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { useSessionStore } from '@/store/session';
 import { displayNameSchema } from '@/utils/validation';
 
@@ -15,6 +18,8 @@ type NameValues = z.infer<typeof nameSchema>;
 
 export default function WelcomeScreen() {
   const t = useStrings();
+  const language = useLanguage();
+  const { palette } = useAppTheme();
   const displayName = useSessionStore((state) => state.session.displayName);
   const setDisplayName = useSessionStore((state) => state.setDisplayName);
 
@@ -38,10 +43,25 @@ export default function WelcomeScreen() {
 
   return (
     <Screen>
-      <AppText variant="title" className="mt-10">
-        {t.welcome}
-      </AppText>
-      <Card className="mt-10">
+      <View className="mt-14 items-center">
+        <View
+          className="h-20 w-20 items-center justify-center rounded-[26px]"
+          style={{ backgroundColor: `${palette.primary}16` }}
+        >
+          <Ionicons name="wallet-outline" size={36} color={palette.primary} />
+        </View>
+        <AppText variant="label" accent className="mt-6">
+          {t.appName}
+        </AppText>
+        <AppText variant="title" className="mt-2 text-center">
+          {t.welcome}
+        </AppText>
+        <AppText variant="caption" muted className="mt-2 max-w-[300px] text-center">
+          {t.welcomeSubtitle}
+        </AppText>
+      </View>
+
+      <Card className="mt-8">
         <TextField
           label={t.yourName}
           placeholder={t.yourName}
@@ -49,13 +69,19 @@ export default function WelcomeScreen() {
           onChangeText={(text) => form.setValue('displayName', text)}
           onBlur={() => void form.trigger('displayName')}
           error={form.formState.errors.displayName?.message}
+          hint={t.nameHint}
+          icon="person-outline"
+          autoFocus
+          returnKeyType="done"
+          onSubmitEditing={() => {
+            void form.handleSubmit(save)();
+          }}
           testID="display-name-input"
         />
-        <AppText variant="caption" muted className="mb-5">
-          {t.nameHint}
-        </AppText>
         <PrimaryButton
           label={t.continue}
+          icon={language === 'ar' ? 'arrow-back' : 'arrow-forward'}
+          size="lg"
           onPress={form.handleSubmit(save)}
           testID="save-name-button"
         />

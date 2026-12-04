@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { AppText, BackToHomeButton, Card, PrimaryButton, Screen, StatePanel, TextField } from '@/components/common';
+import { AppText, BackToHomeButton, Card, PrimaryButton, Screen, ScreenHeader, StatePanel, TextField } from '@/components/common';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import {
@@ -80,7 +80,6 @@ function PurchaseForm({
   const currency = usePreferencesStore((state) => state.currency);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const editing = Boolean(existingPurchase);
 
   const lastUnitPriceMinor = existingPurchase?.unitPriceMinor ?? product?.lastKnownPriceMinor;
@@ -102,7 +101,6 @@ function PurchaseForm({
   const storeName = useWatch({ control: form.control, name: 'storeName' }) ?? '';
   const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
 
-  const pending = !editing && intents.some((intent) => intent.status === 'pending' || intent.status === 'processed');
   const failed = intents.find((intent) => intent.status === 'failed');
   const unavailable = !editing && outcome === 'unavailable';
 
@@ -128,14 +126,13 @@ function PurchaseForm({
   const submit = async (values: PurchaseFormValues) => {
     setSubmitting(true);
     setError(null);
-    setSaved(false);
     try {
       if (editing) {
         await updatePurchase(householdId, uid, { listId: list.id, item, values });
       } else {
         await createPurchaseIntent(householdId, uid, { listId: list.id, item, values });
       }
-      setSaved(true);
+      router.replace({ pathname: '/list/[id]', params: { id: list.id } });
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
     } finally {
@@ -149,63 +146,24 @@ function PurchaseForm({
     return t.purchased;
   };
 
-  const savedTitle = editing ? t.purchaseUpdated : t.purchaseSaved;
-  const savedMessage = editing ? t.purchaseUpdatedHint : t.purchasePending;
-
   return (
     <Screen testID="purchase-screen">
       <BackToHomeButton />
-      <AppText variant="title" className="mb-2">
-        {editing ? t.editPurchase : t.finalizePurchase}
-      </AppText>
-      <AppText variant="caption" muted className="mb-1">
-        {`${item.productNameSnapshot} · ${item.quantity} ${unitLabel(item.unit, item.customUnit, language)}`}
-      </AppText>
-      {categoryLabel ? (
-        <AppText variant="caption" muted className="mb-6">{categoryLabel}</AppText>
-      ) : (
-        <View className="mb-6" />
-      )}
+      <ScreenHeader
+        title={editing ? t.editPurchase : t.finalizePurchase}
+        subtitle={`${item.productNameSnapshot}${categoryLabel ? ` · ${categoryLabel}` : ''}`}
+        eyebrow={t.shoppingLists}
+      />
 
       {error ? <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" /> : null}
-      {saved ? <StatePanel kind="neutral" title={savedTitle} message={savedMessage} className="mb-4" /> : null}
-      {pending ? <StatePanel kind="loading" title={t.syncing} message={t.purchasePending} className="mb-4" /> : null}
-      {failed && !pending ? (
+      {failed ? (
         <StatePanel kind="error" title={t.purchaseFailed} message={failed.error ?? t.saveError} className="mb-4" />
       ) : null}
-
-      {editing ? null : (
-        <>
-          <AppText variant="caption" muted className="mb-2">{t.chooseOutcome}</AppText>
-          <View className="mb-5 flex-row flex-wrap gap-2" testID="purchase-outcome-picker">
-            {OUTCOMES.map((value) => {
-              const selected = outcome === value;
-              return (
-                <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  disabled={pending || saved}
-                  onPress={() => chooseOutcome(value)}
-                  className="rounded-full border px-3 py-2"
-                  style={{
-                    borderColor: selected ? palette.primary : palette.border,
-                    backgroundColor: selected ? `${palette.primary}1F` : palette.surface,
-                  }}
-                >
-                  <AppText variant="caption" style={{ color: selected ? palette.primary : palette.text }}>
-                    {outcomeLabel(value)}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
-      )}
 
       <Card className="mb-5">
         <View className="flex-row items-center justify-between gap-3">
           <AppText variant="caption" muted>{t.requestedQuantity}</AppText>
-          <AppText variant="caption" className="shrink-0">
+          <AppText variant="caption" className="shrink-0 font-medium">
             {`${item.quantity} ${unitLabel(item.unit, item.customUnit, language)}`}
           </AppText>
         </View>
@@ -219,31 +177,69 @@ function PurchaseForm({
         ) : null}
       </Card>
 
-      <TextField
-        label={t.purchasedQuantity}
-        value={quantity}
-        onChangeText={(value) => form.setValue('quantity', value)}
-        onBlur={() => void form.trigger('quantity')}
-        error={form.formState.errors.quantity?.message}
-        keyboardType="decimal-pad"
-        editable={!unavailable && !pending && !saved}
-        testID="purchase-quantity-input"
-      />
-      <TextField
-        label={t.unitPrice}
-        value={unitPrice}
-        onChangeText={(value) => form.setValue('unitPrice', value)}
-        onBlur={() => void form.trigger('unitPrice')}
-        error={form.formState.errors.unitPrice?.message}
-        keyboardType="decimal-pad"
-        editable={!unavailable && !pending && !saved}
-        testID="purchase-unit-price-input"
-      />
+      {editing ? null : (
+        <>
+          <AppText variant="caption" muted className="mb-2">{t.chooseOutcome}</AppText>
+          <View className="mb-5 flex-row flex-wrap gap-2" testID="purchase-outcome-picker">
+            {OUTCOMES.map((value) => {
+              const selected = outcome === value;
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => chooseOutcome(value)}
+                  className="min-h-10 rounded-full border px-3.5 py-2 active:opacity-75"
+                  style={{
+                    borderColor: selected ? palette.primary : palette.border,
+                    backgroundColor: selected ? `${palette.primary}1F` : palette.surface,
+                  }}
+                >
+                  <AppText
+                    variant="caption"
+                    className={selected ? 'font-semibold' : ''}
+                    style={{ color: selected ? palette.primary : palette.textMuted }}
+                  >
+                    {outcomeLabel(value)}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      )}
+
+      <View className="flex-row gap-3">
+        <View className="flex-1">
+          <TextField
+            label={t.purchasedQuantity}
+            value={quantity}
+            onChangeText={(value) => form.setValue('quantity', value)}
+            onBlur={() => void form.trigger('quantity')}
+            error={form.formState.errors.quantity?.message}
+            keyboardType="decimal-pad"
+            editable={!unavailable}
+            testID="purchase-quantity-input"
+          />
+        </View>
+        <View className="flex-1">
+          <TextField
+            label={t.unitPrice}
+            value={unitPrice}
+            onChangeText={(value) => form.setValue('unitPrice', value)}
+            onBlur={() => void form.trigger('unitPrice')}
+            error={form.formState.errors.unitPrice?.message}
+            keyboardType="decimal-pad"
+            editable={!unavailable}
+            testID="purchase-unit-price-input"
+          />
+        </View>
+      </View>
       <AppText variant="caption" muted className="-mt-2 mb-4">
         {t.unitPriceHint}
       </AppText>
 
-      <Card className="mb-5" testID="purchase-total">
+      <Card variant="accent" className="mb-5" testID="purchase-total">
         <View className="flex-row items-center justify-between gap-3">
           <AppText variant="caption" muted>{t.priceTimesQuantity}</AppText>
           <AppText variant="caption" muted className="shrink-0">
@@ -251,8 +247,10 @@ function PurchaseForm({
           </AppText>
         </View>
         <View className="mt-2 flex-row items-center justify-between gap-3">
-          <AppText variant="heading">{t.purchaseTotal}</AppText>
-          <AppText variant="heading" className="shrink-0">{formatMoney(totalMinor, currency)}</AppText>
+          <AppText variant="heading" className="text-[16px]">{t.purchaseTotal}</AppText>
+          <AppText variant="title" className="shrink-0 text-[24px]" numberOfLines={1}>
+            {formatMoney(totalMinor, currency)}
+          </AppText>
         </View>
       </Card>
 
@@ -270,26 +268,19 @@ function PurchaseForm({
         testID="purchase-notes-input"
       />
 
-      {!saved && !pending ? (
-        <PrimaryButton
-          label={failed ? t.retryPurchase : editing ? t.save : t.finalizePurchase}
-          loading={submitting}
-          onPress={form.handleSubmit(submit)}
-          testID="save-purchase-button"
-        />
-      ) : null}
+      <PrimaryButton
+        label={failed ? t.retryPurchase : editing ? t.save : t.finalizePurchase}
+        icon={failed ? 'refresh-outline' : 'checkmark'}
+        loading={submitting}
+        onPress={form.handleSubmit(submit)}
+        testID="save-purchase-button"
+      />
 
       <View className="mt-3">
         <PrimaryButton
-          label={saved || pending ? t.backToList : t.cancel}
+          label={t.cancel}
           variant="secondary"
-          onPress={() => {
-            if (saved || pending) {
-              router.replace({ pathname: '/list/[id]', params: { id: list.id } });
-              return;
-            }
-            router.back();
-          }}
+          onPress={() => router.back()}
           testID="purchase-cancel-button"
         />
       </View>

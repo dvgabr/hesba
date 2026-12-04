@@ -94,7 +94,17 @@ function parseData(raw: string | null): LocalData {
 
 let cache: LocalData | null = null;
 let loading: Promise<LocalData> | null = null;
+let revision = 0;
 const listeners = new Set<(data: LocalData) => void>();
+
+/**
+ * Monotonic revision used by selector hooks to invalidate derived snapshots
+ * lazily. It changes only when the in-memory store changes, so a screen that
+ * mounts later can reuse the work done by an earlier screen.
+ */
+export function getLocalRevision(): number {
+  return revision;
+}
 
 function load(): Promise<LocalData> {
   if (cache) return Promise.resolve(cache);
@@ -102,6 +112,7 @@ function load(): Promise<LocalData> {
   loading = AsyncStorage.getItem(STORAGE_KEY)
     .then((raw) => {
       cache = parseData(raw);
+      revision += 1;
       return cache;
     })
     .finally(() => {
@@ -112,6 +123,7 @@ function load(): Promise<LocalData> {
 
 function publish(): void {
   if (!cache) return;
+  revision += 1;
   const snapshot = cache;
   listeners.forEach((listener) => listener(snapshot));
 }
@@ -153,11 +165,37 @@ export function watchLocalRows<T>(
   return subscribeLocalData((data) => listener([...select(data)]), onError);
 }
 
+/**
+ * Writes are coalesced: several mutations made in the same frame share one
+ * serialization pass instead of blocking each one on a full AsyncStorage write.
+ * The UI is published before the write starts, so screens never wait on disk.
+ */
+let savePromise: Promise<void> | null = null;
+let saveRequested = false;
+
+function persist(): Promise<void> {
+  saveRequested = true;
+  if (!savePromise) {
+    savePromise = (async () => {
+      try {
+        while (saveRequested) {
+          saveRequested = false;
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+        }
+      } finally {
+        savePromise = null;
+      }
+    })();
+  }
+  return savePromise;
+}
+
 export async function mutateLocalData<T>(mutator: (data: LocalData) => T): Promise<T> {
   const data = await load();
   const result = mutator(data);
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  // Publish first: subscribers update immediately, independent of disk speed.
   publish();
+  await persist();
   return result;
 }
 

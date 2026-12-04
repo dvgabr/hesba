@@ -1,9 +1,14 @@
+import { useState, type ComponentProps, type ReactNode } from 'react';
+
+import { Ionicons } from '@expo/vector-icons';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { AppText } from './AppText';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage } from '@/hooks/useStrings';
 import { inputTextAlign } from '@/utils/textAlign';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 interface TextFieldProps extends Omit<TextInputProps, 'onChangeText'> {
   label: string;
@@ -12,6 +17,11 @@ interface TextFieldProps extends Omit<TextInputProps, 'onChangeText'> {
   error?: string;
   /** Override the text direction, e.g. for an English name inside an Arabic UI. */
   direction?: 'ltr' | 'rtl' | 'auto';
+  hint?: string;
+  icon?: IconName;
+  rightAccessory?: ReactNode;
+  /** Replaces the default `mb-4` spacing, e.g. `mb-0` inside a Card section. */
+  containerClassName?: string;
 }
 
 export function TextField({
@@ -23,46 +33,90 @@ export function TextField({
   autoCapitalize = 'sentences',
   error,
   direction,
+  hint,
+  icon,
+  rightAccessory,
   testID,
+  containerClassName,
+  onFocus,
+  onBlur,
+  editable = true,
+  multiline,
   ...props
 }: TextFieldProps) {
   const { palette } = useAppTheme();
   const language = useLanguage();
+  const [focused, setFocused] = useState(false);
   const writingDirection = direction ?? (language === 'ar' ? 'rtl' : 'ltr');
   const textAlign =
     writingDirection === 'auto' ? undefined : inputTextAlign(writingDirection === 'rtl');
+  const borderColor = error
+    ? palette.danger
+    : focused
+      ? palette.primary
+      : palette.border;
 
   return (
-    <View className="mb-4">
+    <View className={containerClassName ?? 'mb-4'}>
       <AppText variant="caption" className="mb-2 font-medium">
         {label}
       </AppText>
-      <TextInput
-        {...props}
-        testID={testID}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={palette.textMuted}
-        keyboardType={keyboardType}
-        autoCapitalize={autoCapitalize}
-        accessibilityLabel={label}
-        className="min-h-12 rounded-xl border px-4 py-3 text-base"
+      <View
+        className={`min-h-12 flex-row rounded-xl border px-3 ${multiline ? 'items-start' : 'items-center'}`}
         style={{
-          backgroundColor: palette.surface,
-          borderColor: error ? palette.danger : palette.border,
-          color: palette.text,
-          // Keep the input's own layout direction in sync with its text so
-          // scripts and the caret behave correctly while typing. Alignment is
-          // physical for inputs (see `inputTextAlign`).
-          direction: writingDirection === 'auto' ? undefined : writingDirection,
-          writingDirection,
-          textAlign,
+          backgroundColor: editable ? palette.surface : palette.surfaceMuted,
+          borderColor,
         }}
-      />
+      >
+        {icon ? (
+          <Ionicons
+            name={icon}
+            size={18}
+            color={focused ? palette.primary : palette.textMuted}
+            style={{ marginEnd: 8 }}
+          />
+        ) : null}
+        <TextInput
+          {...props}
+          testID={testID}
+          value={value}
+          onChangeText={onChangeText}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          editable={editable}
+          placeholder={placeholder}
+          placeholderTextColor={palette.textMuted}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          multiline={multiline}
+          accessibilityLabel={label}
+          className={`flex-1 py-3 text-[15px] ${multiline ? 'min-h-[88px]' : 'min-h-12'}`}
+          style={{
+            color: palette.text,
+            ...(multiline ? { textAlignVertical: 'top' as const } : null),
+            // Keep the input's own layout direction in sync with its text so
+            // scripts and the caret behave correctly while typing. Alignment is
+            // physical for inputs (see `inputTextAlign`).
+            direction: writingDirection === 'auto' ? undefined : writingDirection,
+            writingDirection,
+            textAlign,
+          }}
+        />
+        {rightAccessory ? <View className="ms-2">{rightAccessory}</View> : null}
+      </View>
       {error ? (
         <AppText variant="caption" className="mt-1" style={{ color: palette.danger }}>
           {error}
+        </AppText>
+      ) : hint ? (
+        <AppText variant="caption" muted className="mt-1">
+          {hint}
         </AppText>
       ) : null}
     </View>

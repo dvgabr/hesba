@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import {
   AppText,
@@ -21,9 +22,14 @@ import { useSessionStore } from '@/store/session';
 import { CURRENCIES, type CurrencyCode, type Language, type ThemePreference } from '@/types';
 import { displayNameSchema } from '@/utils/validation';
 
+function Divider() {
+  const { palette } = useAppTheme();
+  return <View className="my-4 h-px w-full" style={{ backgroundColor: palette.border }} />;
+}
+
 export default function SettingsScreen() {
   const t = useStrings();
-  const { isDark } = useAppTheme();
+  const { isDark, palette } = useAppTheme();
   const [exporting, setExporting] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const displayName = useSessionStore((state) => state.session.displayName);
@@ -75,22 +81,39 @@ export default function SettingsScreen() {
     { value: 'system', label: t.system },
   ];
 
+  const initial = displayName.trim().slice(0, 1).toUpperCase() || '؟';
+
   return (
     <Screen testID="settings-screen">
-      <ScreenHeader title={t.settings} subtitle={t.tagline} />
+      <ScreenHeader title={t.settings} subtitle={t.tagline} eyebrow={t.preferences} />
 
       <Card className="mb-4">
-        <View className="flex-row items-start justify-between gap-3">
+        <View className="flex-row items-center gap-3">
+          <View
+            className="h-14 w-14 items-center justify-center rounded-full"
+            style={{ backgroundColor: `${palette.primary}1A` }}
+          >
+            <AppText variant="heading" style={{ color: palette.primary }}>
+              {initial}
+            </AppText>
+          </View>
           <View className="min-w-0 flex-1">
-            <AppText variant="heading">{t.profile}</AppText>
-            <AppText variant="title" className="mt-2" testID="display-name">
+            <AppText variant="caption" muted className="text-[11px]">
+              {t.profile}
+            </AppText>
+            <AppText variant="heading" numberOfLines={1} testID="display-name">
               {displayName}
+            </AppText>
+            <AppText variant="caption" muted className="mt-0.5 text-[11px]">
+              {t.profileHint}
             </AppText>
           </View>
           {editingName ? null : (
             <PrimaryButton
               label={t.edit}
               variant="secondary"
+              size="sm"
+              icon="pencil-outline"
               onPress={startEditingName}
               testID="edit-name-button"
             />
@@ -103,13 +126,16 @@ export default function SettingsScreen() {
               value={nameDraft}
               onChangeText={setNameDraft}
               testID="display-name-input"
+              autoFocus
             />
-            <AppText variant="caption" muted className="mb-3 mt-1">
-              {t.nameHint}
-            </AppText>
             <View className="flex-row gap-2">
               <View className="flex-1">
-                <PrimaryButton label={t.cancel} variant="secondary" onPress={cancelName} testID="cancel-name-button" />
+                <PrimaryButton
+                  label={t.cancel}
+                  variant="secondary"
+                  onPress={cancelName}
+                  testID="cancel-name-button"
+                />
               </View>
               <View className="flex-1">
                 <PrimaryButton label={t.save} onPress={saveName} testID="save-name-button" />
@@ -119,53 +145,108 @@ export default function SettingsScreen() {
         ) : null}
       </Card>
 
-      <Card className="mb-4">
-        <AppText variant="heading">{t.categories}</AppText>
-        <AppText variant="caption" muted className="mb-3 mt-1">
-          {t.manageCategoriesHint}
-        </AppText>
-        <PrimaryButton
-          label={t.manageCategories}
-          variant="secondary"
+      <AppText variant="label" muted className="mb-2 ms-1">
+        {t.preferences}
+      </AppText>
+      <Card className="mb-4" padded={false}>
+        <View className="p-4">
+          <View className="mb-2 flex-row items-center gap-2">
+            <Ionicons name="contrast-outline" size={16} color={palette.primary} />
+            <AppText variant="heading" className="text-[15px]">
+              {t.theme}
+            </AppText>
+            <AppText variant="caption" muted className="ms-auto text-[11px]">
+              {isDark ? t.dark : t.light}
+            </AppText>
+          </View>
+          <SegmentedControl value={theme} options={themeOptions} onChange={setTheme} className="" />
+        </View>
+        <Divider />
+        <View className="p-4 pt-0">
+          <View className="mb-2 flex-row items-center gap-2">
+            <Ionicons name="language-outline" size={16} color={palette.primary} />
+            <AppText variant="heading" className="text-[15px]">
+              {t.language}
+            </AppText>
+          </View>
+          <SegmentedControl
+            value={language}
+            options={[
+              { value: 'en' as Language, label: t.english },
+              { value: 'ar' as Language, label: t.arabic },
+            ]}
+            onChange={(value: Language) => setLanguage(value)}
+            className=""
+            testID="language-picker"
+          />
+        </View>
+        <Divider />
+        <View className="p-4 pt-0">
+          <View className="mb-2 flex-row items-center gap-2">
+            <Ionicons name="cash-outline" size={16} color={palette.primary} />
+            <AppText variant="heading" className="text-[15px]">
+              {t.currency}
+            </AppText>
+          </View>
+          <SegmentedControl
+            value={currency}
+            options={CURRENCIES.map((value) => ({ value, label: value }))}
+            onChange={(value: CurrencyCode) => setCurrency(value)}
+            className=""
+          />
+        </View>
+      </Card>
+
+      <AppText variant="label" muted className="mb-2 ms-1">
+        {t.categories}
+      </AppText>
+      <Card className="mb-4" padded={false}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.manageCategories}
           onPress={() => router.push('/settings/categories')}
+          className="flex-row items-center gap-3 p-4 active:opacity-70"
           testID="manage-categories-button"
-        />
+        >
+          <View
+            className="h-10 w-10 items-center justify-center rounded-xl"
+            style={{ backgroundColor: `${palette.primary}16` }}
+          >
+            <Ionicons name="pricetags-outline" size={19} color={palette.primary} />
+          </View>
+          <View className="min-w-0 flex-1">
+            <AppText variant="heading" className="text-[15px]">
+              {t.manageCategories}
+            </AppText>
+            <AppText variant="caption" muted className="mt-0.5 text-[12px]">
+              {t.manageCategoriesHint}
+            </AppText>
+          </View>
+          <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
+        </Pressable>
       </Card>
 
+      <AppText variant="label" muted className="mb-2 ms-1">
+        {t.dataSection}
+      </AppText>
       <Card className="mb-4">
-        <AppText variant="heading" className="mb-3">{t.theme}</AppText>
-        <SegmentedControl value={theme} options={themeOptions} onChange={setTheme} />
-        <AppText variant="caption" muted>{isDark ? t.dark : t.light}</AppText>
-      </Card>
-
-      <Card className="mb-4">
-        <AppText variant="heading" className="mb-3">{t.language}</AppText>
-        <SegmentedControl
-          value={language}
-          options={[
-            { value: 'en' as Language, label: t.english },
-            { value: 'ar' as Language, label: t.arabic },
-          ]}
-          onChange={(value: Language) => setLanguage(value)}
-          testID="language-picker"
-        />
-      </Card>
-
-      <Card className="mb-4">
-        <AppText variant="heading" className="mb-3">{t.currency}</AppText>
-        <SegmentedControl
-          value={currency}
-          options={CURRENCIES.map((value) => ({ value, label: value }))}
-          onChange={(value: CurrencyCode) => setCurrency(value)}
-        />
-      </Card>
-
-      <Card className="mb-4">
-        <AppText variant="heading" className="mb-3">{t.exportCsv}</AppText>
+        <View className="mb-3 flex-row items-center gap-2">
+          <Ionicons name="download-outline" size={16} color={palette.primary} />
+          <AppText variant="heading" className="text-[15px]">
+            {t.exportCsv}
+          </AppText>
+        </View>
         <AppText variant="caption" muted className="mb-3">
           {t.exportHint}
         </AppText>
-        <PrimaryButton label={t.exportCsv} loading={exporting} onPress={() => void exportData()} testID="export-csv-button" />
+        <PrimaryButton
+          label={t.exportCsv}
+          icon="share-outline"
+          variant="secondary"
+          loading={exporting}
+          onPress={() => void exportData()}
+          testID="export-csv-button"
+        />
       </Card>
     </Screen>
   );

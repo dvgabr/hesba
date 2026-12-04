@@ -1,46 +1,18 @@
-import { useEffect, useState } from 'react';
-
 import type { PurchaseIntent } from '@/types';
-import { friendlyError } from '@/services/errors';
-import { watchPurchaseIntentsForItem } from './repository';
+import { useLocalQuery } from '@/hooks/useLocalQuery';
+import { selectPurchaseIntentsForItem } from './repository';
 
-interface PurchaseIntentState {
-  key: string;
-  intents: PurchaseIntent[];
-  loading: boolean;
-  error: string | null;
-}
+const EMPTY: PurchaseIntent[] = [];
 
 export function usePurchaseIntents(householdId: string | null, itemId: string | null) {
-  const key = `${householdId ?? 'none'}:${itemId ?? 'none'}`;
-  const [state, setState] = useState<PurchaseIntentState>({
+  const key = `purchaseIntents:${itemId ?? 'none'}`;
+  const { data, loading } = useLocalQuery(
     key,
-    intents: [],
-    loading: Boolean(householdId && itemId),
-    error: null,
-  });
+    (store) => selectPurchaseIntentsForItem(store, itemId ?? ''),
+  );
 
-  useEffect(() => {
-    if (!householdId || !itemId) return undefined;
-    return watchPurchaseIntentsForItem(
-      householdId,
-      itemId,
-      (intents) => setState({ key, intents, loading: false, error: null }),
-      (error) => setState({
-        key,
-        intents: [],
-        loading: false,
-        error: friendlyError(error, 'Unable to load purchase status'),
-      }),
-    );
-  }, [householdId, itemId, key]);
-
-  return state.key === key
-    ? state
-    : {
-        key,
-        intents: [] as PurchaseIntent[],
-        loading: Boolean(householdId && itemId),
-        error: null,
-      };
+  if (!householdId || !itemId) {
+    return { intents: EMPTY, loading: false, error: null as string | null };
+  }
+  return { intents: data ?? EMPTY, loading, error: null as string | null };
 }

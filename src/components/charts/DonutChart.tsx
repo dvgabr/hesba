@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { View } from 'react-native';
 
 import Svg, { Circle } from 'react-native-svg';
@@ -14,7 +16,7 @@ interface DonutChartProps {
   testID?: string;
 }
 
-export function DonutChart({ segments, centerLabel, centerValue, size = 160, testID }: DonutChartProps) {
+function DonutChartComponent({ segments, centerLabel, centerValue, size = 160, testID }: DonutChartProps) {
   const { palette } = useAppTheme();
   const strokeWidth = 22;
   const radius = (size - strokeWidth) / 2;
@@ -58,3 +60,5 @@ export function DonutChart({ segments, centerLabel, centerValue, size = 160, tes
     </View>
   );
 }
+
+export const DonutChart = memo(DonutChartComponent);

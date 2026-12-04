@@ -1,40 +1,16 @@
-import { useEffect, useState } from 'react';
-
 import type { Product } from '@/types';
-import { friendlyError } from '@/services/errors';
-import { watchProducts } from './repository';
+import { useLocalQuery } from '@/hooks/useLocalQuery';
+import { selectProducts } from './repository';
 
-interface ProductState {
-  key: string;
-  products: Product[];
-  loading: boolean;
-  error: string | null;
-}
+const EMPTY: Product[] = [];
 
+/**
+ * The catalog is derived from the shared local store with a cached selector:
+ * mounting this hook on a second screen is synchronous and does not re-sort.
+ */
 export function useProducts(householdId: string | null) {
-  const key = householdId ?? 'none';
-  const [state, setState] = useState<ProductState>({
-    key,
-    products: [],
-    loading: Boolean(householdId),
-    error: null,
-  });
+  const { data, loading } = useLocalQuery('products', selectProducts);
 
-  useEffect(() => {
-    if (!householdId) return undefined;
-    return watchProducts(
-      householdId,
-      (products) => setState({ key: householdId, products, loading: false, error: null }),
-      (error) => setState({
-        key: householdId,
-        products: [],
-        loading: false,
-        error: friendlyError(error, 'Unable to load products'),
-      }),
-    );
-  }, [householdId]);
-
-  return state.key === key
-    ? state
-    : { key, products: [] as Product[], loading: Boolean(householdId), error: null };
+  if (!householdId) return { products: EMPTY, loading: false, error: null as string | null };
+  return { products: data ?? EMPTY, loading, error: null as string | null };
 }

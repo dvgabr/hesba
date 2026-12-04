@@ -1,30 +1,13 @@
-import { useEffect, useState } from 'react';
-
 import type { Purchase } from '@/types';
-import { watchRecentPurchases } from './repository';
+import { useLocalQuery } from '@/hooks/useLocalQuery';
+import { selectRecentPurchases } from './repository';
 
-interface RecentPurchaseState {
-  key: string;
-  purchases: Purchase[];
-  loading: boolean;
-}
+const EMPTY: Purchase[] = [];
 
 export function useRecentPurchases(householdId: string | null, max = 5) {
-  const key = `${householdId ?? 'none'}:${max}`;
-  const [state, setState] = useState<RecentPurchaseState>({
-    key,
-    purchases: [],
-    loading: Boolean(householdId),
-  });
+  const key = `purchases:recent:${max}`;
+  const { data, loading } = useLocalQuery(key, (store) => selectRecentPurchases(store, max));
 
-  useEffect(() => {
-    if (!householdId) return undefined;
-    return watchRecentPurchases(householdId, max, (purchases) => {
-      setState({ key, purchases, loading: false });
-    });
-  }, [householdId, max, key]);
-
-  return state.key === key
-    ? state
-    : { key, purchases: [] as Purchase[], loading: Boolean(householdId) };
+  if (!householdId) return { purchases: EMPTY, loading: false };
+  return { purchases: data ?? EMPTY, loading };
 }

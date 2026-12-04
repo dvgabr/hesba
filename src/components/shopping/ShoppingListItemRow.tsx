@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { AppText, Card, CategoryIcon } from '@/components/common';
+import { AppText, Card, CategoryIcon, IconButton } from '@/components/common';
 import { StatusChip } from './StatusChip';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
@@ -38,7 +38,6 @@ export function ShoppingListItemRow({
   const language = useLanguage();
   const { palette } = useAppTheme();
   const currency = usePreferencesStore((state) => state.currency);
-  const actionColor = palette.primary;
 
   const title = product ? productDisplayName(product, language) : item.productNameSnapshot;
   const purchased = item.status === 'purchased' || item.status === 'partially_purchased';
@@ -49,37 +48,55 @@ export function ShoppingListItemRow({
     ?? (totalMinor !== undefined && purchasedQuantity > 0 ? Math.round(totalMinor / purchasedQuantity) : undefined);
 
   return (
-    <Card testID={`shopping-item-${item.id}`} className="mb-3">
+    <Card testID={`shopping-item-${item.id}`} className="mb-2.5">
       <View className="flex-row items-start gap-3">
-        {category ? <CategoryIcon icon={category.icon} color={category.color} size={36} /> : null}
+        {category ? (
+          <CategoryIcon icon={category.icon} color={category.color} size={38} />
+        ) : (
+          <View
+            className="h-[38px] w-[38px] items-center justify-center rounded-xl"
+            style={{ backgroundColor: palette.surfaceMuted }}
+          />
+        )}
         <View className="min-w-0 flex-1">
-          <AppText variant="heading" numberOfLines={2}>{title}</AppText>
-          <AppText variant="caption" muted className="mt-1" numberOfLines={2}>
-            {`${item.quantity} ${unit}`}
-            {category ? ` · ${categoryName(category, language)}` : ''}
+          <AppText variant="heading" numberOfLines={2}>
+            {title}
           </AppText>
+          <View className="mt-1 flex-row flex-wrap items-center gap-x-2 gap-y-1">
+            <View
+              className="rounded-full px-2 py-0.5"
+              style={{ backgroundColor: palette.surfaceMuted }}
+            >
+              <AppText variant="caption" className="text-[12px] font-medium">
+                {`${item.quantity} ${unit}`}
+              </AppText>
+            </View>
+            {category ? (
+              <AppText variant="caption" muted numberOfLines={1}>
+                {categoryName(category, language)}
+              </AppText>
+            ) : null}
+          </View>
           {item.notes ? (
-            <AppText variant="caption" muted className="mt-1" numberOfLines={2}>
+            <AppText variant="caption" muted className="mt-1.5" numberOfLines={2}>
               {item.notes}
             </AppText>
           ) : null}
         </View>
-        <View className="shrink-0">
-          <StatusChip status={item.status} />
-        </View>
+        <StatusChip status={item.status} />
       </View>
 
       {purchased && totalMinor !== undefined ? (
         <View
-          className="mt-3 rounded-xl border px-3 py-2"
-          style={{ borderColor: palette.border, backgroundColor: palette.surfaceMuted }}
+          className="mt-3 rounded-xl border px-3 py-2.5"
+          style={{ borderColor: `${palette.primary}2E`, backgroundColor: `${palette.primary}0D` }}
           testID={`shopping-item-total-${item.id}`}
         >
           <View className="flex-row items-center justify-between gap-3">
             <AppText variant="caption" muted className="min-w-0 flex-1">
               {`${t.unitPrice}: ${unitPriceMinor === undefined ? '—' : formatMoney(unitPriceMinor, currency)} × ${purchasedQuantity} ${unit}`}
             </AppText>
-            <AppText variant="caption" className="shrink-0 font-semibold">
+            <AppText variant="heading" className="shrink-0 text-[16px]">
               {formatMoney(totalMinor, currency)}
             </AppText>
           </View>
@@ -91,31 +108,46 @@ export function ShoppingListItemRow({
         </View>
       ) : null}
 
-      <View className="mt-3 gap-2">
-        <AppText variant="caption" muted numberOfLines={1}>
+      <View className="mt-2.5 flex-row items-center justify-between gap-2">
+        <AppText variant="caption" muted className="min-w-0 flex-1 text-[11px]" numberOfLines={1}>
           {`${t.addedBy}: ${item.addedBy.slice(0, 8)} · ${formatDate(item.updatedAt)}`}
         </AppText>
-        <View className="flex-row flex-wrap items-center justify-end gap-x-4 gap-y-2">
+
+        <View className="flex-row items-center gap-1">
           {item.status === 'pending' ? (
             <>
               {canPurchase && onPurchase ? (
-                <AppText variant="caption" className="font-semibold" style={{ color: actionColor }} onPress={onPurchase}>
-                  {t.finalizePurchase}
-                </AppText>
+                <IconButton
+                  icon="checkmark"
+                  label={t.finalizePurchase}
+                  tone="primary"
+                  size="sm"
+                  onPress={onPurchase}
+                />
               ) : null}
-              <AppText variant="caption" className="font-semibold" style={{ color: actionColor }} onPress={onEdit}>
-                {t.edit}
-              </AppText>
+              <IconButton
+                icon="pencil-outline"
+                label={t.edit}
+                size="sm"
+                onPress={onEdit}
+              />
               {canRemove ? (
-                <AppText variant="caption" className="font-semibold" style={{ color: palette.danger }} onPress={onRemove}>
-                  {t.remove}
-                </AppText>
+                <IconButton
+                  icon="trash-outline"
+                  label={t.remove}
+                  tone="danger"
+                  size="sm"
+                  onPress={onRemove}
+                />
               ) : null}
             </>
           ) : purchased && canPurchase && onPurchase ? (
-            <AppText variant="caption" className="font-semibold" style={{ color: actionColor }} onPress={onPurchase}>
-              {t.editPurchase}
-            </AppText>
+            <IconButton
+              icon="pencil-outline"
+              label={t.editPurchase}
+              size="sm"
+              onPress={onPurchase}
+            />
           ) : null}
         </View>
       </View>

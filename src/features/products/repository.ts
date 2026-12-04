@@ -5,10 +5,18 @@ import {
   mutateLocalData,
   readLocalData,
   watchLocalRows,
+  type LocalData,
 } from '@/services/local/db';
 import { normalizeText } from '@/utils/search';
 import { createId } from '@/utils/id';
 import type { ProductFormValues } from '@/utils/validation';
+
+const byName = (a: Product, b: Product) => a.name.localeCompare(b.name);
+
+/** Pure selector shared by every catalog consumer through `useLocalQuery`. */
+export function selectProducts(data: LocalData): Product[] {
+  return [...data.products].sort(byName);
+}
 
 export function watchProducts(
   _householdId: string,
@@ -17,7 +25,7 @@ export function watchProducts(
 ): () => void {
   return watchLocalRows(
     (data) => data.products,
-    (products) => listener([...products].sort((a, b) => a.name.localeCompare(b.name))),
+    (products) => listener([...products].sort(byName)),
     onError,
   );
 }
