@@ -2,6 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import { readLocalData } from '@/services/local/db';
+import type { AppSettings } from '@/types';
 import { buildAllDataCsv } from '@/utils/csv';
 
 function fileName(timestamp: number): string {
@@ -11,10 +12,13 @@ function fileName(timestamp: number): string {
 }
 
 /** Writes to the app's document directory and opens the native share sheet. */
-export async function exportAllDataCsv(displayName: string): Promise<string> {
+export async function exportAllDataCsv(
+  displayName: string,
+  preferences?: AppSettings,
+): Promise<string> {
   const data = await readLocalData();
   const now = Date.now();
-  const csv = buildAllDataCsv(data, displayName, now);
+  const csv = buildAllDataCsv(data, displayName, now, preferences);
   const file = new File(Paths.document, fileName(now));
   if (file.exists) file.delete();
   file.create();

@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react';
+import { useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components/common/AppText';
 import { Card } from '@/components/common/Card';
@@ -49,12 +50,16 @@ function RateRow({
 /**
  * Read-only market snapshot. The app never lets users override these values,
  * so savings are always valued from the latest fetched FX and gold prices.
+ *
+ * Collapsed by default: rates are reference data, not part of the savings
+ * workflow, so they stay out of the way until the user asks for them.
  */
 export function LiveRatesPanel() {
   const t = useStrings();
   const { palette } = useAppTheme();
   const currency = usePreferencesStore((state) => state.currency);
   const { rates, loading } = useRates();
+  const [expanded, setExpanded] = useState(false);
 
   const currencyRows = CURRENCIES.filter((code) => code !== currency).map((code) => ({
     code: code as CurrencyCode,
@@ -68,12 +73,21 @@ export function LiveRatesPanel() {
 
   return (
     <Card className="mb-5" tint={palette.primary}>
-      <View className="mb-3 flex-row items-start justify-between gap-3">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={expanded ? t.showLess : t.showMore}
+        testID="live-rates-toggle"
+        onPress={() => setExpanded((value) => !value)}
+        className="-m-1 flex-row items-start gap-3 rounded-xl p-1 active:opacity-70"
+      >
         <View className="min-w-0 flex-1">
           <AppText variant="heading">{t.liveRates}</AppText>
-          <AppText variant="caption" muted className="mt-0.5 text-[11px]">
-            {t.liveRatesHint}
-          </AppText>
+          {expanded ? (
+            <AppText variant="caption" muted className="mt-0.5 text-[11px]">
+              {t.liveRatesHint}
+            </AppText>
+          ) : null}
         </View>
         <View
           className="rounded-full px-2 py-0.5"
@@ -83,45 +97,54 @@ export function LiveRatesPanel() {
             {t.live}
           </AppText>
         </View>
-      </View>
+        <Ionicons
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={palette.textMuted}
+        />
+      </Pressable>
 
-      {rates ? (
-        <>
-          <AppText variant="label" muted className="mb-1 text-[10px]">
-            {t.currencyRates}
-          </AppText>
-          {currencyRows.map((row, index) => (
-            <RateRow
-              key={row.code}
-              label={`1 ${row.code}`}
-              value={row.value}
-              icon="swap-horizontal-outline"
-              first={index === 0}
-            />
-          ))}
+      {expanded ? (
+        <View className="mt-3">
+          {rates ? (
+            <>
+              <AppText variant="label" muted className="mb-1 text-[10px]">
+                {t.currencyRates}
+              </AppText>
+              {currencyRows.map((row, index) => (
+                <RateRow
+                  key={row.code}
+                  label={`1 ${row.code}`}
+                  value={row.value}
+                  icon="swap-horizontal-outline"
+                  first={index === 0}
+                />
+              ))}
 
-          <AppText variant="label" muted className="mb-1 mt-3 text-[10px]">
-            {t.goldRates}
-          </AppText>
-          {goldRows.map((row, index) => (
-            <RateRow
-              key={row.karat}
-              label={t.goldKaratPrice.replace('{karat}', String(row.karat))}
-              value={row.value}
-              icon="sparkles-outline"
-              first={index === 0}
-            />
-          ))}
+              <AppText variant="label" muted className="mb-1 mt-3 text-[10px]">
+                {t.goldRates}
+              </AppText>
+              {goldRows.map((row, index) => (
+                <RateRow
+                  key={row.karat}
+                  label={t.goldKaratPrice.replace('{karat}', String(row.karat))}
+                  value={row.value}
+                  icon="sparkles-outline"
+                  first={index === 0}
+                />
+              ))}
 
-          <AppText variant="caption" muted className="mt-3 text-[10px]">
-            {`${t.ratesUpdated} ${formatTime(rates.fetchedAt)}`}
-          </AppText>
-        </>
-      ) : (
-        <AppText variant="caption" muted>
-          {loading ? t.loadingRates : t.ratesUnavailable}
-        </AppText>
-      )}
+              <AppText variant="caption" muted className="mt-3 text-[10px]">
+                {`${t.ratesUpdated} ${formatTime(rates.fetchedAt)}`}
+              </AppText>
+            </>
+          ) : (
+            <AppText variant="caption" muted>
+              {loading ? t.loadingRates : t.ratesUnavailable}
+            </AppText>
+          )}
+        </View>
+      ) : null}
     </Card>
   );
 }

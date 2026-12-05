@@ -74,4 +74,33 @@ describe('buildAllDataCsv', () => {
     expect(csv).toContain('"Rice"');
     expect(csv).toContain('"2026-12-01T10:30:00.000Z"');
   });
+
+  it('includes preferences and the audit fields of every record', () => {
+    const data = emptyData();
+    data.shoppingLists.push({
+      id: 'list-1',
+      householdId: 'local-household',
+      name: 'Weekly',
+      status: 'active',
+      createdBy: 'local-user',
+      createdAt: now,
+      updatedAt: now,
+      updatedBy: 'local-user',
+      itemCount: 0,
+      purchasedCount: 0,
+      estimatedTotalMinor: 0,
+      actualTotalMinor: 0,
+    });
+
+    const csv = buildAllDataCsv(data, 'Ahmed', now, {
+      theme: 'dark',
+      currency: 'EGP',
+      language: 'ar',
+      hideAmounts: true,
+    });
+
+    expect(csv).toContain('# preferences');
+    expect(csv).toContain('"dark","EGP","ar","true"');
+    expect(csv).toContain('"local-household"');
+  });
 });

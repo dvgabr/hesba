@@ -38,7 +38,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 
 ## Verification `[x]`
 - `npx tsc --noEmit`, `npx expo lint`, `npm test` and `npx expo export --platform web` pass
-- 33 test suites / 118 tests cover pure logic and local repository behavior
+- 35 test suites / 125 tests cover pure logic, local repository behavior, backup round-trips and navigation
 
 ## Remaining `[ ]`
 - Real-device smoke test for CSV share sheet and AsyncStorage restart persistence

@@ -74,36 +74,43 @@ function normalizeCategories(stored: Category[], now: number): Category[] {
   });
 }
 
+/**
+ * Brings any stored or imported document up to the current shape. Used by both
+ * the startup read and backup restore so a restored file is normalized exactly
+ * like data written by this version of the app.
+ */
+function normalizeData(value: Partial<LocalData>, now: number): LocalData {
+  const storedProducts = array<Product>(value.products);
+  const products = value.seededProducts === true
+    ? storedProducts
+    : mergeSeedProducts(storedProducts, now, LOCAL_HOUSEHOLD_ID, LOCAL_USER_ID);
+  return {
+    version: 1,
+    categories: normalizeCategories(array<Category>(value.categories), now),
+    shoppingLists: array<ShoppingList>(value.shoppingLists),
+    items: array<ShoppingListItem>(value.items),
+    products,
+    purchases: array<Purchase>(value.purchases),
+    purchaseIntents: array<PurchaseIntent>(value.purchaseIntents),
+    savings: array<SavingsAsset>(value.savings).map((asset) => ({
+      ...asset,
+      // Records saved before per-record currencies existed were all EGP.
+      currency: asset.currency ?? DEFAULT_CURRENCY,
+    })),
+    dues: array<Due>(value.dues).map((due) => ({
+      ...due,
+      // Older or hand-edited records must still be safe to summarize.
+      payments: Array.isArray(due.payments) ? due.payments : [],
+    })),
+    activityLogs: array<ActivityLog>(value.activityLogs),
+    seededProducts: true,
+  };
+}
+
 function parseData(raw: string | null): LocalData {
   if (!raw) return emptyData(Date.now());
   try {
-    const value = JSON.parse(raw) as Partial<LocalData>;
-    const now = Date.now();
-    const storedProducts = array<Product>(value.products);
-    const products = value.seededProducts === true
-      ? storedProducts
-      : mergeSeedProducts(storedProducts, now, LOCAL_HOUSEHOLD_ID, LOCAL_USER_ID);
-    return {
-      version: 1,
-      categories: normalizeCategories(array<Category>(value.categories), now),
-      shoppingLists: array<ShoppingList>(value.shoppingLists),
-      items: array<ShoppingListItem>(value.items),
-      products,
-      purchases: array<Purchase>(value.purchases),
-      purchaseIntents: array<PurchaseIntent>(value.purchaseIntents),
-      savings: array<SavingsAsset>(value.savings).map((asset) => ({
-        ...asset,
-        // Records saved before per-record currencies existed were all EGP.
-        currency: asset.currency ?? DEFAULT_CURRENCY,
-      })),
-      dues: array<Due>(value.dues).map((due) => ({
-        ...due,
-        // Older or hand-edited records must still be safe to summarize.
-        payments: Array.isArray(due.payments) ? due.payments : [],
-      })),
-      activityLogs: array<ActivityLog>(value.activityLogs),
-      seededProducts: true,
-    };
+    return normalizeData(JSON.parse(raw) as Partial<LocalData>, Date.now());
   } catch {
     return emptyData(Date.now());
   }
@@ -214,6 +221,16 @@ export async function mutateLocalData<T>(mutator: (data: LocalData) => T): Promi
   publish();
   await persist();
   return result;
+}
+
+/**
+ * Replaces the whole document. Used by backup restore: the new state is
+ * normalized, published so every mounted screen re-reads it, then persisted.
+ */
+export async function replaceLocalData(next: LocalData): Promise<void> {
+  cache = normalizeData(next, Date.now());
+  publish();
+  await persist();
 }
 
 export function logActivity(

@@ -1,0 +1,135 @@
+import type { LocalData } from '@/services/local/db';
+import {
+  BACKUP_FORMAT,
+  BACKUP_VERSION,
+  backupSummary,
+  backupToLocalData,
+  buildBackup,
+  parseBackup,
+} from '@/utils/backup';
+
+const now = new Date('2026-12-01T10:30:00.000Z').getTime();
+
+function data(): LocalData {
+  return {
+    version: 1,
+    categories: [
+      {
+        id: 'groceries',
+        householdId: 'local-household',
+        name: 'Groceries',
+        nameAr: 'بقالة',
+        icon: 'basket',
+        color: '#0f766e',
+        isActive: true,
+        isDefault: true,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    shoppingLists: [
+      {
+        id: 'list-1',
+        householdId: 'local-household',
+        name: 'Weekly',
+        status: 'active',
+        createdBy: 'local-user',
+        createdAt: now,
+        updatedAt: now,
+        updatedBy: 'local-user',
+        itemCount: 1,
+        purchasedCount: 0,
+        estimatedTotalMinor: 1250,
+        actualTotalMinor: 0,
+      },
+    ],
+    items: [],
+    products: [],
+    purchases: [],
+    purchaseIntents: [],
+    savings: [
+      {
+        id: 'saving-1',
+        householdId: 'local-household',
+        kind: 'gold',
+        name: 'Ring',
+        currency: 'EGP',
+        amountMinor: 500000,
+        grams: 5,
+        karat: 21,
+        createdBy: 'local-user',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    dues: [
+      {
+        id: 'due-1',
+        householdId: 'local-household',
+        type: 'payable',
+        person: 'Landlord',
+        amountMinor: 100000,
+        category: 'debt',
+        payments: [
+          { id: 'payment-1', amountMinor: 25000, paidAt: now, createdAt: now },
+        ],
+        createdBy: 'local-user',
+        updatedBy: 'local-user',
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    activityLogs: [],
+    seededProducts: true,
+  };
+}
+
+const preferences = { theme: 'dark' as const, currency: 'EGP' as const, language: 'ar' as const, hideAmounts: true };
+
+describe('backup', () => {
+  it('round-trips the whole database through JSON', () => {
+    const payload = buildBackup(data(), { displayName: 'Ahmed', preferences }, now);
+    const restored = parseBackup(JSON.stringify(payload));
+
+    expect(restored.format).toBe(BACKUP_FORMAT);
+    expect(restored.version).toBe(BACKUP_VERSION);
+    expect(restored.profile.displayName).toBe('Ahmed');
+    expect(restored.preferences.language).toBe('ar');
+    expect(restored.data.shoppingLists).toHaveLength(1);
+    expect(restored.data.savings[0]?.grams).toBe(5);
+    expect(restored.data.dues[0]?.payments).toHaveLength(1);
+  });
+
+  it('normalizes a restored backup without merging the seed catalog', () => {
+    const restored = backupToLocalData(
+      parseBackup(JSON.stringify(buildBackup(data(), { displayName: 'Ahmed', preferences }, now))),
+    );
+
+    expect(restored.products).toEqual([]);
+    expect(restored.seededProducts).toBe(true);
+    expect(restored.categories).toHaveLength(1);
+  });
+
+  it('rejects files that are not backups', () => {
+    expect(() => parseBackup('{"hello":"world"}')).toThrow();
+    expect(() => parseBackup('not json at all')).toThrow();
+  });
+
+  it('rejects a backup from a newer format version', () => {
+    const payload = buildBackup(data(), { displayName: 'Ahmed', preferences }, now);
+
+    expect(() => parseBackup(JSON.stringify({ ...payload, version: 99 }))).toThrow();
+  });
+
+  it('summarizes what a restore replaces', () => {
+    const payload = buildBackup(data(), { displayName: 'Ahmed', preferences }, now);
+
+    expect(backupSummary(payload)).toEqual({
+      lists: 1,
+      products: 0,
+      purchases: 0,
+      savings: 1,
+      dues: 1,
+    });
+  });
+});

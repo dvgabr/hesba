@@ -1,4 +1,5 @@
 import type { LocalData } from '@/services/local/db';
+import type { AppSettings } from '@/types';
 import { dueSummary } from './dues';
 import { fromMinor } from './money';
 
@@ -26,8 +27,19 @@ function iso(timestamp: number | undefined): string {
   return timestamp ? new Date(timestamp).toISOString() : '';
 }
 
-/** One spreadsheet file with a clearly labelled section per local entity. */
-export function buildAllDataCsv(data: LocalData, displayName: string, generatedAt = Date.now()): string {
+/**
+ * One spreadsheet file with a clearly labelled section per local entity.
+ *
+ * Every field of every record is exported (including household ids, audit
+ * fields and correction history) so this file is a complete, human-readable
+ * report. Use the JSON backup to restore a device; this CSV is for accounting.
+ */
+export function buildAllDataCsv(
+  data: LocalData,
+  displayName: string,
+  generatedAt = Date.now(),
+  preferences?: AppSettings,
+): string {
   const lines: string[] = [
     '# Family Expenses local data export',
     cell('generatedAt') + ',' + cell(iso(generatedAt)),
@@ -38,77 +50,96 @@ export function buildAllDataCsv(data: LocalData, displayName: string, generatedA
     ['local-user', displayName, 'local-household'],
   ]));
 
+  if (preferences) {
+    lines.push(...section('preferences', ['theme', 'currency', 'language', 'hideAmounts'], [
+      [preferences.theme, preferences.currency, preferences.language, preferences.hideAmounts],
+    ]));
+  }
+
   lines.push(...section('shoppingLists', [
-    'id', 'name', 'description', 'shoppingDate', 'status', 'createdBy', 'createdAt', 'updatedAt',
-    'itemCount', 'purchasedCount', 'estimatedTotal', 'actualTotal',
+    'id', 'householdId', 'name', 'description', 'shoppingDate', 'status', 'createdBy', 'createdAt',
+    'updatedAt', 'updatedBy', 'completedAt', 'itemCount', 'purchasedCount', 'estimatedTotal',
+    'actualTotal',
   ], data.shoppingLists.map((list) => [
-    list.id, list.name, list.description, list.shoppingDate, list.status, list.createdBy,
-    iso(list.createdAt), iso(list.updatedAt), list.itemCount, list.purchasedCount,
-    money(list.estimatedTotalMinor), money(list.actualTotalMinor),
+    list.id, list.householdId, list.name, list.description, list.shoppingDate, list.status,
+    list.createdBy, iso(list.createdAt), iso(list.updatedAt), list.updatedBy,
+    iso(list.completedAt), list.itemCount, list.purchasedCount, money(list.estimatedTotalMinor),
+    money(list.actualTotalMinor),
   ])));
 
   lines.push(...section('shoppingListItems', [
-    'id', 'listId', 'productId', 'productName', 'quantity', 'unit', 'customUnit', 'categoryId',
-    'notes', 'status', 'addedBy', 'addedAt', 'updatedAt', 'purchaseId', 'actualQuantity',
-    'actualPrice', 'purchasedBy', 'purchasedAt', 'storeName',
+    'id', 'householdId', 'listId', 'productId', 'productName', 'quantity', 'unit', 'customUnit',
+    'categoryId', 'notes', 'status', 'addedBy', 'addedAt', 'updatedAt', 'updatedBy', 'purchaseId',
+    'actualQuantity', 'actualPrice', 'actualUnitPrice', 'purchasedBy', 'purchasedAt', 'storeName',
   ], data.items.map((item) => [
-    item.id, item.listId, item.productId, item.productNameSnapshot, item.quantity, item.unit,
-    item.customUnit, item.categoryId, item.notes, item.status, item.addedBy, iso(item.addedAt),
-    iso(item.updatedAt), item.purchaseId, item.actualQuantity, money(item.actualPriceMinor),
+    item.id, item.householdId, item.listId, item.productId, item.productNameSnapshot,
+    item.quantity, item.unit, item.customUnit, item.categoryId, item.notes, item.status,
+    item.addedBy, iso(item.addedAt), iso(item.updatedAt), item.updatedBy, item.purchaseId,
+    item.actualQuantity, money(item.actualPriceMinor), money(item.actualUnitPriceMinor),
     item.purchasedBy, iso(item.purchasedAt), item.storeName,
   ])));
 
   lines.push(...section('products', [
-    'id', 'name', 'normalizedNames', 'categoryId', 'defaultUnit', 'customUnit',
-    'lastKnownPrice', 'lastPurchasedAt', 'createdBy', 'createdAt', 'updatedAt', 'isActive', 'purchaseCount',
+    'id', 'householdId', 'name', 'nameEn', 'nameAr', 'normalizedNames', 'categoryId',
+    'defaultUnit', 'customUnit', 'imageUrl', 'lastKnownPrice', 'lastPurchasedAt', 'createdBy',
+    'createdAt', 'updatedAt', 'isActive', 'purchaseCount', 'isFavorite',
   ], data.products.map((product) => [
-    product.id, product.name, product.normalizedNames.join('|'),
-    product.categoryId, product.defaultUnit, product.customUnit, money(product.lastKnownPriceMinor),
-    iso(product.lastPurchasedAt), product.createdBy, iso(product.createdAt), iso(product.updatedAt),
-    product.isActive, product.purchaseCount,
+    product.id, product.householdId, product.name, product.nameEn, product.nameAr,
+    product.normalizedNames.join('|'), product.categoryId, product.defaultUnit,
+    product.customUnit, product.imageUrl, money(product.lastKnownPriceMinor),
+    iso(product.lastPurchasedAt), product.createdBy, iso(product.createdAt),
+    iso(product.updatedAt), product.isActive, product.purchaseCount, product.isFavorite,
   ])));
 
   lines.push(...section('purchases', [
-    'id', 'operationId', 'itemId', 'productId', 'productName', 'outcome', 'quantity', 'unit',
-    'customUnit', 'totalPrice', 'unitPrice', 'purchasedAt', 'purchasedBy', 'shoppingListId',
-    'categoryId', 'storeName', 'notes', 'correctionOf',
+    'id', 'householdId', 'operationId', 'itemId', 'productId', 'productName', 'outcome',
+    'quantity', 'unit', 'customUnit', 'totalPrice', 'unitPrice', 'purchasedAt', 'purchasedBy',
+    'shoppingListId', 'categoryId', 'storeName', 'notes', 'correctionOf',
+    'previousTotalPrice', 'previousUnitPrice', 'correctedAt',
   ], data.purchases.map((purchase) => [
-    purchase.id, purchase.operationId, purchase.itemId, purchase.productId,
+    purchase.id, purchase.householdId, purchase.operationId, purchase.itemId, purchase.productId,
     purchase.productNameSnapshot, purchase.outcome, purchase.quantity, purchase.unit,
     purchase.customUnit, money(purchase.totalPriceMinor), money(purchase.unitPriceMinor),
     iso(purchase.purchasedAt), purchase.purchasedBy, purchase.shoppingListId,
     purchase.categoryId, purchase.storeName, purchase.notes, purchase.correctionOf,
+    money(purchase.previousTotalPriceMinor), money(purchase.previousUnitPriceMinor),
+    iso(purchase.correctedAt),
   ])));
 
   lines.push(...section('purchaseIntents', [
-    'id', 'itemId', 'listId', 'productId', 'productName', 'outcome', 'quantity', 'requestedQuantity',
-    'unit', 'totalPrice', 'categoryId', 'status', 'requestedBy', 'createdAt', 'processedAt',
-    'purchaseId',
+    'id', 'householdId', 'itemId', 'listId', 'productId', 'productName', 'outcome', 'quantity',
+    'requestedQuantity', 'unit', 'customUnit', 'totalPrice', 'categoryId', 'storeName', 'notes',
+    'status', 'requestedBy', 'createdAt', 'processedAt', 'purchaseId', 'error',
   ], data.purchaseIntents.map((intent) => [
-    intent.id, intent.itemId, intent.listId, intent.productId, intent.productNameSnapshot,
-    intent.outcome, intent.quantity, intent.requestedQuantity, intent.unit,
-    money(intent.totalPriceMinor), intent.categoryId, intent.status, intent.requestedBy,
-    iso(intent.createdAt), iso(intent.processedAt), intent.purchaseId,
+    intent.id, intent.householdId, intent.itemId, intent.listId, intent.productId,
+    intent.productNameSnapshot, intent.outcome, intent.quantity, intent.requestedQuantity,
+    intent.unit, intent.customUnit, money(intent.totalPriceMinor), intent.categoryId,
+    intent.storeName, intent.notes, intent.status, intent.requestedBy, iso(intent.createdAt),
+    iso(intent.processedAt), intent.purchaseId, intent.error,
   ])));
 
   lines.push(...section('savings', [
-    'id', 'kind', 'name', 'currency', 'value', 'grams', 'karat', 'pricePerGram', 'place',
-    'notes', 'createdBy', 'createdAt', 'updatedAt',
+    'id', 'householdId', 'kind', 'name', 'currency', 'value', 'grams', 'karat', 'pricePerGram',
+    'originalBaseValue', 'originalBaseCurrency', 'place', 'notes', 'createdBy', 'createdAt',
+    'updatedAt',
   ], data.savings.map((asset) => [
-    asset.id, asset.kind, asset.name, asset.currency, money(asset.amountMinor), asset.grams,
-    asset.karat, money(asset.pricePerGramMinor), asset.place, asset.notes, asset.createdBy,
-    iso(asset.createdAt), iso(asset.updatedAt),
+    asset.id, asset.householdId, asset.kind, asset.name, asset.currency,
+    money(asset.amountMinor), asset.grams, asset.karat, money(asset.pricePerGramMinor),
+    money(asset.originalBaseValueMinor), asset.originalBaseCurrency, asset.place, asset.notes,
+    asset.createdBy, iso(asset.createdAt), iso(asset.updatedAt),
   ])));
 
   lines.push(...section('dues', [
-    'id', 'type', 'person', 'amount', 'description', 'dueDate', 'category', 'notes',
-    'paid', 'remaining', 'status', 'overdue', 'createdBy', 'createdAt', 'updatedAt',
+    'id', 'householdId', 'type', 'person', 'amount', 'description', 'dueDate', 'category',
+    'notes', 'paid', 'remaining', 'status', 'overdue', 'createdBy', 'updatedBy', 'createdAt',
+    'updatedAt',
   ], data.dues.map((due) => {
     const summary = dueSummary(due);
     return [
-      due.id, due.type, due.person, money(due.amountMinor), due.description, due.dueDate,
-      due.category, due.notes, money(summary.paidMinor), money(summary.remainingMinor),
-      summary.status, summary.isOverdue, due.createdBy, iso(due.createdAt), iso(due.updatedAt),
+      due.id, due.householdId, due.type, due.person, money(due.amountMinor), due.description,
+      due.dueDate, due.category, due.notes, money(summary.paidMinor),
+      money(summary.remainingMinor), summary.status, summary.isOverdue, due.createdBy,
+      due.updatedBy, iso(due.createdAt), iso(due.updatedAt),
     ];
   })));
 
@@ -120,17 +151,20 @@ export function buildAllDataCsv(data: LocalData, displayName: string, generatedA
   ]))));
 
   lines.push(...section('categories', [
-    'id', 'name', 'icon', 'color', 'isActive', 'isDefault', 'createdAt', 'updatedAt',
+    'id', 'householdId', 'name', 'nameAr', 'icon', 'color', 'isActive', 'isDefault', 'createdAt',
+    'updatedAt',
   ], data.categories.map((category) => [
-    category.id, category.name, category.icon, category.color,
-    category.isActive, category.isDefault, iso(category.createdAt), iso(category.updatedAt),
+    category.id, category.householdId, category.name, category.nameAr, category.icon,
+    category.color, category.isActive, category.isDefault, iso(category.createdAt),
+    iso(category.updatedAt),
   ])));
 
   lines.push(...section('activityLog', [
-    'id', 'action', 'entityType', 'entityId', 'performedBy', 'createdAt', 'metadata',
+    'id', 'householdId', 'action', 'entityType', 'entityId', 'performedBy', 'createdAt',
+    'metadata',
   ], data.activityLogs.map((entry) => [
-    entry.id, entry.action, entry.entityType, entry.entityId, entry.performedBy,
-    iso(entry.createdAt), JSON.stringify(entry.metadata),
+    entry.id, entry.householdId, entry.action, entry.entityType, entry.entityId,
+    entry.performedBy, iso(entry.createdAt), JSON.stringify(entry.metadata),
   ])));
 
   return `\ufeff${lines.join('\r\n')}`;

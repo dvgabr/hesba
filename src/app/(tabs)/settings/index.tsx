@@ -17,7 +17,10 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { exportAllDataCsv } from '@/services/export/csv';
+import { replaceLocalData } from '@/services/local/db';
+import { exportFullBackup, pickBackupFile } from '@/services/transfer/backup';
 import { importShoppingListFromFile } from '@/services/transfer/listFiles';
+import { backupSummary, backupToLocalData, type BackupFile } from '@/utils/backup';
 import { COLORS } from '@/theme';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
@@ -33,6 +36,8 @@ export default function SettingsScreen() {
   const t = useStrings();
   const { isDark, palette } = useAppTheme();
   const [exporting, setExporting] = useState(false);
+  const [exportingBackup, setExportingBackup] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const displayName = useSessionStore((state) => state.session.displayName);
@@ -43,7 +48,9 @@ export default function SettingsScreen() {
   const theme = usePreferencesStore((state) => state.theme);
   const currency = usePreferencesStore((state) => state.currency);
   const language = usePreferencesStore((state) => state.language);
+  const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
   const setTheme = usePreferencesStore((state) => state.setTheme);
+  const setHideAmounts = usePreferencesStore((state) => state.setHideAmounts);
   const setCurrency = usePreferencesStore((state) => state.setCurrency);
   const setLanguage = usePreferencesStore((state) => state.setLanguage);
 
@@ -71,12 +78,75 @@ export default function SettingsScreen() {
   const exportData = async () => {
     setExporting(true);
     try {
-      await exportAllDataCsv(displayName);
+      await exportAllDataCsv(displayName, { theme, currency, language, hideAmounts });
       Alert.alert(t.exportCsv, t.exportSuccess);
     } catch (error) {
       Alert.alert(t.exportCsv, friendlyError(error, t.exportError));
     } finally {
       setExporting(false);
+    }
+  };
+
+  const exportBackup = async () => {
+    setExportingBackup(true);
+    try {
+      await exportFullBackup({
+        displayName,
+        preferences: { theme, currency, language, hideAmounts },
+      });
+      Alert.alert(t.fullBackup, t.backupExportSuccess);
+    } catch (error) {
+      Alert.alert(t.fullBackup, friendlyError(error, t.backupExportError));
+    } finally {
+      setExportingBackup(false);
+    }
+  };
+
+  const applyBackup = async (backup: BackupFile) => {
+    try {
+      await replaceLocalData(backupToLocalData(backup));
+      setTheme(backup.preferences.theme);
+      setCurrency(backup.preferences.currency);
+      setLanguage(backup.preferences.language);
+      setHideAmounts(backup.preferences.hideAmounts);
+      const restoredName = backup.profile.displayName.trim();
+      if (restoredName) {
+        setDisplayName(restoredName);
+        setNameDraft(restoredName);
+      }
+      Alert.alert(t.restoreBackup, t.restoreSuccess);
+    } catch (error) {
+      Alert.alert(t.restoreBackup, friendlyError(error, t.restoreError));
+    }
+  };
+
+  const restoreBackup = async () => {
+    setRestoring(true);
+    try {
+      const backup = await pickBackupFile();
+      if (!backup) return;
+      const summary = backupSummary(backup);
+      Alert.alert(
+        t.restoreBackup,
+        `${t.restoreWarning}\n\n${t.restoreContents
+          .replace('{lists}', String(summary.lists))
+          .replace('{products}', String(summary.products))
+          .replace('{purchases}', String(summary.purchases))
+          .replace('{savings}', String(summary.savings))
+          .replace('{dues}', String(summary.dues))}`,
+        [
+          { text: t.cancel, style: 'cancel' },
+          {
+            text: t.restoreAction,
+            style: 'destructive',
+            onPress: () => void applyBackup(backup),
+          },
+        ],
+      );
+    } catch (error) {
+      Alert.alert(t.restoreBackup, friendlyError(error, t.restoreError));
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -274,6 +344,56 @@ export default function SettingsScreen() {
         />
       </Card>
 
+      <Card className="mb-4" tint={COLORS.blue}>
+        <View className="mb-3 flex-row items-center gap-2">
+          <Ionicons name="archive-outline" size={16} color={COLORS.blue} />
+          <AppText variant="heading" className="text-[15px]">
+            {t.fullBackup}
+          </AppText>
+        </View>
+        <AppText variant="caption" muted className="mb-3">
+          {t.fullBackupHint}
+        </AppText>
+        <PrimaryButton
+          label={t.exportBackup}
+          icon="cloud-download-outline"
+          variant="secondary"
+          loading={exportingBackup}
+          onPress={() => void exportBackup()}
+          testID="export-backup-button"
+        />
+        <View className="mt-2">
+          <PrimaryButton
+            label={t.restoreBackup}
+            icon="cloud-upload-outline"
+            variant="secondary"
+            loading={restoring}
+            onPress={() => void restoreBackup()}
+            testID="import-backup-button"
+          />
+        </View>
+      </Card>
+
+      <Card className="mb-4" tint={COLORS.blue}>
+        <View className="mb-3 flex-row items-center gap-2">
+          <Ionicons name="cloud-upload-outline" size={16} color={COLORS.blue} />
+          <AppText variant="heading" className="text-[15px]">
+            {t.importList}
+          </AppText>
+        </View>
+        <AppText variant="caption" muted className="mb-3">
+          {t.importListHint}
+        </AppText>
+        <PrimaryButton
+          label={t.importList}
+          icon="document-attach-outline"
+          variant="secondary"
+          loading={importing}
+          onPress={() => void importList()}
+          testID="import-list-button"
+        />
+      </Card>
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t.aboutUs}
@@ -348,26 +468,6 @@ export default function SettingsScreen() {
         </View>
         <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
       </Pressable>
-
-      <Card className="mb-4" tint={COLORS.blue}>
-        <View className="mb-3 flex-row items-center gap-2">
-          <Ionicons name="cloud-upload-outline" size={16} color={COLORS.blue} />
-          <AppText variant="heading" className="text-[15px]">
-            {t.importList}
-          </AppText>
-        </View>
-        <AppText variant="caption" muted className="mb-3">
-          {t.importListHint}
-        </AppText>
-        <PrimaryButton
-          label={t.importList}
-          icon="document-attach-outline"
-          variant="secondary"
-          loading={importing}
-          onPress={() => void importList()}
-          testID="import-list-button"
-        />
-      </Card>
     </Screen>
   );
 }
