@@ -20,6 +20,7 @@ interface BackToHomeButtonProps {
 const TAB_ROOTS: Record<string, Href> = {
   home: '/(tabs)/home',
   list: '/(tabs)/list',
+  'quick-add': '/(tabs)/quick-add',
   product: '/(tabs)/product',
   expenses: '/(tabs)/expenses',
   savings: '/(tabs)/savings',

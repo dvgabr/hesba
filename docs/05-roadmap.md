@@ -36,9 +36,23 @@ Status legend: `[x]` implemented, `[ ]` next.
 - Payable/receivable dues with partial and full payments, filters, per-person balances and payment history
 - Dues and savings included in the CSV export
 
+## Quick add `[x]`
+- Floating action anchored to the bottom-start corner (left in English, right in Arabic) with a small bounce animation; hidden on detail/form screens, while the keyboard is open, and on the quick-add screen itself
+- Also listed in the drawer and available as a button inside each open list
+- The floating action opens a list picker for active/draft lists; opening from a list fixes that list and returns there
+- Free-text parser for English and Arabic lines, including Arabic-Indic digits, unit aliases and optional prices
+- Voice input via `expo-speech-recognition` on iOS, Android and supported browsers; the native package is loaded lazily so Expo Go or an older binary shows "not available" instead of crashing. Spoken numbers are converted to digits ("two kilos… fifty" / "كيلوين… بخمسين") before parsing
+- Microphone permission is checked without prompting on open and requested on the first tap. A still-requestable denial shows a retry message; a permanent block switches the button to `mic-off`, explains the fix and offers **Open settings** on native (browser site permissions on web)
+- Live preview shows the resolved name, quantity, unit, inferred category and whether the line is a purchase
+- Missing catalog products are created directly; existing products are reused by normalized name, plural form or a conservative one-letter typo (`tomoto` → `Tomato`)
+- A line with a price creates the item, a finalized purchase, the expense and the price-history entry immediately; a line without a price becomes a pending item
+- The batch is written in one local mutation and is refused for completed/archived lists
+
 ## Verification `[x]`
 - `npx tsc --noEmit`, `npx expo lint`, `npm test` and `npx expo export --platform web` pass
-- 35 test suites / 125 tests cover pure logic, local repository behavior, backup round-trips and navigation
+- 41 test suites / 153 tests cover pure logic, local repository behavior, quick add parsing/matching, spoken number conversion, permission states, backup round-trips and navigation
+- Browser-verified floating quick-add action, list picker, English/Arabic preview, purchase write, blocked-microphone messaging and recovery; voice recognition needs a development build for native speech modules
+- The speech package is validated before use, so a build whose package resolves without the native module reports "voice not available" instead of crashing on `addListener`
 
 ## Remaining `[ ]`
 - Real-device smoke test for CSV share sheet and AsyncStorage restart persistence

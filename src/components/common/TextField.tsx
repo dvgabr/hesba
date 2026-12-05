@@ -108,7 +108,7 @@ export function TextField({
             textAlign,
           }}
         />
-        {rightAccessory ? <View className="ms-2">{rightAccessory}</View> : null}
+        {rightAccessory ? <View className="ms-2 mt-2">{rightAccessory}</View> : null}
       </View>
       {error ? (
         <AppText variant="caption" className="mt-1" style={{ color: palette.danger }}>

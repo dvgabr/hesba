@@ -66,6 +66,7 @@ const shoppingListItemSchema = z.object({
   updatedAt: stamp,
   updatedBy: id,
   purchaseId: id.optional(),
+  expectedPriceMinor: money.optional(),
   actualQuantity: quantity.optional(),
   actualPriceMinor: money.optional(),
   actualUnitPriceMinor: money.optional(),

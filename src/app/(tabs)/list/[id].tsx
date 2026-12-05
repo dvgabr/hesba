@@ -174,6 +174,8 @@ export default function ListDetailScreen() {
 
   const openProductSelect = () =>
     router.push({ pathname: '/product/select', params: { listId: id, returnTo: pathname } });
+  const openQuickAdd = () =>
+    router.push({ pathname: '/list/quick-add', params: { listId: id } });
 
   return (
     <Screen testID="list-detail-screen">
@@ -262,12 +264,25 @@ export default function ListDetailScreen() {
 
       {unlocked ? (
         <View className="mb-4 gap-2">
-          <PrimaryButton
-            label={t.addProduct}
-            icon="add"
-            onPress={openProductSelect}
-            testID="list-add-product-button"
-          />
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.addProduct}
+                icon="add"
+                onPress={openProductSelect}
+                testID="list-add-product-button"
+              />
+            </View>
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.quickAdd}
+                icon="sparkles-outline"
+                variant="secondary"
+                onPress={openQuickAdd}
+                testID="list-quick-add-button"
+              />
+            </View>
+          </View>
           <View className="flex-row gap-2">
             {canManageList ? (
               <>

@@ -111,6 +111,8 @@ export interface ShoppingListItem {
   updatedAt: number;
   updatedBy: string;
   purchaseId?: string;
+  /** Price typed while planning (quick add); used for the estimate until purchased. */
+  expectedPriceMinor?: number;
   actualQuantity?: number;
   actualPriceMinor?: number;
   /** Unit price entered at purchase time; `actualPriceMinor` is quantity × this. */

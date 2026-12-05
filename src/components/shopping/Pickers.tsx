@@ -76,9 +76,12 @@ function ChoiceChips({
 export function UnitPicker({
   value,
   onChange,
+  units = QUANTITY_UNITS,
 }: {
   value: QuantityUnit;
   onChange: (unit: QuantityUnit) => void;
+  /** Restrict the offered units; defaults to every unit. */
+  units?: readonly QuantityUnit[];
 }) {
   const t = useStrings();
   const language = useLanguage();
@@ -88,7 +91,7 @@ export function UnitPicker({
       scrollable
       value={value}
       onChange={(next) => onChange(next as QuantityUnit)}
-      choices={QUANTITY_UNITS.map((unit) => ({
+      choices={units.map((unit) => ({
         value: unit,
         label:
           unit === "other"

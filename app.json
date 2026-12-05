@@ -49,7 +49,14 @@
           "style": "light"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow Hesba to use the microphone for voice quick add.",
+          "speechRecognitionPermission": "Allow Hesba to use speech recognition for voice quick add."
+        }
+      ]
     ],
     "extra": {
       "router": {

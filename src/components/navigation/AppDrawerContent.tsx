@@ -95,6 +95,13 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
       tabRoot: true,
     },
     {
+      href: '/(tabs)/quick-add',
+      label: t.quickAdd,
+      icon: 'flash-outline',
+      testID: 'drawer-quick-add',
+      tabRoot: true,
+    },
+    {
       href: '/(tabs)/product',
       label: t.products,
       icon: 'basket-outline',

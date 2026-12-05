@@ -263,7 +263,9 @@ export function recalculateListTotals(
   list.purchasedCount = items.filter((item) => item.status === 'purchased' || item.status === 'partially_purchased').length;
   list.actualTotalMinor = items.reduce((total, item) => total + (item.actualPriceMinor ?? 0), 0);
   list.estimatedTotalMinor = items.reduce((total, item) => {
-    if (item.status !== 'pending' || !item.productId) return total;
+    if (item.status !== 'pending') return total;
+    if (typeof item.expectedPriceMinor === 'number') return total + item.expectedPriceMinor;
+    if (!item.productId) return total;
     const product = productById.get(item.productId);
     const unitPrice = product?.lastKnownPriceMinor ?? 0;
     return total + Math.round(unitPrice * item.quantity);
