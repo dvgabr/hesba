@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useRates } from '@/hooks/useRates';
 import { useStrings } from '@/hooks/useStrings';
 import { usePreferencesStore } from '@/store/preferences';
+import { COLORS } from '@/theme';
 import { CURRENCIES, type CurrencyCode } from '@/types';
 import { formatTime } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
@@ -21,11 +22,13 @@ function RateRow({
   label,
   value,
   icon,
+  accent,
   first,
 }: {
   label: string;
   value: string;
   icon: IconName;
+  accent: string;
   first: boolean;
 }) {
   const { palette } = useAppTheme();
@@ -35,21 +38,58 @@ function RateRow({
       style={first ? undefined : { borderColor: palette.border }}
     >
       <View className="min-w-0 flex-1 flex-row items-center gap-2">
-        <Ionicons name={icon} size={14} color={palette.textMuted} />
+        <Ionicons name={icon} size={14} color={accent} />
         <AppText variant="caption" className="text-[12px]">
           {label}
         </AppText>
       </View>
-      <AppText variant="body" className="text-[13px] font-semibold" numberOfLines={1}>
+      <AppText
+        variant="body"
+        className="text-[13px] font-semibold"
+        numberOfLines={1}
+        style={{ writingDirection: 'ltr' }}
+      >
         {value}
       </AppText>
     </View>
   );
 }
 
+function RateCard({
+  title,
+  icon,
+  accent,
+  testID,
+  children,
+}: {
+  title: string;
+  icon: IconName;
+  accent: string;
+  testID: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card tint={accent} testID={testID}>
+      <View className="mb-1 flex-row items-center gap-2">
+        <View
+          className="h-8 w-8 items-center justify-center rounded-lg"
+          style={{ backgroundColor: `${accent}1A`, borderColor: accent, borderWidth: 1, marginStart: -2 }}
+        >
+          <Ionicons name={icon} size={16} color={accent} />
+        </View>
+        <AppText variant="heading" className="text-[14px]" style={{ color: accent }}>
+          {title}
+        </AppText>
+      </View>
+      {children}
+    </Card>
+  );
+}
+
 /**
- * Read-only market snapshot. The app never lets users override these values,
- * so savings are always valued from the latest fetched FX and gold prices.
+ * Read-only market snapshot split into two colour-coded cards: gold and
+ * currency. The app never lets users override these values, so savings are
+ * always valued from the latest fetched FX and gold prices.
  *
  * Collapsed by default: rates are reference data, not part of the savings
  * workflow, so they stay out of the way until the user asks for them.
@@ -72,28 +112,28 @@ export function LiveRatesPanel() {
   }));
 
   return (
-    <Card className="mb-5" tint={palette.primary}>
+    <View className="mb-5">
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         accessibilityLabel={expanded ? t.showLess : t.showMore}
         testID="live-rates-toggle"
         onPress={() => setExpanded((value) => !value)}
-        className="-m-1 flex-row items-start gap-3 rounded-xl p-1 active:opacity-70"
+        className="flex-row items-start gap-3 rounded-2xl border px-3 py-2.5 active:opacity-70"
+        style={{ borderColor: palette.border, backgroundColor: palette.surface }}
       >
         <View className="min-w-0 flex-1">
-          <AppText variant="heading">{t.liveRates}</AppText>
-          {expanded ? (
-            <AppText variant="caption" muted className="mt-0.5 text-[11px]">
-              {t.liveRatesHint}
-            </AppText>
-          ) : null}
+          <AppText variant="heading" className="text-[15px]">
+            {t.liveRates}
+          </AppText>
+          <AppText variant="caption" muted className="mt-0.5 text-[11px] hidden">
+            {t.liveRatesHint}
+          </AppText>
         </View>
         <View
-          className="rounded-full px-2 py-0.5"
-          style={{ backgroundColor: `${palette.primary}14` }}
+          className="rounded-full px-2 py-0.5 bg-red-500 text-white animate-bounce"
         >
-          <AppText variant="label" className="text-[10px]" style={{ color: palette.primary }}>
+          <AppText variant="label" className="text-[10px]" style={{ color: palette.surface }}>
             {t.live}
           </AppText>
         </View>
@@ -105,46 +145,54 @@ export function LiveRatesPanel() {
       </Pressable>
 
       {expanded ? (
-        <View className="mt-3">
-          {rates ? (
-            <>
-              <AppText variant="label" muted className="mb-1 text-[10px]">
-                {t.currencyRates}
-              </AppText>
+        rates ? (
+          <View className="mt-3 gap-3">
+            <RateCard
+              title={t.goldRates}
+              icon="sparkles"
+              accent={COLORS.golden}
+              testID="gold-rates-card"
+            >
+              {goldRows.map((row, index) => (
+                <RateRow
+                  key={row.karat}
+                  label={t.goldKaratPrice.replace('{karat}', String(row.karat))}
+                  value={row.value}
+                  icon="diamond-outline"
+                  accent={COLORS.golden}
+                  first={index === 0}
+                />
+              ))}
+            </RateCard>
+
+            <RateCard
+              title={t.currencyRates}
+              icon="cash"
+              accent={COLORS.blue}
+              testID="currency-rates-card"
+            >
               {currencyRows.map((row, index) => (
                 <RateRow
                   key={row.code}
                   label={`1 ${row.code}`}
                   value={row.value}
                   icon="swap-horizontal-outline"
+                  accent={COLORS.blue}
                   first={index === 0}
                 />
               ))}
+            </RateCard>
 
-              <AppText variant="label" muted className="mb-1 mt-3 text-[10px]">
-                {t.goldRates}
-              </AppText>
-              {goldRows.map((row, index) => (
-                <RateRow
-                  key={row.karat}
-                  label={t.goldKaratPrice.replace('{karat}', String(row.karat))}
-                  value={row.value}
-                  icon="sparkles-outline"
-                  first={index === 0}
-                />
-              ))}
-
-              <AppText variant="caption" muted className="mt-3 text-[10px]">
-                {`${t.ratesUpdated} ${formatTime(rates.fetchedAt)}`}
-              </AppText>
-            </>
-          ) : (
-            <AppText variant="caption" muted>
-              {loading ? t.loadingRates : t.ratesUnavailable}
+            <AppText variant="caption" muted className="ms-1 text-[10px]">
+              {`${t.ratesUpdated} ${formatTime(rates.fetchedAt)}`}
             </AppText>
-          )}
-        </View>
+          </View>
+        ) : (
+          <AppText variant="caption" muted className="mt-3">
+            {loading ? t.loadingRates : t.ratesUnavailable}
+          </AppText>
+        )
       ) : null}
-    </Card>
+    </View>
   );
 }

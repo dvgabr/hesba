@@ -71,6 +71,10 @@ export default function SavingsScreen() {
         ? palette.danger
         : palette.textMuted;
 
+  /** Positive changes are a gain, negative ones a loss. */
+  const gainLabel = (amount: number) =>
+    amount > 0 ? t.gain : amount < 0 ? t.loss : t.noChange;
+
   const kindLabel = (kind: SavingsKind) =>
     kind === 'cash' ? t.kindCash : kind === 'money' ? t.kindMoney : t.kindGold;
 
@@ -185,17 +189,26 @@ export default function SavingsScreen() {
               {`${valuation.count} ${t.savingRecords}`}
             </AppText>
             {valuation.originalTotalMinor > 0 ? (
-              <AppText
-                variant="caption"
-                className="mt-1 text-[11px] font-semibold"
-                style={{ color: gainColor }}
-              >
-                {`${t.gainLoss}: ${signedMoney(valuation.gainMinor, currency)}${
-                  valuation.gainPercent === undefined
-                    ? ''
-                    : ` (${valuation.gainPercent >= 0 ? '+' : ''}${valuation.gainPercent.toFixed(1)}%)`
-                }`}
-              </AppText>
+              <View className="mt-1 flex-row flex-wrap items-center gap-1">
+                <AppText
+                  variant="caption"
+                  className="text-[11px] font-semibold"
+                  style={{ color: gainColor }}
+                >
+                  {`${gainLabel(valuation.gainMinor)}:`}
+                </AppText>
+                <AppText
+                  variant="caption"
+                  className="text-[11px] font-semibold"
+                  style={{ color: gainColor, writingDirection: 'ltr' }}
+                >
+                  {`${signedMoney(valuation.gainMinor, currency)}${
+                    valuation.gainPercent === undefined
+                      ? ''
+                      : ` (${valuation.gainPercent >= 0 ? '+' : ''}${valuation.gainPercent.toFixed(1)}%)`
+                  }`}
+                </AppText>
+              </View>
             ) : null}
             {valuation.needsRates ? (
               <AppText variant="caption" muted className="mt-1 text-[10px]">
@@ -312,7 +325,7 @@ export default function SavingsScreen() {
                 onPress={() => openForm(asset)}
                 testID={`saving-${asset.id}`}
               >
-                <View className="flex-row items-center gap-3">
+                <View className="flex-row items-start gap-3">
                   <View
                     className="h-11 w-11 shrink-0 items-center justify-center rounded-xl"
                     style={{ backgroundColor: `${meta.color}1A` }}
@@ -320,15 +333,15 @@ export default function SavingsScreen() {
                     <Ionicons name={meta.icon} size={20} color={meta.color} />
                   </View>
                   <View className="min-w-0 flex-1">
-                    <AppText variant="caption" className="font-semibold" numberOfLines={1}>
+                    <AppText variant="caption" className="font-semibold" numberOfLines={2}>
                       {asset.name}
                     </AppText>
-                    <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
+                    <AppText variant="caption" muted className="mt-0.5 text-[11px]">
                       {detailLine(entry)}
                     </AppText>
                   </View>
                   <View className="shrink-0 items-end">
-                    <AppText variant="heading" className="text-[15px]">
+                    <AppText variant="heading" className="text-[15px]" numberOfLines={1}>
                       {formatMoney(entry.currentValueMinor, entry.currency)}
                     </AppText>
                     <AppText variant="caption" muted className="text-[10px]">
@@ -343,12 +356,12 @@ export default function SavingsScreen() {
                     style={{ backgroundColor: `${assetGainColor}12` }}
                   >
                     <AppText variant="caption" muted className="text-[11px]">
-                      {t.gainLoss}
+                      {gainLabel(entry.gainMinor)}
                     </AppText>
                     <AppText
                       variant="caption"
                       className="text-[11px] font-semibold"
-                      style={{ color: assetGainColor }}
+                      style={{ color: assetGainColor, writingDirection: 'ltr' }}
                     >
                       {`${signedMoney(entry.gainMinor, currency)}${
                         entry.gainPercent === undefined
