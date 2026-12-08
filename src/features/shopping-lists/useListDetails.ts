@@ -12,6 +12,7 @@ export function useListDetails(householdId: string | null, listId: string | null
   const { data, loading } = useLocalQuery(
     key,
     (store) => selectListDetail(store, listId ?? ''),
+    ['shoppingLists', 'items'],
   );
 
   const list: ShoppingList | null = data?.list ?? null;

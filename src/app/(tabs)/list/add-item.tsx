@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import {
   BackToHomeButton,
@@ -45,7 +45,9 @@ export default function AddItemScreen() {
     setError(null);
     try {
       await addListItem(householdId, listId, uid, values);
-      router.replace({ pathname: '/list/[id]', params: { id: listId } });
+      // Pop back to the already-mounted detail screen instead of mounting a
+      // second copy of it after every save.
+      goBackTo({ pathname: '/list/[id]', params: { id: listId } });
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
     } finally {

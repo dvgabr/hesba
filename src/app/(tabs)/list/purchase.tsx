@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -133,7 +133,7 @@ function PurchaseForm({
       } else {
         await createPurchaseIntent(householdId, uid, { listId: list.id, item, values });
       }
-      router.replace({ pathname: '/list/[id]', params: { id: list.id } });
+      goBackTo({ pathname: '/list/[id]', params: { id: list.id } });
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
     } finally {

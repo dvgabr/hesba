@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import {
   BackToHomeButton,
@@ -42,7 +42,7 @@ export default function EditItemScreen() {
     setError(null);
     try {
       await updateListItem(householdId, listId, itemId, uid, values);
-      router.replace({ pathname: '/list/[id]', params: { id: listId } });
+      goBackTo({ pathname: '/list/[id]', params: { id: listId } });
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
     } finally {

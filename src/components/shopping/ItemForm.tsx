@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -6,7 +7,7 @@ import { AppText, Card, PrimaryButton, StatePanel, TextField } from '@/component
 import { CategoryPicker, UnitPicker } from './Pickers';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
-import type { Category } from '@/types';
+import type { Category, QuantityUnit } from '@/types';
 import { itemFormSchema, type ItemFormInput, type ItemFormValues } from '@/utils/validation';
 
 interface ItemFormProps {
@@ -42,6 +43,16 @@ export function ItemForm({
   const customUnit = useWatch({ control: form.control, name: 'customUnit' }) ?? '';
   const categoryId = useWatch({ control: form.control, name: 'categoryId' }) ?? 'other';
   const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
+  // Stable callbacks keep the memoized pickers from re-rendering on every
+  // keystroke in the text fields above.
+  const selectUnit = useCallback(
+    (next: QuantityUnit) => form.setValue('unit', next),
+    [form],
+  );
+  const selectCategory = useCallback(
+    (next: string) => form.setValue('categoryId', next),
+    [form],
+  );
 
   return (
     <View testID={isEditing ? 'edit-item-form' : 'add-item-form'}>
@@ -75,7 +86,7 @@ export function ItemForm({
         <AppText variant="caption" className={`mb-2 mt-4 ${fieldLabelClass}`}>
           {t.unit}
         </AppText>
-        <UnitPicker value={unit} onChange={(value) => form.setValue('unit', value)} />
+        <UnitPicker value={unit} onChange={selectUnit} />
         {form.formState.errors.unit?.message ? (
           <AppText variant="caption" className="mt-2" style={{ color: palette.danger }}>
             {form.formState.errors.unit.message}
@@ -104,7 +115,7 @@ export function ItemForm({
         <CategoryPicker
           categories={categories}
           value={categoryId}
-          onChange={(value) => form.setValue('categoryId', value)}
+          onChange={selectCategory}
         />
       </Card>
 

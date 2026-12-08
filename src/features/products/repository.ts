@@ -56,7 +56,7 @@ export async function toggleProductFavorite(
       favorite = !product.isFavorite;
       product.isFavorite = favorite;
       product.updatedAt = Date.now();
-    });
+    }, ['products']);
     return favorite;
   } catch (error) {
     throw toAppError(error, 'Unable to update the favorite');
@@ -133,7 +133,7 @@ export async function createProduct(
         isActive: true,
         purchaseCount: 0,
       });
-    });
+    }, ['products']);
     return { productId: id, created: true };
   } catch (error) {
     throw toAppError(error, 'Unable to create the product');

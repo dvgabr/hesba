@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
@@ -58,6 +58,17 @@ export default function CreateProductScreen() {
   const categoryId = useWatch({ control: form.control, name: 'categoryId' }) ?? 'other';
   const defaultUnit = useWatch({ control: form.control, name: 'defaultUnit' }) ?? 'piece';
   const customUnit = useWatch({ control: form.control, name: 'customUnit' }) ?? '';
+
+  // Stable handlers let the memoized pickers skip re-renders while the user
+  // types in the name fields.
+  const selectCategory = useCallback(
+    (value: string) => form.setValue('categoryId', value),
+    [form],
+  );
+  const selectDefaultUnit = useCallback(
+    (value: ProductFormValues['defaultUnit']) => form.setValue('defaultUnit', value),
+    [form],
+  );
 
   useEffect(() => {
     if (categories.length > 0 && form.getValues('categoryId') === 'other') {
@@ -142,7 +153,7 @@ export default function CreateProductScreen() {
         <CategoryPicker
           categories={categories}
           value={categoryId}
-          onChange={(value) => form.setValue('categoryId', value)}
+          onChange={selectCategory}
         />
       </Card>
 
@@ -150,7 +161,7 @@ export default function CreateProductScreen() {
         <AppText variant="caption" className="mb-2 font-medium">
           {t.defaultUnit}
         </AppText>
-        <UnitPicker value={defaultUnit} onChange={(value) => form.setValue('defaultUnit', value)} />
+        <UnitPicker value={defaultUnit} onChange={selectDefaultUnit} />
 
         {defaultUnit === 'other' ? (
           <View className="mt-4">

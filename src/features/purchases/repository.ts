@@ -234,7 +234,7 @@ export async function updatePurchase(
         unitPriceMinor: values.unitPrice,
         quantity: values.quantity,
       });
-    });
+    }, ['purchases', 'items', 'shoppingLists', 'products', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to update the purchase');
   }
@@ -343,7 +343,7 @@ export async function createPurchaseIntent(
         hasPurchase ? purchaseId : intentId,
         { outcome, totalPriceMinor: priceMinor },
       );
-    });
+    }, ['purchaseIntents', 'purchases', 'items', 'shoppingLists', 'products', 'activityLogs']);
     return intentId;
   } catch (error) {
     throw toAppError(error, 'Unable to save the purchase');

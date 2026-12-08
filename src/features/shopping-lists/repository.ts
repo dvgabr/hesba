@@ -113,7 +113,7 @@ export async function createShoppingList(
         actualTotalMinor: 0,
       });
       logActivity(data, 'list_created', 'shoppingList', id, { name: values.name });
-    });
+    }, ['shoppingLists', 'activityLogs']);
     return id;
   } catch (error) {
     throw toAppError(error, 'Unable to create the list');
@@ -207,7 +207,7 @@ export async function importShoppingList(
         imported: true,
         itemCount: values.items.length,
       });
-    });
+    }, ['shoppingLists', 'items', 'products', 'activityLogs']);
     return id;
   } catch (error) {
     throw toAppError(error, 'Unable to import the list');
@@ -236,7 +236,7 @@ export async function updateShoppingList(
         updatedBy: uid,
       });
       logActivity(data, 'list_updated', 'shoppingList', listId, { name: values.name });
-    });
+    }, ['shoppingLists', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to update the list');
   }
@@ -258,7 +258,7 @@ export async function setListStatus(
       list.updatedAt = now;
       list.updatedBy = uid;
       logActivity(data, status === 'archived' ? 'list_archived' : 'list_updated', 'shoppingList', listId, { status });
-    });
+    }, ['shoppingLists', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to change the list status');
   }
@@ -276,7 +276,7 @@ export async function deleteShoppingList(_householdId: string, listId: string): 
       data.shoppingLists = data.shoppingLists.filter((entry) => entry.id !== listId);
       data.items = data.items.filter((item) => item.listId !== listId);
       data.purchaseIntents = data.purchaseIntents.filter((intent) => intent.listId !== listId);
-    });
+    }, ['shoppingLists', 'items', 'purchaseIntents']);
   } catch (error) {
     throw toAppError(error, 'Unable to delete the list');
   }
@@ -317,7 +317,7 @@ export async function addListItem(
         name: values.productNameSnapshot,
         quantity: values.quantity,
       });
-    });
+    }, ['items', 'shoppingLists', 'activityLogs']);
     return id;
   } catch (error) {
     throw toAppError(error, 'Unable to add the product');
@@ -351,7 +351,7 @@ export async function updateListItem(
       });
       if (list) recalculateListTotals(data, list);
       logActivity(data, 'item_updated', 'shoppingListItem', itemId, { name: item.productNameSnapshot });
-    });
+    }, ['items', 'shoppingLists', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to update the product');
   }
@@ -377,7 +377,7 @@ export async function deleteListItem(
         list.updatedBy = uid;
       }
       logActivity(data, 'item_removed', 'shoppingListItem', itemId, { name: item.productNameSnapshot });
-    });
+    }, ['items', 'shoppingLists', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to remove the product');
   }

@@ -6,7 +6,7 @@ const EMPTY: Purchase[] = [];
 
 export function useProductPurchases(householdId: string | null, productId: string | null) {
   const key = `purchases:product:${productId ?? 'none'}`;
-  const { data, loading } = useLocalQuery(key, (store) => selectProductPurchases(store, productId ?? ''));
+  const { data, loading } = useLocalQuery(key, (store) => selectProductPurchases(store, productId ?? ''), ['purchases']);
 
   if (!householdId || !productId) {
     return { purchases: EMPTY, loading: false, error: null as string | null };

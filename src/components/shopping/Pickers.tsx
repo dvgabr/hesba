@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText, CategoryIcon } from "@/components/common";
@@ -73,7 +75,7 @@ function ChoiceChips({
   );
 }
 
-export function UnitPicker({
+export const UnitPicker = memo(function UnitPicker({
   value,
   onChange,
   units = QUANTITY_UNITS,
@@ -100,9 +102,9 @@ export function UnitPicker({
       }))}
     />
   );
-}
+});
 
-export function CategoryPicker({
+export const CategoryPicker = memo(function CategoryPicker({
   categories,
   value,
   onChange,
@@ -153,4 +155,4 @@ export function CategoryPicker({
       })}
     </View>
   );
-}
+});

@@ -9,6 +9,7 @@ export function usePurchaseIntents(householdId: string | null, itemId: string | 
   const { data, loading } = useLocalQuery(
     key,
     (store) => selectPurchaseIntentsForItem(store, itemId ?? ''),
+    ['purchaseIntents'],
   );
 
   if (!householdId || !itemId) {

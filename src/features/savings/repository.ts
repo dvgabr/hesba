@@ -124,7 +124,7 @@ export async function createSavingsAsset(
         createdAt: now,
         updatedAt: now,
       });
-    });
+    }, ['savings']);
     return id;
   } catch (error) {
     throw toAppError(error, 'Unable to save this saving record');
@@ -152,7 +152,7 @@ export async function updateSavingsAsset(
       asset.place = input.place;
       asset.notes = input.notes;
       asset.updatedAt = Date.now();
-    });
+    }, ['savings']);
   } catch (error) {
     throw toAppError(error, 'Unable to update this saving record');
   }
@@ -164,7 +164,7 @@ export async function deleteSavingsAsset(id: string): Promise<void> {
       const index = data.savings.findIndex((row) => row.id === id);
       if (index === -1) throw new AppError('savings/missing', 'Saving record not found.');
       data.savings.splice(index, 1);
-    });
+    }, ['savings']);
   } catch (error) {
     throw toAppError(error, 'Unable to delete this saving record');
   }

@@ -91,7 +91,7 @@ export async function createDue(uid: string, values: DueInput): Promise<string> 
         createdAt: now,
         updatedAt: now,
       });
-    });
+    }, ['dues']);
     return id;
   } catch (error) {
     throw toAppError(error, 'Unable to save this due record');
@@ -123,7 +123,7 @@ export async function updateDue(
       due.notes = input.notes;
       due.updatedBy = uid;
       due.updatedAt = Date.now();
-    });
+    }, ['dues']);
   } catch (error) {
     throw toAppError(error, 'Unable to update this due record');
   }
@@ -135,7 +135,7 @@ export async function deleteDue(id: string): Promise<void> {
       const index = data.dues.findIndex((row) => row.id === id);
       if (index === -1) throw new AppError('due/missing', 'Due record not found.');
       data.dues.splice(index, 1);
-    });
+    }, ['dues']);
   } catch (error) {
     throw toAppError(error, 'Unable to delete this due record');
   }
@@ -182,7 +182,7 @@ export async function recordDuePayment(
       });
       due.updatedBy = uid;
       due.updatedAt = Date.now();
-    });
+    }, ['dues']);
     return paymentId;
   } catch (error) {
     throw toAppError(error, 'Unable to record this payment');
@@ -199,7 +199,7 @@ export async function deleteDuePayment(uid: string, dueId: string, paymentId: st
       due.payments.splice(index, 1);
       due.updatedBy = uid;
       due.updatedAt = Date.now();
-    });
+    }, ['dues']);
   } catch (error) {
     throw toAppError(error, 'Unable to remove this payment');
   }

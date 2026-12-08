@@ -191,7 +191,7 @@ export async function addQuickEntries(
       recalculateListTotals(data, list);
       list.updatedAt = now;
       list.updatedBy = uid;
-    });
+    }, ['categories', 'products', 'items', 'shoppingLists', 'activityLogs']);
     return result;
   } catch (error) {
     throw toAppError(error, 'Unable to quick add these products');

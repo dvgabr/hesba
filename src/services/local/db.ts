@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
 import { DEFAULT_CURRENCY } from '@/constants/config';
-import { mergeSeedProducts, seedProducts } from '@/constants/products';
+import { mergeSeedProducts } from '@/constants/products';
 import type {
   ActivityAction,
   ActivityLog,
@@ -18,12 +18,23 @@ import type {
 
 /**
  * The app is device-only. AsyncStorage is the durable store and a module-level
- * cache keeps reads synchronous for watchers. Every mutation is persisted once
- * and then published to subscribers, which gives the UI immediate updates.
+ * cache keeps reads synchronous for watchers.
+ *
+ * Performance model:
+ * - the document is persisted as one key per collection, so an edit only
+ *   rewrites the collections it actually changed instead of the whole document;
+ * - every mutation declares which collections it touched, and selector hooks
+ *   only invalidate when one of their collections changed, so an item edit no
+ *   longer re-renders the expenses charts or the product catalog;
+ * - activity history is capped, keeping the document size bounded over time.
  */
 const STORAGE_KEY = 'family-expenses-local-db-v1';
+const SPLIT_VERSION = 2;
 export const LOCAL_HOUSEHOLD_ID = 'local-household';
 export const LOCAL_USER_ID = 'local-user';
+
+/** Recent-activity log entries are useful; thousands of them are dead weight. */
+export const MAX_ACTIVITY_LOGS = 300;
 
 export interface LocalData {
   version: 1;
@@ -40,20 +51,49 @@ export interface LocalData {
   seededProducts?: boolean;
 }
 
-function emptyData(now: number): LocalData {
-  return {
-    version: 1,
-    categories: DEFAULT_CATEGORIES.map((category) => toCategory(category, LOCAL_HOUSEHOLD_ID, now)),
-    shoppingLists: [],
-    items: [],
-    products: seedProducts(LOCAL_HOUSEHOLD_ID, LOCAL_USER_ID, now),
-    purchases: [],
-    purchaseIntents: [],
-    savings: [],
-    dues: [],
-    activityLogs: [],
-    seededProducts: true,
-  };
+/** The collections that are stored and invalidated independently. */
+export const LOCAL_COLLECTIONS = [
+  'categories',
+  'shoppingLists',
+  'items',
+  'products',
+  'purchases',
+  'purchaseIntents',
+  'savings',
+  'dues',
+  'activityLogs',
+] as const;
+
+export type LocalCollection = (typeof LOCAL_COLLECTIONS)[number];
+
+const collectionRevisions: Record<LocalCollection, number> = {
+  categories: 0,
+  shoppingLists: 0,
+  items: 0,
+  products: 0,
+  purchases: 0,
+  purchaseIntents: 0,
+  savings: 0,
+  dues: 0,
+  activityLogs: 0,
+};
+
+export function getCollectionRevisions(): Readonly<Record<LocalCollection, number>> {
+  return collectionRevisions;
+}
+
+function collectionKey(collection: LocalCollection): string {
+  return `${STORAGE_KEY}:${collection}`;
+}
+
+interface StoreMeta {
+  version: 1;
+  seededProducts: boolean;
+  split: typeof SPLIT_VERSION;
+}
+
+function metaFor(data: LocalData): StoreMeta {
+  return { version: 1, seededProducts: data.seededProducts === true, split: SPLIT_VERSION };
 }
 
 function array<T>(value: unknown): T[] {
@@ -102,18 +142,50 @@ function normalizeData(value: Partial<LocalData>, now: number): LocalData {
       // Older or hand-edited records must still be safe to summarize.
       payments: Array.isArray(due.payments) ? due.payments : [],
     })),
-    activityLogs: array<ActivityLog>(value.activityLogs),
+    // Newest first, capped so the document cannot grow without bound.
+    activityLogs: array<ActivityLog>(value.activityLogs).slice(0, MAX_ACTIVITY_LOGS),
     seededProducts: true,
   };
 }
 
-function parseData(raw: string | null): LocalData {
-  if (!raw) return emptyData(Date.now());
+/**
+ * Reads the split document. Installs written before the split stored the whole
+ * document under one key; those are read once and rewritten in the new format.
+ */
+async function readStoredData(): Promise<{ data: Partial<LocalData>; migrate: boolean }> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  if (!raw) return { data: {}, migrate: true };
+
+  let parsed: (Partial<LocalData> & { split?: number }) | null = null;
   try {
-    return normalizeData(JSON.parse(raw) as Partial<LocalData>, Date.now());
+    parsed = JSON.parse(raw) as Partial<LocalData> & { split?: number };
   } catch {
-    return emptyData(Date.now());
+    return { data: {}, migrate: true };
   }
+  if (!parsed) return { data: {}, migrate: true };
+
+  if (parsed.split !== SPLIT_VERSION) return { data: parsed, migrate: true };
+
+  const values = await Promise.all(
+    LOCAL_COLLECTIONS.map((collection) =>
+      // A single unreadable collection must not prevent the rest from loading.
+      AsyncStorage.getItem(collectionKey(collection)).catch(() => null),
+    ),
+  );
+  const data: Partial<LocalData> = {
+    version: 1,
+    seededProducts: parsed.seededProducts === true,
+  };
+  LOCAL_COLLECTIONS.forEach((collection, index) => {
+    const stored = values[index];
+    if (!stored) return;
+    try {
+      (data as Record<string, unknown>)[collection] = JSON.parse(stored);
+    } catch {
+      // Drop the corrupt collection; the remaining data still loads.
+    }
+  });
+  return { data, migrate: false };
 }
 
 let cache: LocalData | null = null;
@@ -122,9 +194,9 @@ let revision = 0;
 const listeners = new Set<(data: LocalData) => void>();
 
 /**
- * Monotonic revision used by selector hooks to invalidate derived snapshots
- * lazily. It changes only when the in-memory store changes, so a screen that
- * mounts later can reuse the work done by an earlier screen.
+ * Monotonic revision for the whole in-memory store. It advances on load and on
+ * every publish; selector hooks use the finer-grained collection revisions
+ * above so unrelated screens can skip re-rendering.
  */
 export function getLocalRevision(): number {
   return revision;
@@ -133,10 +205,12 @@ export function getLocalRevision(): number {
 function load(): Promise<LocalData> {
   if (cache) return Promise.resolve(cache);
   if (loading) return loading;
-  loading = AsyncStorage.getItem(STORAGE_KEY)
-    .then((raw) => {
-      cache = parseData(raw);
-      revision += 1;
+  loading = readStoredData()
+    .then(({ data, migrate }) => {
+      cache = normalizeData(data, Date.now());
+      publish(LOCAL_COLLECTIONS);
+      // One-time rewrite so subsequent saves only touch changed collections.
+      if (migrate) void requestPersist(LOCAL_COLLECTIONS).catch(() => {});
       return cache;
     })
     .finally(() => {
@@ -145,9 +219,10 @@ function load(): Promise<LocalData> {
   return loading;
 }
 
-function publish(): void {
+function publish(touched: readonly LocalCollection[] = LOCAL_COLLECTIONS): void {
   if (!cache) return;
   revision += 1;
+  for (const collection of touched) collectionRevisions[collection] += 1;
   const snapshot = cache;
   listeners.forEach((listener) => listener(snapshot));
 }
@@ -190,36 +265,67 @@ export function watchLocalRows<T>(
 }
 
 /**
- * Writes are coalesced: several mutations made in the same frame share one
- * serialization pass instead of blocking each one on a full AsyncStorage write.
- * The UI is published before the write starts, so screens never wait on disk.
+ * Writes are coalesced per collection. Several mutations made in the same
+ * frame share one serialization pass, and a collection that did not change is
+ * not serialized at all. The promise resolves once the batch is durable, so
+ * callers can keep reporting a truthful saving state.
  */
+let pendingCollections = new Set<LocalCollection>();
 let savePromise: Promise<void> | null = null;
-let saveRequested = false;
 
-function persist(): Promise<void> {
-  saveRequested = true;
-  if (!savePromise) {
-    savePromise = (async () => {
-      try {
-        while (saveRequested) {
-          saveRequested = false;
-          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
-        }
-      } finally {
-        savePromise = null;
-      }
-    })();
+async function runPersist(): Promise<void> {
+  while (pendingCollections.size > 0) {
+    const batch = [...pendingCollections];
+    pendingCollections = new Set();
+    const data = cache;
+    if (!data) return;
+
+    const pairs: [string, string][] = batch.map((collection) => [
+      collectionKey(collection),
+      JSON.stringify(data[collection]),
+    ]);
+    // The pointer key is tiny; writing it last keeps the split auditable.
+    pairs.push([STORAGE_KEY, JSON.stringify(metaFor(data))]);
+
+    try {
+      await Promise.all(pairs.map(([key, value]) => AsyncStorage.setItem(key, value)));
+    } catch (error) {
+      // Keep the batch pending so the next save retries it.
+      for (const collection of batch) pendingCollections.add(collection);
+      throw error;
+    }
   }
-  return savePromise;
 }
 
-export async function mutateLocalData<T>(mutator: (data: LocalData) => T): Promise<T> {
+function requestPersist(collections: readonly LocalCollection[]): Promise<void> {
+  for (const collection of collections) pendingCollections.add(collection);
+  if (savePromise) return savePromise;
+
+  const run = runPersist();
+  savePromise = run;
+  void run.then(
+    () => {
+      savePromise = null;
+      // A mutation that arrived while the batch was in flight.
+      if (pendingCollections.size > 0) void requestPersist([]);
+    },
+    (error) => {
+      savePromise = null;
+      console.warn('[local-db] Unable to save local data', error);
+    },
+  );
+  return run;
+}
+
+export async function mutateLocalData<T>(
+  mutator: (data: LocalData) => T,
+  touched: readonly LocalCollection[] = LOCAL_COLLECTIONS,
+): Promise<T> {
   const data = await load();
   const result = mutator(data);
   // Publish first: subscribers update immediately, independent of disk speed.
-  publish();
-  await persist();
+  publish(touched);
+  await requestPersist(touched);
   return result;
 }
 
@@ -229,8 +335,8 @@ export async function mutateLocalData<T>(mutator: (data: LocalData) => T): Promi
  */
 export async function replaceLocalData(next: LocalData): Promise<void> {
   cache = normalizeData(next, Date.now());
-  publish();
-  await persist();
+  publish(LOCAL_COLLECTIONS);
+  await requestPersist(LOCAL_COLLECTIONS);
 }
 
 export function logActivity(
@@ -250,6 +356,9 @@ export function logActivity(
     createdAt: Date.now(),
     metadata,
   });
+  if (data.activityLogs.length > MAX_ACTIVITY_LOGS) {
+    data.activityLogs.length = MAX_ACTIVITY_LOGS;
+  }
 }
 
 export function recalculateListTotals(

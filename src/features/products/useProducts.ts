@@ -9,7 +9,7 @@ const EMPTY: Product[] = [];
  * mounting this hook on a second screen is synchronous and does not re-sort.
  */
 export function useProducts(householdId: string | null) {
-  const { data, loading } = useLocalQuery('products', selectProducts);
+  const { data, loading } = useLocalQuery('products', selectProducts, ['products']);
 
   if (!householdId) return { products: EMPTY, loading: false, error: null as string | null };
   return { products: data ?? EMPTY, loading, error: null as string | null };

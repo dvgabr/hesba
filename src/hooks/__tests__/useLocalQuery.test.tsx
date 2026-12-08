@@ -54,6 +54,53 @@ describe('useLocalQuery', () => {
     expect(selectorRuns).toBe(runsAfterFirst);
   });
 
+  it('only invalidates queries whose collections changed', async () => {
+    await readLocalData();
+    let purchaseRuns = 0;
+    const { result } = await renderHook(() =>
+      useLocalQuery(
+        'test:scoped-purchases',
+        (store) => {
+          purchaseRuns += 1;
+          return store.purchases.length;
+        },
+        ['purchases'],
+      ),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const runsBefore = purchaseRuns;
+
+    await act(async () => {
+      await mutateLocalData((data) => {
+        data.items.push({
+          id: 'scoped-item',
+          householdId: 'local-household',
+          listId: 'scoped-list',
+          productNameSnapshot: 'Scoped product',
+          quantity: 1,
+          unit: 'piece',
+          categoryId: 'other',
+          status: 'pending',
+          addedBy: 'local-user',
+          addedAt: Date.now(),
+          updatedAt: Date.now(),
+          updatedBy: 'local-user',
+        });
+      }, ['items']);
+    });
+
+    // Editing a shopping list item must not re-run purchase selectors, which is
+    // what kept the expense charts and product catalog re-rendering.
+    expect(purchaseRuns).toBe(runsBefore);
+
+    await act(async () => {
+      await mutateLocalData((data) => {
+        data.purchases.splice(0, data.purchases.length);
+      }, ['purchases']);
+    });
+    await waitFor(() => expect(purchaseRuns).toBeGreaterThan(runsBefore));
+  });
+
   it('recomputes when the store changes', async () => {
     await readLocalData();
     const { result } = await renderHook(() =>

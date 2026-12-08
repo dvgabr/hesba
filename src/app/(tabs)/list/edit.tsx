@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -49,7 +49,7 @@ function EditForm({ list, householdId, uid }: { list: ShoppingList; householdId:
     setError(null);
     try {
       await updateShoppingList(householdId, list.id, uid, values);
-      router.replace({ pathname: '/list/[id]', params: { id: list.id } });
+      goBackTo({ pathname: '/list/[id]', params: { id: list.id } });
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
     } finally {

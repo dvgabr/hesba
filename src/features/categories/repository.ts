@@ -89,7 +89,7 @@ export async function createCategory(values: CategoryInput): Promise<Category> {
     assertUniqueName(data.categories, input.name);
     data.categories.push(category);
     logActivity(data, 'category_created', 'category', category.id, { name: category.name });
-  });
+  }, ['categories', 'activityLogs']);
   return category;
 }
 
@@ -106,7 +106,7 @@ export async function updateCategory(id: string, values: CategoryInput): Promise
     category.color = input.color;
     category.updatedAt = Date.now();
     logActivity(data, 'category_updated', 'category', id, { name: category.name });
-  });
+  }, ['categories', 'activityLogs']);
 }
 
 export async function deleteCategory(id: string): Promise<void> {
@@ -125,5 +125,5 @@ export async function deleteCategory(id: string): Promise<void> {
     }
     data.categories = data.categories.filter((candidate) => candidate.id !== id);
     logActivity(data, 'category_deleted', 'category', id, { name: category.name });
-  });
+  }, ['categories', 'activityLogs']);
 }
