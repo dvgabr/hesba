@@ -140,27 +140,38 @@ export default function CategoriesScreen() {
           <AppText variant="caption" className="mb-2 mt-5 font-medium">
             {t.icon}
           </AppText>
-          <View className="mb-4 flex-row flex-wrap gap-2">
+          <View className="-mx-1 mb-4 flex-row flex-wrap">
             {CATEGORY_ICON_OPTIONS.map((option) => {
               const selected = option.icon === icon;
               return (
-                <Pressable
-                  key={option.icon}
-                  accessibilityRole="button"
-                  accessibilityLabel={option.label}
-                  onPress={() => setIcon(option.icon)}
-                  className="items-center rounded-xl border p-2"
-                  style={{
-                    borderColor: selected ? color : palette.border,
-                    backgroundColor: selected ? `${color}18` : palette.surface,
-                  }}
-                  testID={`category-icon-${option.icon}`}
-                >
-                  <CategoryIcon icon={option.icon} color={selected ? color : palette.textMuted} size={32} />
-                  <AppText variant="caption" className="mt-1" style={{ fontSize: 10 }}>
-                    {option.label}
-                  </AppText>
-                </Pressable>
+                <View key={option.icon} className="w-1/4 p-1">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={option.label}
+                    accessibilityState={{ selected }}
+                    onPress={() => setIcon(option.icon)}
+                    className="items-center justify-start rounded-xl border px-1 py-2"
+                    style={{
+                      borderColor: selected ? color : palette.border,
+                      backgroundColor: selected ? `${color}18` : palette.surface,
+                    }}
+                    testID={`category-icon-${option.icon}`}
+                  >
+                    <CategoryIcon
+                      icon={option.icon}
+                      color={selected ? color : palette.textMuted}
+                      size={32}
+                    />
+                    <AppText
+                      variant="caption"
+                      numberOfLines={1}
+                      className="mt-1 text-center"
+                      style={{ fontSize: 10, lineHeight: 14 }}
+                    >
+                      {option.label}
+                    </AppText>
+                  </Pressable>
+                </View>
               );
             })}
           </View>
@@ -168,21 +179,27 @@ export default function CategoriesScreen() {
           <AppText variant="caption" className="mb-2 font-medium">
             {t.color}
           </AppText>
-          <View className="mb-5 flex-row flex-wrap gap-2">
-            {CATEGORY_COLOR_OPTIONS.map((option) => (
-              <Pressable
-                key={option}
-                accessibilityRole="button"
-                accessibilityLabel={option}
-                onPress={() => setColor(option)}
-                className="h-9 w-9 rounded-full border-2"
-                style={{
-                  backgroundColor: option,
-                  borderColor: option === color ? palette.text : palette.border,
-                }}
-                testID={`category-color-${option}`}
-              />
-            ))}
+          <View className="-mx-1 mb-5 flex-row flex-wrap">
+            {CATEGORY_COLOR_OPTIONS.map((option) => {
+              const selected = option === color;
+              return (
+                <View key={option} className="p-1">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={option}
+                    accessibilityState={{ selected }}
+                    onPress={() => setColor(option)}
+                    className="h-9 w-9 rounded-full"
+                    style={{
+                      backgroundColor: option,
+                      borderColor: selected ? palette.text : palette.border,
+                      borderWidth: selected ? 3 : 1,
+                    }}
+                    testID={`category-color-${option}`}
+                  />
+                </View>
+              );
+            })}
           </View>
 
           <View className="flex-row gap-2">

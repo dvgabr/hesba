@@ -1,9 +1,17 @@
 import {
+  parseMultipleQuickAddItems,
   parseQuickAdd,
   removeQuickAddEntry,
   replaceQuickAddEntry,
   serializeQuickAddEntry,
 } from '../quickAdd';
+
+function single(input: string) {
+  const result = parseQuickAdd(input);
+  expect(result.errors).toEqual([]);
+  expect(result.entries).toHaveLength(1);
+  return result.entries[0]!;
+}
 
 describe('parseQuickAdd', () => {
   it('parses an English sentence with a misspelled product and a price', () => {
@@ -156,4 +164,348 @@ describe('preview editing helpers', () => {
     const text = 'Milk\nBread';
     expect(removeQuickAddEntry(text, 5)).toBe(text);
   });
+
+  it('serializes notes and categories without losing them on re-parse', () => {
+    const line = serializeQuickAddEntry({
+      name: 'معطر ملابس',
+      note: 'لافندر',
+      quantity: 1,
+      unit: 'piece',
+      totalPriceMinor: 10_000,
+      categoryName: 'المنظفات',
+    });
+
+    const parsed = single(line);
+    expect(parsed).toMatchObject({
+      name: 'معطر ملابس',
+      note: 'لافندر',
+      quantity: 1,
+      unit: 'piece',
+      totalPriceMinor: 10_000,
+      categoryId: 'household',
+    });
+    expect(parsed.category).toMatchObject({ id: 'household', name: 'المنظفات' });
+  });
+
+  it('round-trips a default English category name containing an ampersand', () => {
+    const line = serializeQuickAddEntry({
+      name: 'Milk',
+      quantity: 1,
+      unit: 'L',
+      categoryName: 'Dairy & Eggs',
+    });
+
+    const parsed = single(line);
+    expect(parsed.categoryId).toBe('dairy');
+    expect(parsed.category).toMatchObject({ id: 'dairy' });
+  });
+
+  it('rewrites and removes one item in a conjunction-separated input', () => {    const text = '٢ كيلو طماطم و٣ كيلو بطاطس';
+
+    const replaced = replaceQuickAddEntry(text, 1, '4 kg بطاطس 60');
+    expect(parseQuickAdd(replaced).entries.map((entry) => entry.name)).toEqual([
+      'طماطم',
+      'بطاطس',
+    ]);
+    expect(parseQuickAdd(replaced).entries[1]).toMatchObject({
+      quantity: 4,
+      unit: 'kg',
+      totalPriceMinor: 6000,
+    });
+
+    const removed = removeQuickAddEntry(text, 0);
+    expect(parseQuickAdd(removed).entries.map((entry) => entry.name)).toEqual(['بطاطس']);
+    expect(parseQuickAdd(removed).entries[0]).toMatchObject({ quantity: 3, unit: 'kg' });
+  });
 });
+
+describe('advanced quick add parsing', () => {
+  it.each([
+    [
+      'اشتريت ٢ كيلو طماطم ب ٥٠',
+      { name: 'طماطم', quantity: 2, unit: 'kg', totalPriceMinor: 5000 },
+    ],
+    [
+      'اشتريت ٢ كيلو بصل',
+      { name: 'بصل', quantity: 2, unit: 'kg', totalPriceMinor: undefined },
+    ],
+    ['٣ كيلو بطاطس', { name: 'بطاطس', quantity: 3, unit: 'kg' }],
+    ['٢ لتر زيت ب ١٢٠', { name: 'زيت', quantity: 2, unit: 'L', totalPriceMinor: 12_000 }],
+    ['٥ أكياس مكرونة', { name: 'مكرونة', quantity: 5, unit: 'bag' }],
+    ['١ علبة لبن', { name: 'لبن', quantity: 1, unit: 'box', categoryId: 'dairy' }],
+    [
+      '٢ زجاجة مياه ب ٢٠ جنيه',
+      { name: 'مياه', quantity: 2, unit: 'bottle', totalPriceMinor: 2000 },
+    ],
+    ['٤ كيلو سكر', { name: 'سكر', quantity: 4, unit: 'kg' }],
+    ['٣٠ بيضة', { name: 'بيضة', quantity: 30, unit: 'piece' }],
+  ])('parses pattern A: %s', (input, expected) => {
+    expect(single(input)).toMatchObject(expected);
+  });
+
+  it.each([
+    ['نص كيلو سكر', 0.5],
+    ['ربع كيلو جبنة', 0.25],
+    ['كيلو ونص فراخ', 1.5],
+    ['١٫٥ لتر لبن', 1.5],
+    ['2,5 kg rice 100', 2.5],
+  ])('normalizes the fraction in %s', (input, quantity) => {
+    expect(single(input)).toMatchObject({ quantity });
+  });
+
+  it('normalizes Arabic-Indic and Western digits to the same quantity', () => {
+    expect(single('٢ كيلو سكر')).toMatchObject({ quantity: 2, unit: 'kg' });
+    expect(single('2 كيلو سكر')).toMatchObject({ quantity: 2, unit: 'kg' });
+  });
+
+  it.each([
+    [
+      'جركن معطر ملابس ب ١٠٠ جنيه من المنظفات',
+      { name: 'معطر ملابس', unit: 'jar', totalPriceMinor: 10_000 },
+      'household',
+    ],
+    [
+      '٢ كيلو طماطم ب ٥٠ من الخضار',
+      { name: 'طماطم', quantity: 2, unit: 'kg', totalPriceMinor: 5000 },
+      'vegetables',
+    ],
+    [
+      '٣ علب تونة ب ١٢٠ من البقالة',
+      { name: 'تونة', quantity: 3, unit: 'box', totalPriceMinor: 12_000 },
+      'groceries',
+    ],
+    ['٢ لتر كلور من المنظفات', { name: 'كلور', quantity: 2, unit: 'L' }, 'household'],
+    ['٥ كيلو فراخ من اللحوم', { name: 'فراخ', quantity: 5, unit: 'kg' }, 'meat'],
+    ['٥ كيلو فراخ من اللحوم والدواجن', { name: 'فراخ', quantity: 5, unit: 'kg' }, 'meat'],
+    ['١ علبة مسكن من الصيدلية', { name: 'مسكن', quantity: 1, unit: 'box' }, 'pharmacy'],
+    [
+      '٢ زجاجة شامبو من العناية الشخصية',
+      { name: 'شامبو', quantity: 2, unit: 'bottle' },
+      'personal-care',
+    ],
+  ])('parses pattern B and assigns its category: %s', (input, expected, categoryId) => {
+    const entry = single(input);
+    expect(entry).toMatchObject({ ...expected, categoryId });
+    expect(entry.name).not.toMatch(/المنظفات|الخضار|البقالة|اللحوم|الصيدلية|العناية الشخصية/);
+  });
+
+  it.each([
+    ['من الخضار ٢ كيلو طماطم ب ٥٠', 'vegetables'],
+    ['المنظفات: جركن معطر ملابس ب ١٠٠', 'household'],
+    ['البقالة ٣ أكياس مكرونة', 'groceries'],
+    ['الصيدلية: علبة مسكن ب ٤٠', 'pharmacy'],
+  ])('parses pattern C (category first): %s', (input, categoryId) => {
+    const entry = single(input);
+    expect(entry.categoryId).toBe(categoryId);
+    expect(entry.category).toBeDefined();
+  });
+
+  it('matches English category names', () => {
+    const entry = single('2 kg tomatoes from vegetables');
+    expect(entry).toMatchObject({ name: 'Tomatoes', quantity: 2, unit: 'kg' });
+    expect(entry.category).toMatchObject({ id: 'vegetables' });
+  });
+
+  it('marks an explicitly typed unknown category as new without inventing an id', () => {
+    const entry = single('٣ كيلو موز من قسم البحر');
+
+    expect(entry).toMatchObject({ name: 'موز', quantity: 3, unit: 'kg' });
+    expect(entry.category).toEqual({ name: 'البحر' });
+  });
+
+  it.each([
+    ['طماطم ٢ كيلو ب ٥٠', { name: 'طماطم', quantity: 2, unit: 'kg', totalPriceMinor: 5000 }],
+    ['بصل كيلو ونص', { name: 'بصل', quantity: 1.5, unit: 'kg' }],
+    ['زيت ٢ لتر', { name: 'زيت', quantity: 2, unit: 'L' }],
+    ['معطر ملابس جركن ب ١٠٠', { name: 'معطر ملابس', unit: 'jar', totalPriceMinor: 10_000 }],
+    ['لبن ٣ علب', { name: 'لبن', quantity: 3, unit: 'box' }],
+  ])('parses pattern D (product first): %s', (input, expected) => {
+    expect(single(input)).toMatchObject(expected);
+  });
+
+  it.each([
+    ['طماطم ب ٥٠ جنيه', { name: 'طماطم', totalPriceMinor: 5000 }],
+    ['كيلو بصل ب ٣٠', { name: 'بصل', quantity: 1, unit: 'kg', totalPriceMinor: 3000 }],
+    [
+      '٢ كيلو بطاطس بـ ٤٥ جنيه',
+      { name: 'بطاطس', quantity: 2, unit: 'kg', totalPriceMinor: 4500 },
+    ],
+    ['معطر ملابس ١٠٠ جنيه', { name: 'معطر ملابس', totalPriceMinor: 10_000 }],
+  ])('parses pattern E (price expressions): %s', (input, expected) => {
+    expect(single(input)).toMatchObject(expected);
+  });
+});
+
+describe('item notes and variants', () => {
+  it.each([
+    [
+      'معطر ملابس (بريحة النظافة) ب ١٠٠ جنيه من المنظفات',
+      'معطر ملابس',
+      'بريحة النظافة',
+      10_000,
+      'household',
+    ],
+    ['شامبو (للشعر الجاف) ب ١٥٠', 'شامبو', 'للشعر الجاف', 15_000, 'personal-care'],
+    ['زبادي (لايت) ب ٢٠', 'زبادي', 'لايت', 2000, 'dairy'],
+    ['جبنة (قريش قليلة الملح) ب ٦٠', 'جبنة', 'قريش قليلة الملح', 6000, 'dairy'],
+    ['عصير (مانجو بدون سكر)', 'عصير', 'مانجو بدون سكر', undefined, 'groceries'],
+    ['٢ كيلو تفاح (أحمر) ب ٨٠ من الفواكه', 'تفاح', 'أحمر', 8000, 'fruits'],
+    ['٣ علب تونة (قطع) ب ١٢٠ من البقالة', 'تونة', 'قطع', 12_000, 'groceries'],
+    ['٢ زجاجة مياه (١.٥ لتر) ب ٢٠', 'مياه', '١.٥ لتر', 2000, 'groceries'],
+  ])(
+    'extracts the note and keeps the product name clean: %s',
+    (input, name, note, totalPriceMinor, categoryId) => {
+      expect(single(input)).toMatchObject({ name, note, totalPriceMinor, categoryId });
+    },
+  );
+
+  it('combines several parenthetical groups into one note', () => {
+    const entry = single('معطر ملابس (لافندر) (عبوة كبيرة) ب ١٠٠');
+    expect(entry).toMatchObject({
+      name: 'معطر ملابس',
+      note: 'لافندر · عبوة كبيرة',
+      totalPriceMinor: 10_000,
+    });
+  });
+
+  it('does not treat a parenthetical number as a quantity or price', () => {
+    const entry = single('مياه (١.٥ لتر) ب ٢٠');
+    expect(entry).toMatchObject({
+      name: 'مياه',
+      note: '١.٥ لتر',
+      quantity: 1,
+      totalPriceMinor: 2000,
+    });
+  });
+
+  it('keeps nested parentheses inside the note', () => {
+    const entry = single('معطر ملابس ((عبوة كبيرة)) ب ١٠٠');
+    expect(entry).toMatchObject({ name: 'معطر ملابس', note: '(عبوة كبيرة)' });
+  });
+
+  it('ignores empty parentheses', () => {
+    const entry = single('معطر ملابس () ب ١٠٠');
+    expect(entry.name).toBe('معطر ملابس');
+    expect(entry.note).toBeUndefined();
+  });
+
+  it('never discards an unmatched parenthesis and requests confirmation', () => {
+    const entry = single('شامبو (للشعر الجاف');
+    expect(entry.name).toContain('(للشعر الجاف');
+    expect(entry.warnings).toContain('unmatchedParenthesis');
+    expect(entry.requiresConfirmation).toBe(true);
+    expect(entry.confidence).toBeLessThan(1);
+  });
+});
+
+describe('multi-item parsing', () => {
+  it('splits items joined by a contextual "و"', () => {
+    const result = parseMultipleQuickAddItems('اشتريت شامبو للشعر ب ٢٠٠ و ٢ كيلو بطاطس');
+
+    expect(result.errors).toEqual([]);
+    expect(result.items.map((item) => item.name)).toEqual(['شامبو للشعر', 'بطاطس']);
+    expect(result.items[0]).toMatchObject({ totalPriceMinor: 20_000 });
+    expect(result.items[1]).toMatchObject({ quantity: 2, unit: 'kg' });
+  });
+
+  it('splits repeated quantities and units', () => {
+    const result = parseMultipleQuickAddItems('٢ كيلو طماطم و٣ كيلو بطاطس');
+
+    expect(result.items.map((item) => [item.name, item.quantity, item.unit])).toEqual([
+      ['طماطم', 2, 'kg'],
+      ['بطاطس', 3, 'kg'],
+    ]);
+  });
+
+  it('keeps each note and price on its own item', () => {
+    const result = parseMultipleQuickAddItems('شامبو (للشعر الجاف) ب ١٥٠ وصابون ب ٣٠');
+
+    expect(result.items.map((item) => item.name)).toEqual(['شامبو', 'صابون']);
+    expect(result.items[0]).toMatchObject({
+      note: 'للشعر الجاف',
+      totalPriceMinor: 15_000,
+    });
+    expect(result.items[1]).toMatchObject({ note: undefined, totalPriceMinor: 3000 });
+  });
+
+  it('assigns a different category to each item', () => {
+    const result = parseMultipleQuickAddItems(
+      'جركن معطر ملابس ب ١٠٠ جنيه من المنظفات و٢ كيلو بصل من الخضار',
+    );
+
+    expect(result.items.map((item) => [item.name, item.categoryId])).toEqual([
+      ['معطر ملابس', 'household'],
+      ['بصل', 'vegetables'],
+    ]);
+  });
+
+  it('handles units with an implied quantity of one', () => {
+    const result = parseMultipleQuickAddItems('٣ علب تونة و٢ كيس مكرونة وعلبة صلصة');
+
+    expect(result.items.map((item) => [item.name, item.quantity, item.unit])).toEqual([
+      ['تونة', 3, 'box'],
+      ['مكرونة', 2, 'bag'],
+      ['صلصة', 1, 'box'],
+    ]);
+  });
+
+  it('splits unit-first items joined by "و"', () => {
+    const result = parseMultipleQuickAddItems('كيلو طماطم وكيلو بصل وكيلو بطاطس');
+
+    expect(result.items.map((item) => item.name)).toEqual(['طماطم', 'بصل', 'بطاطس']);
+    expect(result.items.every((item) => item.quantity === 1 && item.unit === 'kg')).toBe(true);
+  });
+
+  it('splits on Arabic and Latin commas', () => {
+    const result = parseMultipleQuickAddItems('اشتريت ٢ كيلو طماطم، و٣ كيلو بطاطس، ولبن ب ٤٠');
+
+    expect(result.items.map((item) => item.name)).toEqual(['طماطم', 'بطاطس', 'لبن']);
+  });
+
+  it('splits price-first items', () => {
+    const result = parseMultipleQuickAddItems('لبن ب ٤٠ وبيض ب ١٢٠');
+
+    expect(result.items.map((item) => item.name)).toEqual(['لبن', 'بيض']);
+    expect(result.items.map((item) => item.totalPriceMinor)).toEqual([4000, 12_000]);
+  });
+
+  it('uses a price on the second item as a boundary after a quantity', () => {
+    const result = parseMultipleQuickAddItems('٢ كيلو طماطم ولبن ب ٤٠');
+
+    expect(result.items.map((item) => item.name)).toEqual(['طماطم', 'لبن']);
+  });
+
+  it.each([
+    ['شامبو وبلسم', 'شامبو وبلسم', undefined],
+    ['فول وطعمية', 'فول وطعمية', undefined],
+    ['زيت وخل', 'زيت وخل', undefined],
+    ['معطر ملابس (برائحة الورد والفانيليا)', 'معطر ملابس', 'برائحة الورد والفانيليا'],
+  ])('does not split a "و" inside a product name or note: %s', (input, name, note) => {
+    const result = parseMultipleQuickAddItems(input);
+
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({ name, note });
+  });
+
+  it.each(['٢ كيلو', '٢ علبة', '٣ ب ٥٠'])(
+    'reports ambiguous input without creating an item: %s',
+    (input) => {
+      const result = parseMultipleQuickAddItems(input);
+
+      expect(result.items).toEqual([]);
+      expect(result.errors).toEqual([{ raw: input, reason: 'name' }]);
+      expect(result.requiresConfirmation).toBe(true);
+      expect(result.warnings).toContain('missingProduct');
+    },
+  );
+
+  it('reports high confidence for a clear single item', () => {
+    const result = parseMultipleQuickAddItems('٢ كيلو بصل');
+
+    expect(result.confidence).toBe(1);
+    expect(result.requiresConfirmation).toBe(false);
+    expect(result.warnings).toEqual([]);
+    expect(result.originalText).toBe('٢ كيلو بصل');
+  });
+});
+

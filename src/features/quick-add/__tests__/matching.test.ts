@@ -1,4 +1,5 @@
-import type { Product } from '@/types';
+import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
+import type { Category, Product } from '@/types';
 import { parseQuickAdd } from '@/utils/quickAdd';
 import { resolveQuickAddEntries } from '../matching';
 
@@ -75,9 +76,42 @@ describe('resolveQuickAddEntries', () => {
 
     expect(water).toMatchObject({
       productId: undefined,
-      categoryId: 'bills',
+      categoryId: 'groceries',
       unit: 'bottle',
       unitExplicit: true,
     });
+  });
+
+  it('reuses a live category for an explicit mention', () => {
+    const categories: Category[] = DEFAULT_CATEGORIES.map((category) =>
+      toCategory(category, 'local-household', 0),
+    );
+    const parsed = parseQuickAdd('٢ كيلو طماطم ب ٥٠ من الخضار');
+    const [tomato] = resolveQuickAddEntries(products, parsed.entries, categories);
+
+    expect(tomato).toMatchObject({
+      productId: 'seed-tomato',
+      categoryId: 'vegetables',
+      categoryIsNew: false,
+    });
+    expect(tomato!.category?.id).toBe('vegetables');  });
+
+  it('marks an unknown explicit category as new for the repository to create', () => {
+    const categories: Category[] = DEFAULT_CATEGORIES.map((category) =>
+      toCategory(category, 'local-household', 0),
+    );
+    const parsed = parseQuickAdd('٣ كيلو موز من قسم البحر');
+    const [banana] = resolveQuickAddEntries(products, parsed.entries, categories);
+
+    expect(banana).toMatchObject({ categoryIsNew: true });
+    expect(banana!.category).toEqual({ name: 'البحر', isNew: true });
+  });
+
+  it('resolves a built-in category mention before the category list loads', () => {
+    const parsed = parseQuickAdd('٢ كيلو طماطم من الخضار');
+    const [tomato] = resolveQuickAddEntries(products, parsed.entries, []);
+
+    expect(tomato).toMatchObject({ categoryId: 'vegetables', categoryIsNew: false });
+    expect(tomato!.category?.id).toBe('vegetables');
   });
 });

@@ -27,46 +27,209 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   { id: 'vehicles', name: 'Vehicles', nameAr:'مركبات', icon: 'car', color: '#D22935' },
 ];
 
+/**
+ * Words and phrases users type for the built-in categories. Quick add matches
+ * these against an explicit category mention ("... من الخضار", "المنظفات: ...")
+ * without changing the category's display name.
+ */
+export interface CategoryAlias {
+  id: string;
+  names: readonly string[];
+}
+
+export const DEFAULT_CATEGORY_ALIASES: readonly CategoryAlias[] = [
+  {
+    id: 'groceries',
+    names: [
+      'supermarket',
+      'super market',
+      'groceries',
+      'grocery',
+      'سوبر ماركت',
+      'سوبرماركت',
+      'بقالة',
+      'بقاله',
+      'سوبر',
+    ],
+  },
+  {
+    id: 'vegetables',
+    names: ['vegetables', 'vegetable', 'veg', 'خضار', 'خضروات'],
+  },
+  {
+    id: 'fruits',
+    names: ['fruits', 'fruit', 'فواكه', 'فاكهة', 'فاكهه'],
+  },
+  {
+    id: 'meat',
+    names: ['meat', 'meats', 'poultry', 'لحوم', 'لحم', 'دواجن', 'لحوم ودواجن'],
+  },
+  {
+    id: 'dairy',
+    names: ['dairy', 'dairy and eggs', 'ألبان', 'البان', 'ألبان وبيض', 'منتجات الألبان'],
+  },
+  {
+    id: 'bakery',
+    names: ['bakery', 'مخبوزات', 'خبز ومخبوزات'],
+  },
+  {
+    id: 'pharmacy',
+    names: ['pharmacy', 'صيدلية', 'أدوية', 'ادويه'],
+  },
+  {
+    id: 'household',
+    names: [
+      'household',
+      'household supplies',
+      'cleaning',
+      'cleaning supplies',
+      'منظفات',
+      'منظفات المنزل',
+      'مستلزمات المنزل',
+      'أدوات منزلية',
+      'ادوات منزليه',
+    ],
+  },
+  {
+    id: 'bills',
+    names: ['bills', 'utilities', 'bills and utilities', 'فواتير', 'فواتير ومرافق', 'مرافق'],
+  },
+  {
+    id: 'fuel',
+    names: ['fuel', 'petrol', 'بنزين', 'وقود'],
+  },
+  {
+    id: 'restaurants',
+    names: ['restaurants', 'restaurant', 'food', 'مطاعم', 'مطعم', 'أكل', 'اكل'],
+  },
+  {
+    id: 'clothing',
+    names: ['clothing', 'clothes', 'ملابس'],
+  },
+  {
+    id: 'personal-care',
+    names: ['personal care', 'عناية شخصية', 'عنايه شخصيه'],
+  },
+  {
+    id: 'other',
+    names: ['other', 'misc', 'أخرى', 'اخرى', 'متنوع', 'متنوعة'],
+  },
+  {
+    id: 'vehicles',
+    names: ['vehicles', 'vehicle', 'cars', 'مركبات', 'سيارات'],
+  },
+];
+
 /** Icon keys shown in the category editor and used by every category glyph. */
 export const CATEGORY_ICON_OPTIONS = [
+  // Groceries & food
   { icon: 'basket', label: 'Basket' },
   { icon: 'cart', label: 'Cart' },
-  { icon: 'carrot', label: 'Carrot' },
-  { icon: 'apple', label: 'Apple' },
+  { icon: 'storefront', label: 'Store' },
+  { icon: 'carrot', label: 'Veggies' },
+  { icon: 'apple', label: 'Fruits' },
+  { icon: 'watermelon', label: 'Melon' },
   { icon: 'beef', label: 'Meat' },
-  { icon: 'milk', label: 'Milk' },
+  { icon: 'milk', label: 'Dairy' },
+  { icon: 'egg', label: 'Eggs' },
+  { icon: 'cheese', label: 'Cheese' },
   { icon: 'croissant', label: 'Bakery' },
-  { icon: 'pill', label: 'Pharmacy' },
-  { icon: 'home', label: 'Home' },
-  { icon: 'receipt', label: 'Receipt' },
-  { icon: 'fuel', label: 'Fuel' },
-  { icon: 'utensils', label: 'Food' },
-  { icon: 'shirt', label: 'Clothing' },
-  { icon: 'sparkles', label: 'Care' },
+  { icon: 'fish', label: 'Fish' },
+  { icon: 'candy', label: 'Candy' },
+  { icon: 'cake', label: 'Cake' },
   { icon: 'coffee', label: 'Coffee' },
-  { icon: 'gift', label: 'Gift' },
-  { icon: 'book', label: 'Books' },
+  { icon: 'utensils', label: 'Food' },
+  // Home & kitchen
+  { icon: 'home', label: 'Home' },
+  { icon: 'sofa', label: 'Sofa' },
+  { icon: 'bed', label: 'Bed' },
+  { icon: 'lamp', label: 'Light' },
+  { icon: 'fridge', label: 'Fridge' },
+  { icon: 'microwave', label: 'Kitchen' },
+  { icon: 'washing-machine', label: 'Laundry' },
+  { icon: 'broom', label: 'Cleaning' },
+  { icon: 'spray-bottle', label: 'Spray' },
+  { icon: 'trash', label: 'Waste' },
+  { icon: 'recycle', label: 'Recycle' },
+  { icon: 'tools', label: 'Tools' },
+  { icon: 'package', label: 'Package' },
+  { icon: 'fan', label: 'Fan' },
+  // Health & personal care
+  { icon: 'pill', label: 'Pharmacy' },
+  { icon: 'medical-bag', label: 'Medical' },
+  { icon: 'bandage', label: 'First aid' },
+  { icon: 'toothbrush', label: 'Dental' },
+  { icon: 'hand-wash', label: 'Hygiene' },
+  { icon: 'sparkles', label: 'Care' },
+  { icon: 'shirt', label: 'Clothing' },
+  { icon: 'shoe', label: 'Shoes' },
+  { icon: 'dumbbell', label: 'Sports' },
+  { icon: 'heart', label: 'Health' },
+  // Bills & money
+  { icon: 'receipt', label: 'Bills' },
+  { icon: 'cash', label: 'Cash' },
+  { icon: 'credit-card', label: 'Cards' },
+  { icon: 'wallet', label: 'Wallet' },
+  { icon: 'piggy-bank', label: 'Savings' },
+  { icon: 'chart-line', label: 'Invest' },
+  { icon: 'briefcase', label: 'Work' },
+  // Family & leisure
+  { icon: 'baby-bottle', label: 'Baby' },
   { icon: 'paw', label: 'Pets' },
+  { icon: 'gift', label: 'Gifts' },
+  { icon: 'book', label: 'Books' },
+  { icon: 'school', label: 'School' },
+  { icon: 'laptop', label: 'Laptop' },
+  { icon: 'cellphone', label: 'Phone' },
+  { icon: 'gamepad', label: 'Gaming' },
+  { icon: 'music', label: 'Music' },
+  { icon: 'movie', label: 'Movies' },
+  // Garden, transport & other
+  { icon: 'flower', label: 'Plants' },
+  { icon: 'tree', label: 'Garden' },
+  { icon: 'leaf', label: 'Nature' },
+  { icon: 'car', label: 'Car' },
+  { icon: 'motorbike', label: 'Moto' },
+  { icon: 'bike', label: 'Bicycle' },
+  { icon: 'bus', label: 'Bus' },
+  { icon: 'airplane', label: 'Travel' },
+  { icon: 'fuel', label: 'Fuel' },
+  { icon: 'umbrella', label: 'Umbrella' },
+  { icon: 'wifi', label: 'Internet' },
+  { icon: 'star', label: 'Favorites' },
   { icon: 'dots-horizontal', label: 'Other' },
-  { icon: 'car', label: 'Motorcycle' },
 ] as const;
 
 export const CATEGORY_COLOR_OPTIONS = [
   '#2C8A6B',
-  '#4CAF50',
+  '#1E88E5',
+  '#3949AB',
+  '#5E35B1',
+  '#8E24AA',
+  '#7E57C2',
+  '#D81B60',
+  '#EC407A',
   '#E53935',
+  '#D22935',
   '#AD3B36',
+  '#F4511E',
+  '#EF6C00',
+  '#FB8C00',
   '#F9A825',
   '#D98E04',
-  '#7E57C2',
+  '#FDD835',
+  '#C0CA33',
+  '#7CB342',
+  '#4CAF50',
   '#26A69A',
+  '#00897B',
+  '#00ACC1',
+  '#546E7A',
+  '#78909C',
   '#455A64',
   '#5D4037',
-  '#EF6C00',
-  '#3949AB',
-  '#EC407A',
-  '#78909C',
-  '#D22935'
+  '#6D4C41',
+  '#8D6E63',
 ] as const;
 
 export function toCategory(category: DefaultCategory, householdId: string, now: number): Category {

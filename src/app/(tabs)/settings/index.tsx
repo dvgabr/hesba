@@ -39,6 +39,7 @@ export default function SettingsScreen() {
   const [exportingBackup, setExportingBackup] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [savingName, setSavingName] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const displayName = useSessionStore((state) => state.session.displayName);
   const setDisplayName = useSessionStore((state) => state.setDisplayName);
@@ -64,15 +65,23 @@ export default function SettingsScreen() {
     setEditingName(false);
   };
 
-  const saveName = () => {
+  const saveName = async () => {
+    if (savingName) return;
     const parsed = displayNameSchema.safeParse(nameDraft);
     if (!parsed.success) {
       Alert.alert(t.profile, parsed.error.issues[0]?.message ?? t.saveError);
       return;
     }
-    setDisplayName(parsed.data);
-    setEditingName(false);
-    Alert.alert(t.profile, t.saved);
+    setSavingName(true);
+    try {
+      await setDisplayName(parsed.data);
+      setEditingName(false);
+      Alert.alert(t.profile, t.saved);
+    } catch (error) {
+      Alert.alert(t.profile, friendlyError(error, t.saveError));
+    } finally {
+      setSavingName(false);
+    }
   };
 
   const exportData = async () => {
@@ -103,6 +112,7 @@ export default function SettingsScreen() {
   };
 
   const applyBackup = async (backup: BackupFile) => {
+    setRestoring(true);
     try {
       await replaceLocalData(backupToLocalData(backup));
       setTheme(backup.preferences.theme);
@@ -111,12 +121,14 @@ export default function SettingsScreen() {
       setHideAmounts(backup.preferences.hideAmounts);
       const restoredName = backup.profile.displayName.trim();
       if (restoredName) {
-        setDisplayName(restoredName);
+        await setDisplayName(restoredName);
         setNameDraft(restoredName);
       }
       Alert.alert(t.restoreBackup, t.restoreSuccess);
     } catch (error) {
       Alert.alert(t.restoreBackup, friendlyError(error, t.restoreError));
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -220,6 +232,7 @@ export default function SettingsScreen() {
               label={t.yourName}
               value={nameDraft}
               onChangeText={setNameDraft}
+              editable={!savingName}
               testID="display-name-input"
               autoFocus
             />
@@ -229,11 +242,17 @@ export default function SettingsScreen() {
                   label={t.cancel}
                   variant="secondary"
                   onPress={cancelName}
+                  disabled={savingName}
                   testID="cancel-name-button"
                 />
               </View>
               <View className="flex-1">
-                <PrimaryButton label={t.save} onPress={saveName} testID="save-name-button" />
+                <PrimaryButton
+                  label={t.save}
+                  loading={savingName}
+                  onPress={() => void saveName()}
+                  testID="save-name-button"
+                />
               </View>
             </View>
           </View>

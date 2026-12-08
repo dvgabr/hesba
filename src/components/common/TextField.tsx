@@ -73,7 +73,7 @@ export function TextField({
             name={icon}
             size={18}
             color={focused ? palette.primary : palette.textMuted}
-            style={{ marginEnd: 8 }}
+            style={{ marginEnd: 8, marginTop: 10 }}
           />
         ) : null}
         <TextInput

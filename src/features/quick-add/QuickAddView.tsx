@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, usePathname, type Href } from 'expo-router';
@@ -13,6 +13,7 @@ import {
   Screen,
   ScreenHeader,
   SectionHeader,
+  SegmentedControl,
   SkeletonList,
   StatePanel,
   TextField,
@@ -36,16 +37,18 @@ import {
   type QuantityUnit,
   type ShoppingList,
 } from '@/types';
+import { createId } from '@/utils/id';
 import { formatMoney, fromMinor, toMinor } from '@/utils/money';
 import { goBackTo, listDetailHref } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
 import {
-  parseQuickAdd,
+  parseMultipleQuickAddItems,
   removeQuickAddEntry,
   replaceQuickAddEntry,
   serializeQuickAddEntry,
   type ParsedQuickAddEntry,
   type QuickAddErrorReason,
+  type QuickAddWarningCode,
 } from '@/utils/quickAdd';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
@@ -62,12 +65,34 @@ const EDITABLE_UNITS: readonly QuantityUnit[] = QUANTITY_UNITS.filter(
   (unit) => unit !== 'other',
 );
 
+type QuickAddMode = 'natural' | 'structured';
+
 interface QuickAddDraftState {
   name: string;
+  note: string;
   quantity: string;
   unit: QuantityUnit;
   price: string;
+  categoryName: string;
 }
+
+interface StructuredDraftState {
+  name: string;
+  note: string;
+  quantity: string;
+  unit: QuantityUnit;
+  price: string;
+  categoryName: string;
+}
+
+const EMPTY_STRUCTURED_DRAFT: StructuredDraftState = {
+  name: '',
+  note: '',
+  quantity: '1',
+  unit: 'piece',
+  price: '',
+  categoryName: '',
+};
 
 interface QuickAddViewProps {
   /**
@@ -101,11 +126,16 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
 
   const [selectedListId, setSelectedListId] = useState<string | undefined>(undefined);
   const [text, setText] = useState('');
+  const [mode, setMode] = useState<QuickAddMode>('natural');
+  const [structured, setStructured] = useState<StructuredDraftState>(EMPTY_STRUCTURED_DRAFT);
+  const [structuredError, setStructuredError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState<QuickAddDraftState | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
+  /** Reused after a failed submit so retrying cannot duplicate the batch. */
+  const operationIdRef = useRef<string | null>(null);
 
   // A list passed in the URL always wins (opened from list detail). Otherwise
   // keep the user's choice while it is still open, falling back to the most
@@ -119,6 +149,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
 
   const voice = useVoiceInput({
     onTranscript: (transcript) => {
+      operationIdRef.current = null;
       setEditingIndex(null);
       setEditError(null);
       setText((current) => {
@@ -128,12 +159,12 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     },
   });
 
-  const parsed = useMemo(() => parseQuickAdd(text), [text]);
+  const parsed = useMemo(() => parseMultipleQuickAddItems(text), [text]);
   // Preview against the real catalog so the category and unit match what will
   // actually be written, including reused products and their default units.
   const entries = useMemo(
-    () => resolveQuickAddEntries(products, parsed.entries),
-    [parsed.entries, products],
+    () => resolveQuickAddEntries(products, parsed.items, categories),
+    [parsed.items, products, categories],
   );
   const categoryById = useMemo(
     () => new Map<string, Category>(categories.map((category) => [category.id, category])),
@@ -143,6 +174,13 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
   const reasonLabel = (reason: QuickAddErrorReason) => {
     if (reason === 'quantity') return t.quickAddErrorQuantity;
     if (reason === 'price') return t.quickAddErrorPrice;
+    return t.quickAddErrorName;
+  };
+
+  const warningLabel = (warning: QuickAddWarningCode) => {
+    if (warning === 'ambiguousConjunction') return t.quickAddWarningConjunction;
+    if (warning === 'unmatchedParenthesis') return t.quickAddWarningParenthesis;
+    if (warning === 'unparsedNumbers') return t.quickAddWarningNumbers;
     return t.quickAddErrorName;
   };
 
@@ -171,18 +209,30 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     setEditError(null);
   };
 
+  const resetOperation = () => {
+    operationIdRef.current = null;
+  };
+
   const handleTextChange = (value: string) => {
     if (editingIndex !== null) closeEditor();
+    resetOperation();
     setText(value);
   };
 
   const startEdit = (index: number, entry: ParsedQuickAddEntry) => {
+    const category = entry.category
+      ? entry.category.name
+      : categoryById.get(entry.categoryId)
+        ? categoryName(categoryById.get(entry.categoryId)!, language)
+        : '';
     setEditingIndex(index);
     setDraft({
       name: entry.name,
+      note: entry.note ?? '',
       quantity: String(entry.quantity),
       unit: entry.unit === 'other' ? 'piece' : entry.unit,
       price: entry.totalPriceMinor === undefined ? '' : String(fromMinor(entry.totalPriceMinor)),
+      categoryName: category,
     });
     setEditError(null);
   };
@@ -216,17 +266,63 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
 
     const replacement = serializeQuickAddEntry({
       name,
+      note: draft.note.trim() || undefined,
       quantity,
       unit: draft.unit,
       totalPriceMinor,
+      categoryName: draft.categoryName.trim() || undefined,
     });
+    resetOperation();
     setText((current) => replaceQuickAddEntry(current, editingIndex, replacement));
     closeEditor();
   };
 
   const removeEntry = (index: number) => {
+    resetOperation();
     setText((current) => removeQuickAddEntry(current, index));
     if (editingIndex !== null) closeEditor();
+  };
+
+  const addStructuredEntry = () => {
+    const name = structured.name.trim();
+    if (!name) {
+      setStructuredError(t.quickAddErrorName);
+      return;
+    }
+    const quantity = Number(structured.quantity.replace(',', '.'));
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      setStructuredError(t.quickAddErrorQuantity);
+      return;
+    }
+
+    let totalPriceMinor: number | undefined;
+    const priceText = structured.price.trim();
+    if (priceText) {
+      try {
+        totalPriceMinor = toMinor(priceText);
+      } catch {
+        totalPriceMinor = undefined;
+      }
+      if (totalPriceMinor === undefined || totalPriceMinor <= 0) {
+        setStructuredError(t.quickAddErrorPrice);
+        return;
+      }
+    }
+
+    const line = serializeQuickAddEntry({
+      name,
+      note: structured.note.trim() || undefined,
+      quantity,
+      unit: structured.unit,
+      totalPriceMinor,
+      categoryName: structured.categoryName.trim() || undefined,
+    });
+
+    resetOperation();
+    setEditingIndex(null);
+    setText((current) => (current.trim() ? `${current.trim()}\n${line}` : line));
+    setStructured((current) => ({ ...current, name: '', note: '', price: '' }));
+    setStructuredError(null);
   };
 
   const submit = async () => {
@@ -241,8 +337,11 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     voice.stop();
     setSaving(true);
     setError(null);
+    const operationId = operationIdRef.current ?? createId();
+    operationIdRef.current = operationId;
     try {
-      await addQuickEntries(householdId, listId, uid, parsed.entries);
+      await addQuickEntries(householdId, listId, uid, entries, { operationId });
+      operationIdRef.current = null;
       goBackTo(listDetailHref(listId), { from: pathname });
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
@@ -317,6 +416,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
   const submitLabel = entries.length
     ? t.quickAddSubmitCount.replace('{count}', String(entries.length))
     : t.quickAddSubmit;
+  const visibleWarnings = parsed.warnings.filter((warning) => warning !== 'missingProduct');
 
   return (
     <Screen testID="quick-add-screen">
@@ -375,49 +475,148 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
         </View>
       ) : null}
 
-      <TextField
-        label={t.quickAddInput}
-        value={text}
-        onChangeText={handleTextChange}
-        placeholder={t.quickAddPlaceholder}
-        hint={t.quickAddHint}
-        icon="sparkles-outline"
-        multiline
-        autoCapitalize="sentences"
-        testID="quick-add-input"
-        rightAccessory={
-          <Pressable
-            testID="quick-add-voice-button"
-            accessibilityRole="button"
-            accessibilityLabel={voice.listening ? t.voiceStop : t.voiceAdd}
-            accessibilityState={{ busy: voice.listening }}
-            onPress={voice.listening ? voice.stop : () => void voice.start()}
-            className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
-            style={{
-              backgroundColor: voice.listening
-                ? palette.danger
-                : voice.permissionBlocked
-                  ? `${palette.danger}18`
-                  : `${palette.primary}18`,
-            }}
-          >
-            <Ionicons
-              name={
-                voice.listening ? 'stop' : voice.permissionBlocked ? 'mic-off-outline' : 'mic-outline'
-              }
-              size={19}
-              color={
-                voice.listening
-                  ? '#FFFFFF'
-                  : voice.permissionBlocked
-                    ? palette.danger
-                    : palette.primary
-              }
-              xx
-            />
-          </Pressable>
-        }
+      <SegmentedControl
+        value={mode}
+        onChange={setMode}
+        className="mb-4"
+        testID="quick-add-mode"
+        options={[
+          { value: 'natural', label: t.quickAddModeNatural },
+          { value: 'structured', label: t.quickAddModeStructured },
+        ]}
       />
+
+      {mode === 'natural' ? (
+        <TextField
+          label={t.quickAddInput}
+          value={text}
+          onChangeText={handleTextChange}
+          placeholder={t.quickAddPlaceholder}
+          hint={t.quickAddHint}
+          icon="sparkles-outline"
+          multiline
+          autoCapitalize="sentences"
+          testID="quick-add-input"
+          rightAccessory={
+            <Pressable
+              testID="quick-add-voice-button"
+              accessibilityRole="button"
+              accessibilityLabel={voice.listening ? t.voiceStop : t.voiceAdd}
+              accessibilityState={{ busy: voice.listening }}
+              onPress={voice.listening ? voice.stop : () => void voice.start()}
+              className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
+              style={{
+                backgroundColor: voice.listening
+                  ? palette.danger
+                  : voice.permissionBlocked
+                    ? `${palette.danger}18`
+                    : `${palette.primary}18`,
+              }}
+            >
+              <Ionicons
+                name={
+                  voice.listening ? 'stop' : voice.permissionBlocked ? 'mic-off-outline' : 'mic-outline'
+                }
+                size={19}
+                color={
+                  voice.listening
+                    ? '#FFFFFF'
+                    : voice.permissionBlocked
+                      ? palette.danger
+                      : palette.primary
+                }
+              />
+            </Pressable>
+          }
+        />
+      ) : (
+        <Card className="mb-4">
+          <View className="gap-3">
+            <AppText variant="caption" muted>
+              {t.quickAddStructuredHint}
+            </AppText>
+            <TextField
+              label={t.productName}
+              value={structured.name}
+              onChangeText={(value) =>
+                setStructured((current) => ({ ...current, name: value }))
+              }
+              placeholder={t.quickAddStructuredNamePlaceholder}
+              containerClassName="mb-0"
+              testID="quick-add-structured-name"
+            />
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <TextField
+                  label={t.quantity}
+                  value={structured.quantity}
+                  onChangeText={(value) =>
+                    setStructured((current) => ({ ...current, quantity: value }))
+                  }
+                  keyboardType="decimal-pad"
+                  containerClassName="mb-0"
+                  testID="quick-add-structured-quantity"
+                />
+              </View>
+              <View className="flex-1">
+                <TextField
+                  label={t.quickAddPriceLabel}
+                  value={structured.price}
+                  onChangeText={(value) =>
+                    setStructured((current) => ({ ...current, price: value }))
+                  }
+                  keyboardType="decimal-pad"
+                  containerClassName="mb-0"
+                  testID="quick-add-structured-price"
+                />
+              </View>
+            </View>
+            <TextField
+              label={t.quickAddNoteLabel}
+              value={structured.note}
+              onChangeText={(value) =>
+                setStructured((current) => ({ ...current, note: value }))
+              }
+              placeholder={t.quickAddNoteHint}
+              containerClassName="mb-0"
+              testID="quick-add-structured-note"
+            />
+            <TextField
+              label={t.quickAddCategoryLabel}
+              value={structured.categoryName}
+              onChangeText={(value) =>
+                setStructured((current) => ({ ...current, categoryName: value }))
+              }
+              hint={t.quickAddCategoryHint}
+              containerClassName="mb-0"
+              testID="quick-add-structured-category"
+            />
+            <View>
+              <AppText variant="caption" className="mb-2">
+                {t.unit}
+              </AppText>
+              <UnitPicker
+                units={EDITABLE_UNITS}
+                value={structured.unit}
+                onChange={(unit) => setStructured((current) => ({ ...current, unit }))}
+              />
+            </View>
+            {structuredError ? (
+              <AppText variant="caption" style={{ color: palette.danger }}>
+                {structuredError}
+              </AppText>
+            ) : null}
+            <PrimaryButton
+              label={t.quickAddAddToPreview}
+              icon="add-outline"
+              variant="secondary"
+              size="sm"
+              onPress={addStructuredEntry}
+              testID="quick-add-structured-add"
+            />
+          </View>
+        </Card>
+      )}
 
       {voice.listening ? (
         <View
@@ -471,7 +670,25 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
         />
       ) : null}
 
-      <SectionHeader title={t.quickAddPreview} icon="list-outline" className="mb-3" />
+      {visibleWarnings.length > 0 ? (
+        <StatePanel
+          kind="neutral"
+          icon="alert-circle-outline"
+          title={t.quickAddNeedsReview}
+          message={visibleWarnings.map(warningLabel).join('\n')}
+          className="mb-4"
+        />
+      ) : null}
+
+      <SectionHeader
+        title={
+          entries.length > 0
+            ? t.quickAddDetected.replace('{count}', String(entries.length))
+            : t.quickAddPreview
+        }
+        icon="list-outline"
+        className="mb-3"
+      />
 
       {entries.length === 0 ? (
         <StatePanel
@@ -501,6 +718,16 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
                       }
                       containerClassName="mb-0"
                       testID="quick-add-edit-name"
+                    />
+                    <TextField
+                      label={t.quickAddNoteLabel}
+                      value={draft.note}
+                      onChangeText={(value) =>
+                        setDraft((current) => (current ? { ...current, note: value } : current))
+                      }
+                      placeholder={t.quickAddNoteHint}
+                      containerClassName="mb-0"
+                      testID="quick-add-edit-note"
                     />
                     <View className="flex-row gap-3">
                       <View className="flex-1">
@@ -532,6 +759,18 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
                         />
                       </View>
                     </View>
+                    <TextField
+                      label={t.quickAddCategoryLabel}
+                      value={draft.categoryName}
+                      onChangeText={(value) =>
+                        setDraft((current) =>
+                          current ? { ...current, categoryName: value } : current,
+                        )
+                      }
+                      hint={t.quickAddCategoryHint}
+                      containerClassName="mb-0"
+                      testID="quick-add-edit-category"
+                    />
                     <View>
                       <AppText variant="caption" className="mb-2">
                         {t.unit}
@@ -586,6 +825,11 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
               const category = categoryById.get(entry.categoryId);
               const tint = category?.color ?? palette.primary;
               const hasPrice = entry.totalPriceMinor !== undefined;
+              const categoryLabel = entry.categoryIsNew
+                ? t.quickAddCategoryWillCreate.replace('{name}', entry.category?.name ?? '')
+                : category
+                  ? categoryName(category, language)
+                  : entry.categoryId;
               return (
                 <View
                   key={`${index}-${entry.raw}`}
@@ -602,10 +846,13 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
                     <AppText variant="heading" className="text-[15px]" numberOfLines={2}>
                       {entry.name}
                     </AppText>
+                    {entry.note ? (
+                      <AppText variant="caption" muted className="text-[12px]" numberOfLines={2}>
+                        {`${t.quickAddNotePrefix} ${entry.note}`}
+                      </AppText>
+                    ) : null}
                     <AppText variant="caption" muted className="text-[12px]">
-                      {`${entry.quantity} ${unitLabel(entry.unit, undefined, language)} · ${
-                        category ? categoryName(category, language) : entry.categoryId
-                      }`}
+                      {`${entry.quantity} ${unitLabel(entry.unit, undefined, language)} · ${categoryLabel}`}
                     </AppText>
                     <AppText
                       variant="caption"

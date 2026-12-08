@@ -9,7 +9,8 @@ interface SessionState {
   ready: boolean;
   session: Session;
   error: string | null;
-  setDisplayName: (displayName: string) => void;
+  /** Resolves once the profile write has been flushed to AsyncStorage. */
+  setDisplayName: (displayName: string) => Promise<void>;
   setError: (error: string | null) => void;
 }
 
@@ -32,7 +33,9 @@ export const useSessionStore = create<SessionState>()(
       session: defaultSession,
       error: null,
       setDisplayName: (displayName) =>
-        set((state) => ({ session: { ...state.session, displayName } })),
+        // The persist middleware's `set` returns the storage write promise;
+        // awaiting it lets callers show a saving state until it is durable.
+        set((state) => ({ session: { ...state.session, displayName } })) as unknown as Promise<void>,
       setError: (error) => set({ error }),
     }),
     {

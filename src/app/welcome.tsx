@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,6 +22,7 @@ export default function WelcomeScreen() {
   const { palette } = useAppTheme();
   const displayName = useSessionStore((state) => state.session.displayName);
   const setDisplayName = useSessionStore((state) => state.setDisplayName);
+  const [submitting, setSubmitting] = useState(false);
 
   const form = useForm<NameValues>({
     resolver: zodResolver(nameSchema),
@@ -36,8 +37,19 @@ export default function WelcomeScreen() {
     if (displayName) form.setValue('displayName', displayName);
   }, [displayName, form]);
 
-  const save = (values: NameValues) => {
-    setDisplayName(values.displayName.trim());
+  const save = async (values: NameValues) => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      // Keep the loading state until the profile is durable so a double tap
+      // cannot start the flow twice.
+      await setDisplayName(values.displayName.trim());
+    } catch {
+      // The in-memory session is already updated; a storage failure must not
+      // block the user from continuing.
+    } finally {
+      setSubmitting(false);
+    }
     router.replace('/(tabs)/home');
   };
 
@@ -76,12 +88,14 @@ export default function WelcomeScreen() {
           onSubmitEditing={() => {
             void form.handleSubmit(save)();
           }}
+          editable={!submitting}
           testID="display-name-input"
         />
         <PrimaryButton
           label={t.continue}
           icon={language === 'ar' ? 'arrow-back' : 'arrow-forward'}
           size="lg"
+          loading={submitting}
           onPress={form.handleSubmit(save)}
           testID="save-name-button"
         />
