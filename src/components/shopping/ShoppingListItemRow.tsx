@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { View } from 'react-native';
 
 import { AppText, Card, CategoryIcon, IconButton } from '@/components/common';
@@ -25,7 +27,7 @@ interface ShoppingListItemRowProps {
   onPurchase?: () => void;
 }
 
-export function ShoppingListItemRow({
+export const ShoppingListItemRow = memo(function ShoppingListItemRow({
   item,
   category,
   product,
@@ -58,8 +60,21 @@ export function ShoppingListItemRow({
           ? palette.textMuted
           : undefined;
 
+  // Tapping the card opens the most useful action for its state, so the row
+  // does not depend on the small buttons at the bottom to be usable.
+  const rowPress = !purchased
+    ? onEdit
+    : canPurchase && onPurchase
+      ? onPurchase
+      : undefined;
+
   return (
-    <Card testID={`shopping-item-${item.id}`} className="mb-2.5" tint={tint}>
+    <Card
+      testID={`shopping-item-${item.id}`}
+      className="mb-2.5"
+      tint={tint}
+      onPress={rowPress}
+    >
       <View className="flex-row items-start gap-3">
         {category ? (
           <CategoryIcon icon={category.icon} color={category.color} size={38} />
@@ -121,7 +136,7 @@ export function ShoppingListItemRow({
 
       <View className="mt-2.5 flex-row items-center justify-between gap-2">
         <AppText variant="caption" muted className="min-w-0 flex-1 text-[11px]" numberOfLines={1}>
-          {`${t.addedBy}: ${addedByName} · ${formatDate(item.updatedAt)}`}
+          {`${addedByName} · ${formatDate(item.updatedAt)}`}
         </AppText>
 
         <View className="flex-row items-center gap-1">
@@ -164,4 +179,4 @@ export function ShoppingListItemRow({
       </View>
     </Card>
   );
-}
+});

@@ -7,6 +7,7 @@ import { Alert, Pressable, View } from 'react-native';
 import {
   AppText,
   Card,
+  IconBadge,
   IconButton,
   PrimaryButton,
   Screen,
@@ -216,12 +217,7 @@ export default function SavingsScreen() {
               </AppText>
             ) : null}
           </View>
-          <View
-            className="h-12 w-12 items-center justify-center rounded-2xl"
-            style={{ backgroundColor: `${COLORS.golden}1A` }}
-          >
-            <Ionicons name="wallet-outline" size={22} color={COLORS.golden} />
-          </View>
+          <IconBadge icon="wallet-outline" color={COLORS.golden} size="xl" />
         </View>
 
         <View className="mt-4 flex-row gap-2">
@@ -326,12 +322,7 @@ export default function SavingsScreen() {
                 testID={`saving-${asset.id}`}
               >
                 <View className="flex-row items-start gap-3">
-                  <View
-                    className="h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: `${meta.color}1A` }}
-                  >
-                    <Ionicons name={meta.icon} size={20} color={meta.color} />
-                  </View>
+                  <IconBadge icon={meta.icon} color={meta.color} size="lg" />
                   <View className="min-w-0 flex-1">
                     <AppText variant="caption" className="font-semibold" numberOfLines={2}>
                       {asset.name}

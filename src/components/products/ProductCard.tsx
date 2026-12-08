@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
@@ -20,7 +22,13 @@ interface ProductCardProps {
   onToggleFavorite?: (product: Product) => void;
 }
 
-export function ProductCard({ product, category, onPress, onAdd, onToggleFavorite }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({
+  product,
+  category,
+  onPress,
+  onAdd,
+  onToggleFavorite,
+}: ProductCardProps) {
   const t = useStrings();
   const language = useLanguage();
   const { palette } = useAppTheme();
@@ -136,4 +144,4 @@ export function ProductCard({ product, category, onPress, onAdd, onToggleFavorit
       </View>
     </Card>
   );
-}
+});

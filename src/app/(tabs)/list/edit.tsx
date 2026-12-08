@@ -58,7 +58,29 @@ function EditForm({ list, householdId, uid }: { list: ShoppingList; householdId:
   };
 
   return (
-    <Screen testID="edit-list-screen">
+    <Screen
+      testID="edit-list-screen"
+      footer={
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <PrimaryButton
+              label={t.cancel}
+              variant="secondary"
+              onPress={() => goBackTo({ pathname: '/list/[id]', params: { id: list.id } })}
+            />
+          </View>
+          <View className="flex-1">
+            <PrimaryButton
+              label={t.save}
+              icon="checkmark"
+              loading={submitting}
+              onPress={form.handleSubmit(submit)}
+              testID="save-list-button"
+            />
+          </View>
+        </View>
+      }
+    >
       <BackToHomeButton />
       <ScreenHeader title={t.edit} subtitle={list.name} eyebrow={t.shoppingLists} />
 
@@ -112,21 +134,6 @@ function EditForm({ list, householdId, uid }: { list: ShoppingList; householdId:
       {error ? (
         <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
       ) : null}
-      <PrimaryButton
-        label={t.save}
-        icon="checkmark"
-        size="lg"
-        loading={submitting}
-        onPress={form.handleSubmit(submit)}
-        testID="save-list-button"
-      />
-      <View className="mt-3">
-        <PrimaryButton
-          label={t.cancel}
-          variant="secondary"
-          onPress={() => goBackTo({ pathname: '/list/[id]', params: { id: list.id } })}
-        />
-      </View>
     </Screen>
   );
 }

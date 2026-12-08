@@ -1,19 +1,21 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, FlatList, Platform, View } from 'react-native';
+import { Alert, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import {
   AppText,
+  ChoiceSheet,
   IconButton,
   PrimaryButton,
   Screen,
   ScreenHeader,
   SectionHeader,
-  SegmentedControl,
   SkeletonList,
   StatePanel,
   TextField,
+  type SheetChoice,
 } from '@/components/common';
 import { ProductCard } from '@/components/products';
 import { useCategories } from '@/features/categories/useCategories';
@@ -21,10 +23,12 @@ import { categoryName } from '@/features/categories/repository';
 import {
   favoriteProducts,
   filterProducts,
+  productDisplayName,
   type ProductSort,
 } from '@/features/products/productMatching';
 import { toggleProductFavorite } from '@/features/products/repository';
 import { useProducts } from '@/features/products/useProducts';
+import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import type { Product } from '@/types';
@@ -39,12 +43,14 @@ import { useSessionStore } from '@/store/session';
 export default function ProductsScreen() {
   const t = useStrings();
   const language = useLanguage();
+  const { palette } = useAppTheme();
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const { products, loading, error } = useProducts(householdId);
   const { categories } = useCategories(householdId);
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sort, setSort] = useState<ProductSort>('name');
+  const [filterOpen, setFilterOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
 
   const categoryId = categoryFilter === 'all' ? null : categoryFilter;
@@ -62,16 +68,9 @@ export default function ProductsScreen() {
     [products, deferredQuery, categoryId, language],
   );
 
-  const sortOptions = useMemo<{ value: ProductSort; label: string }[]>(
+  const categoryChoices = useMemo<SheetChoice<string>[]>(
     () => [
-      { value: 'name', label: t.sortName },
-      { value: 'recent', label: t.sortRecent },
-    ],
-    [t.sortName, t.sortRecent],
-  );
-  const categoryOptions = useMemo(
-    () => [
-      { value: 'all', label: t.allCategories },
+      { value: 'all', label: t.allCategories, icon: 'apps-outline' },
       ...categories.map((category) => ({
         value: category.id,
         label: categoryName(category, language),
@@ -80,6 +79,14 @@ export default function ProductsScreen() {
     ],
     [categories, language, t.allCategories],
   );
+  const selectedCategory =
+    categoryFilter === 'all' ? undefined : categoryById.get(categoryFilter);
+  const selectedCategoryLabel =
+    categoryFilter === 'all'
+      ? t.allCategories
+      : selectedCategory
+        ? categoryName(selectedCategory, language)
+        : categoryFilter;
 
   const openProduct = useCallback((product: Product) => {
     router.push({ pathname: '/product/[id]', params: { id: product.id } });
@@ -98,12 +105,29 @@ export default function ProductsScreen() {
     router.push({ pathname: '/product/create', params: { name: query } });
   }, [query]);
 
+  const toggleSort = useCallback(() => {
+    setSort((current) => (current === 'name' ? 'recent' : 'name'));
+  }, []);
+
+  const renderItem = useCallback(
+    ({ item }: { item: Product }) => (
+      <ProductCard
+        product={item}
+        category={categoryById.get(item.categoryId)}
+        onPress={openProduct}
+        onAdd={addProduct}
+        onToggleFavorite={toggleFavorite}
+      />
+    ),
+    [addProduct, categoryById, openProduct, toggleFavorite],
+  );
+
   const header = useMemo(
     () => (
       <View>
         <ScreenHeader
           title={t.products}
-          subtitle={t.tagline}
+          subtitle={t.productsSubtitle}
           showMenu
           action={
             <PrimaryButton
@@ -137,35 +161,75 @@ export default function ProductsScreen() {
           }
         />
 
-        <SegmentedControl value={sort} options={sortOptions} onChange={setSort} testID="product-sort" />
-        <SegmentedControl
-          value={categoryFilter}
-          options={categoryOptions}
-          onChange={setCategoryFilter}
-          testID="product-category-filter"
-        />
+        <View className="mb-4 flex-row gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t.sortBy}: ${sort === 'name' ? t.sortName : t.sortRecent}`}
+            onPress={toggleSort}
+            testID="product-sort"
+            className="min-h-10 min-w-0 flex-1 flex-row items-center gap-1.5 rounded-full border px-3 py-2 active:opacity-70"
+            style={{ borderColor: palette.border, backgroundColor: palette.surface }}
+          >
+            <Ionicons name="swap-vertical-outline" size={15} color={palette.primary} />
+            <AppText variant="caption" numberOfLines={1} className="min-w-0 flex-1">
+              {sort === 'name' ? t.sortName : t.sortRecent}
+            </AppText>
+            <Ionicons name="repeat-outline" size={13} color={palette.textMuted} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t.filters}: ${selectedCategoryLabel}`}
+            onPress={() => setFilterOpen(true)}
+            testID="product-category-filter"
+            className="min-h-10 min-w-0 flex-1 flex-row items-center gap-1.5 rounded-full border px-3 py-2 active:opacity-70"
+            style={{
+              borderColor: categoryFilter === 'all' ? palette.border : `${palette.primary}66`,
+              backgroundColor: categoryFilter === 'all' ? palette.surface : `${palette.primary}10`,
+            }}
+          >
+            <Ionicons name="funnel-outline" size={14} color={palette.primary} />
+            <AppText variant="caption" numberOfLines={1} className="min-w-0 flex-1">
+              {selectedCategoryLabel}
+            </AppText>
+            <Ionicons name="chevron-down" size={13} color={palette.textMuted} />
+          </Pressable>
+        </View>
 
-        {deferredQuery ? null : (
-          <View className="mb-5">
-            <SectionHeader title={t.favorites} icon="star" className="mb-2" />
-            {favorites.length > 0 ? (
-              favorites.map((product) => (
-                <ProductCard
+        {deferredQuery ? null : favorites.length > 0 ? (
+          <View className="mb-4">
+            <SectionHeader
+              title={t.favorites}
+              icon="star"
+              tint={palette.warning}
+              className="mb-2"
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+              style={{ flexGrow: 0 }}
+            >
+              {favorites.map((product) => (
+                <Pressable
                   key={`favorite-${product.id}`}
-                  product={product}
-                  category={categoryById.get(product.categoryId)}
-                  onPress={openProduct}
-                  onAdd={addProduct}
-                  onToggleFavorite={toggleFavorite}
-                />
-              ))
-            ) : (
-              <AppText variant="caption" muted>
-                {t.noFavoritesHint}
-              </AppText>
-            )}
+                  accessibilityRole="button"
+                  accessibilityLabel={productDisplayName(product, language)}
+                  onPress={() => openProduct(product)}
+                  className="max-w-[220px] flex-row items-center gap-2 rounded-full border px-3 py-2 active:opacity-70"
+                  style={{
+                    borderColor: `${palette.warning}44`,
+                    backgroundColor: `${palette.warning}0F`,
+                  }}
+                >
+                  <Ionicons name="star" size={13} color={palette.warning} />
+                  <AppText variant="caption" numberOfLines={1} className="text-[12px]">
+                    {productDisplayName(product, language)}
+                  </AppText>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
-        )}
+        ) : null}
 
         <View className="mb-2 flex-row items-center justify-between gap-2">
           <AppText variant="heading" numberOfLines={1} className="min-w-0 flex-1">
@@ -178,19 +242,18 @@ export default function ProductsScreen() {
       </View>
     ),
     [
-      addProduct,
-      categoryById,
       categoryFilter,
-      categoryOptions,
       createProduct,
       deferredQuery,
       favorites,
+      language,
       openProduct,
+      palette,
       query,
+      selectedCategoryLabel,
       sort,
-      sortOptions,
       t,
-      toggleFavorite,
+      toggleSort,
       visible.length,
     ],
   );
@@ -201,22 +264,14 @@ export default function ProductsScreen() {
         <StatePanel kind="error" title={t.somethingWrong} message={error} />
       ) : loading ? (
         <View className="gap-4">
-          <ScreenHeader title={t.products} subtitle={t.tagline} showMenu />
+          <ScreenHeader title={t.products} subtitle={t.productsSubtitle} showMenu />
           <SkeletonList count={5} />
         </View>
       ) : (
         <FlatList
           data={visible}
           keyExtractor={(product) => product.id}
-          renderItem={({ item }) => (
-            <ProductCard
-              product={item}
-              category={categoryById.get(item.categoryId)}
-              onPress={openProduct}
-              onAdd={addProduct}
-              onToggleFavorite={toggleFavorite}
-            />
-          )}
+          renderItem={renderItem}
           ListHeaderComponent={header}
           ListEmptyComponent={
             <StatePanel
@@ -239,6 +294,17 @@ export default function ProductsScreen() {
           style={{ flex: 1 }}
         />
       )}
+
+      <ChoiceSheet
+        visible={filterOpen}
+        title={t.filters}
+        subtitle={t.category}
+        choices={categoryChoices}
+        value={categoryFilter}
+        onSelect={setCategoryFilter}
+        onClose={() => setFilterOpen(false)}
+        testID="product-filter-sheet"
+      />
     </Screen>
   );
 }

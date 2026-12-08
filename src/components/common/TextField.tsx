@@ -92,10 +92,13 @@ export function TextField({
           editable={editable}
           placeholder={placeholder}
           placeholderTextColor={palette.textMuted}
+          selectionColor={palette.primary}
+          cursorColor={palette.primary}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           multiline={multiline}
           accessibilityLabel={label}
+          accessibilityState={{ disabled: !editable }}
           className={`flex-1 py-3 text-[15px] ${multiline ? 'min-h-[88px]' : 'min-h-12'}`}
           style={{
             color: palette.text,
@@ -111,9 +114,12 @@ export function TextField({
         {rightAccessory ? <View className="ms-2 mt-2">{rightAccessory}</View> : null}
       </View>
       {error ? (
-        <AppText variant="caption" className="mt-1" style={{ color: palette.danger }}>
-          {error}
-        </AppText>
+        <View className="mt-1.5 flex-row items-start gap-1.5">
+          <Ionicons name="alert-circle" size={13} color={palette.danger} style={{ marginTop: 2 }} />
+          <AppText variant="caption" className="flex-1" style={{ color: palette.danger }}>
+            {error}
+          </AppText>
+        </View>
       ) : hint ? (
         <AppText variant="caption" muted className="mt-1">
           {hint}

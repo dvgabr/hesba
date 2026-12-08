@@ -5,6 +5,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import {
   AppText,
   BackToHomeButton,
+  BottomSheet,
   Card,
   CategoryIcon,
   IconButton,
@@ -125,105 +126,6 @@ export default function CategoriesScreen() {
         }
       />
 
-      {form ? (
-        <Card className="mb-5">
-          <AppText variant="heading" className="mb-4">
-            {form.mode === 'edit' ? t.editCategory : t.newCategory}
-          </AppText>
-          <TextField
-            label={t.categoryName}
-            value={name}
-            onChangeText={setName}
-            testID="category-name-input"
-          />
-
-          <AppText variant="caption" className="mb-2 mt-5 font-medium">
-            {t.icon}
-          </AppText>
-          <View className="-mx-1 mb-4 flex-row flex-wrap">
-            {CATEGORY_ICON_OPTIONS.map((option) => {
-              const selected = option.icon === icon;
-              return (
-                <View key={option.icon} className="w-1/4 p-1">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={option.label}
-                    accessibilityState={{ selected }}
-                    onPress={() => setIcon(option.icon)}
-                    className="items-center justify-start rounded-xl border px-1 py-2"
-                    style={{
-                      borderColor: selected ? color : palette.border,
-                      backgroundColor: selected ? `${color}18` : palette.surface,
-                    }}
-                    testID={`category-icon-${option.icon}`}
-                  >
-                    <CategoryIcon
-                      icon={option.icon}
-                      color={selected ? color : palette.textMuted}
-                      size={32}
-                    />
-                    <AppText
-                      variant="caption"
-                      numberOfLines={1}
-                      className="mt-1 text-center"
-                      style={{ fontSize: 10, lineHeight: 14 }}
-                    >
-                      {option.label}
-                    </AppText>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-
-          <AppText variant="caption" className="mb-2 font-medium">
-            {t.color}
-          </AppText>
-          <View className="-mx-1 mb-5 flex-row flex-wrap">
-            {CATEGORY_COLOR_OPTIONS.map((option) => {
-              const selected = option === color;
-              return (
-                <View key={option} className="p-1">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={option}
-                    accessibilityState={{ selected }}
-                    onPress={() => setColor(option)}
-                    className="h-9 w-9 rounded-full"
-                    style={{
-                      backgroundColor: option,
-                      borderColor: selected ? palette.text : palette.border,
-                      borderWidth: selected ? 3 : 1,
-                    }}
-                    testID={`category-color-${option}`}
-                  />
-                </View>
-              );
-            })}
-          </View>
-
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <PrimaryButton
-                label={t.cancel}
-                variant="secondary"
-                onPress={closeForm}
-                disabled={saving}
-                testID="cancel-category-button"
-              />
-            </View>
-            <View className="flex-1">
-              <PrimaryButton
-                label={t.save}
-                loading={saving}
-                onPress={() => void save()}
-                testID="save-category-button"
-              />
-            </View>
-          </View>
-        </Card>
-      ) : null}
-
       {loading ? (
         <SkeletonList count={4} />
       ) : categories.length === 0 ? (
@@ -270,6 +172,95 @@ export default function CategoriesScreen() {
           ))}
         </Card>
       )}
+      <BottomSheet
+        visible={form !== null}
+        title={form?.mode === 'edit' ? t.editCategory : t.newCategory}
+        subtitle={t.manageCategoriesHint}
+        onClose={closeForm}
+        testID="category-editor-sheet"
+      >
+        <TextField
+          label={t.categoryName}
+          value={name}
+          onChangeText={setName}
+          editable={!saving}
+          autoFocus
+          testID="category-name-input"
+        />
+
+        <AppText variant="caption" className="mb-2 font-medium">
+          {t.icon}
+        </AppText>
+        <View className="-mx-1 mb-4 flex-row flex-wrap">
+          {CATEGORY_ICON_OPTIONS.map((option) => {
+            const selected = option.icon === icon;
+            return (
+              <View key={option.icon} className="w-1/4 p-1">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={option.label}
+                  accessibilityState={{ selected }}
+                  onPress={() => setIcon(option.icon)}
+                  className="items-center justify-start rounded-xl border px-1 py-2"
+                  style={{
+                    borderColor: selected ? color : palette.border,
+                    backgroundColor: selected ? `${color}18` : palette.surface,
+                  }}
+                  testID={`category-icon-${option.icon}`}
+                >
+                  <CategoryIcon
+                    icon={option.icon}
+                    color={selected ? color : palette.textMuted}
+                    size={30}
+                  />
+                  <AppText
+                    variant="caption"
+                    numberOfLines={1}
+                    className="mt-1 w-full text-center"
+                    style={{ fontSize: 10, lineHeight: 14 }}
+                  >
+                    {option.label}
+                  </AppText>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+
+        <AppText variant="caption" className="mb-2 font-medium">
+          {t.color}
+        </AppText>
+        <View className="-mx-1 mb-4 flex-row flex-wrap">
+          {CATEGORY_COLOR_OPTIONS.map((option) => {
+            const selected = option === color;
+            return (
+              <View key={option} className="p-1">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={option}
+                  accessibilityState={{ selected }}
+                  onPress={() => setColor(option)}
+                  className="h-9 w-9 rounded-full"
+                  style={{
+                    backgroundColor: option,
+                    borderColor: selected ? palette.text : palette.border,
+                    borderWidth: selected ? 3 : 1,
+                  }}
+                  testID={`category-color-${option}`}
+                />
+              </View>
+            );
+          })}
+        </View>
+
+        <PrimaryButton
+          label={t.save}
+          icon="checkmark"
+          loading={saving}
+          onPress={() => void save()}
+          testID="save-category-button"
+        />
+      </BottomSheet>
     </Screen>
   );
 }

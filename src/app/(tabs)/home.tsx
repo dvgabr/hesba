@@ -1,13 +1,16 @@
 import { useCallback, useMemo } from 'react';
+import type { ComponentProps } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import {
+  ActivityRow,
   AppText,
   Card,
   DrawerMenuButton,
+  IconBadge,
   IconButton,
   PrimaryButton,
   Screen,
@@ -28,7 +31,6 @@ import { useStrings, useLanguage } from '@/hooks/useStrings';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { COLORS } from '@/theme';
 import { unitLabel } from '@/constants/units';
-import { activityLabel } from '@/utils/activity';
 import { formatDate, previousMonth } from '@/utils/dates';
 import {
   MASKED_AMOUNT,
@@ -41,6 +43,32 @@ import { savingsValuation } from '@/utils/savings';
 import type { ShoppingList } from '@/types';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
+
+interface QuickAction {
+  key: string;
+  label: string;
+  icon: ComponentProps<typeof Ionicons>['name'];
+  tint: string;
+  onPress: () => void;
+}
+
+function QuickActionTile({ action }: { action: QuickAction }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={action.label}
+      onPress={action.onPress}
+      testID={`home-quick-${action.key}`}
+      className="min-w-0 flex-1 items-center gap-1.5 rounded-2xl border px-1.5 py-2.5 active:opacity-70"
+      style={{ borderColor: `${action.tint}33`, backgroundColor: `${action.tint}0A` }}
+    >
+      <IconBadge icon={action.icon} color={action.tint} size="md" />
+      <AppText variant="caption" className="w-full text-center text-[11px] font-medium" numberOfLines={1}>
+        {action.label}
+      </AppText>
+    </Pressable>
+  );
+}
 
 export default function HomeScreen() {
   const t = useStrings();
@@ -101,6 +129,40 @@ export default function HomeScreen() {
     router.push({ pathname: '/list/[id]', params: { id: list.id } });
   }, []);
 
+  const quickActions = useMemo<QuickAction[]>(
+    () => [
+      {
+        key: 'new-list',
+        label: t.createList,
+        icon: 'add-circle-outline',
+        tint: COLORS.emerald,
+        onPress: () => router.push('/list/create'),
+      },
+      {
+        key: 'quick-add',
+        label: t.quickAdd,
+        icon: 'sparkles-outline',
+        tint: COLORS.violet,
+        onPress: () => router.push('/(tabs)/quick-add'),
+      },
+      {
+        key: 'products',
+        label: t.products,
+        icon: 'basket-outline',
+        tint: COLORS.blue,
+        onPress: () => router.push('/(tabs)/product'),
+      },
+      {
+        key: 'expenses',
+        label: t.expenses,
+        icon: 'stats-chart-outline',
+        tint: COLORS.orange,
+        onPress: () => router.push('/(tabs)/expenses'),
+      },
+    ],
+    [t.createList, t.expenses, t.products, t.quickAdd],
+  );
+
   const firstName = session?.displayName?.trim() || t.yourName;
   const initial = firstName.slice(0, 1).toUpperCase();
 
@@ -141,7 +203,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <Card variant="accent" className="mb-5">
+      <Card variant="accent" className="mb-4">
         <View className="flex-row items-start justify-between gap-3">
           <View className="min-w-0 flex-1">
             <AppText variant="label" accent>
@@ -167,7 +229,11 @@ export default function HomeScreen() {
                     size={13}
                     color={changeColor}
                   />
-                  <AppText variant="caption" className="text-[12px] font-semibold" style={{ color: changeColor }}>
+                  <AppText
+                    variant="caption"
+                    className="text-[12px] font-semibold"
+                    style={{ color: changeColor }}
+                  >
                     {hideAmounts
                       ? MASKED_AMOUNT
                       : `${change >= 0 ? '+' : ''}${change.toFixed(1)}%`}
@@ -179,36 +245,17 @@ export default function HomeScreen() {
               </AppText>
             </View>
           </View>
-          <View
-            className="h-12 w-12 items-center justify-center rounded-2xl"
-            style={{ backgroundColor: `${palette.primary}1A` }}
-          >
-            <Ionicons name="wallet-outline" size={22} color={palette.primary} />
-          </View>
-        </View>
-
-        <View className="mt-4 flex-row gap-2">
-          <View className="flex-1">
-            <PrimaryButton
-              label={t.createList}
-              icon="add"
-              size="sm"
-              onPress={() => router.push('/list/create')}
-            />
-          </View>
-          <View className="flex-1">
-            <PrimaryButton
-              label={t.viewAll}
-              variant="secondary"
-              size="sm"
-              icon="stats-chart-outline"
-              onPress={() => router.push('/(tabs)/expenses')}
-            />
-          </View>
+          <IconBadge icon="wallet-outline" color={palette.primary} size="xl" />
         </View>
       </Card>
 
-      <View className="mb-6 flex flex-row flex-nowrap gap-2">
+      <View className="mb-5 flex-row gap-2">
+        {quickActions.map((action) => (
+          <QuickActionTile key={action.key} action={action} />
+        ))}
+      </View>
+
+      <View className="mb-5 flex flex-row flex-nowrap gap-2">
         <View className="flex-1">
           <StatTile
             size="lg"
@@ -222,7 +269,7 @@ export default function HomeScreen() {
         </View>
         <View className="flex-1">
           <StatTile
-          size="lg"
+            size="lg"
             icon="basket-outline"
             label={t.itemsRemaining}
             value={String(pendingItems)}
@@ -233,7 +280,7 @@ export default function HomeScreen() {
         </View>
         <View className="flex-1">
           <StatTile
-          size="lg"
+            size="lg"
             icon="receipt-outline"
             label={t.expenseCount}
             value={String(purchases.length)}
@@ -251,12 +298,7 @@ export default function HomeScreen() {
         testID="home-savings"
       >
         <View className="flex-row items-center gap-3">
-          <View
-            className="h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-            style={{ backgroundColor: `${COLORS.golden}1A` }}
-          >
-            <Ionicons name="wallet-outline" size={20} color={COLORS.golden} />
-          </View>
+          <IconBadge icon="wallet-outline" color={COLORS.golden} size="lg" />
           <View className="min-w-0 flex-1">
             <AppText variant="caption" muted className="text-[11px]">
               {t.totalSavings}
@@ -302,13 +344,8 @@ export default function HomeScreen() {
       ) : lists.length === 0 ? (
         <Card className="mb-6" tint={COLORS.emerald}>
           <View className="items-center px-2 py-3">
-            <View
-              className="mb-3 h-12 w-12 items-center justify-center rounded-2xl"
-              style={{ backgroundColor: `${COLORS.emerald}16` }}
-            >
-              <Ionicons name="cart-outline" size={22} color={COLORS.emerald} />
-            </View>
-            <AppText variant="heading" className="text-center">
+            <IconBadge icon="cart-outline" color={COLORS.emerald} size="xl" />
+            <AppText variant="heading" className="mt-3 text-center">
               {t.noActiveLists}
             </AppText>
             <AppText variant="caption" muted className="mt-1 text-center">
@@ -335,6 +372,8 @@ export default function HomeScreen() {
         title={t.recentPurchases}
         icon="cart-outline"
         tint={COLORS.teal}
+        actionLabel={recentPurchases.length > 0 ? t.viewAll : undefined}
+        onAction={recentPurchases.length > 0 ? () => router.push('/(tabs)/expenses') : undefined}
         className="mb-3"
       />
       {recentPurchases.length === 0 ? (
@@ -353,22 +392,14 @@ export default function HomeScreen() {
             const name = product
               ? productDisplayName(product, language)
               : purchase.productNameSnapshot;
-            return (
+            const content = (
               <View
-                key={purchase.id}
-                className="flex-row items-center gap-3 px-4 py-3"
-                style={
-                  index > 0
-                    ? { borderTopWidth: 1, borderTopColor: palette.border }
-                    : undefined
-                }
+                className={`flex-row items-center gap-3 px-4 py-3 ${
+                  index > 0 ? 'border-t' : ''
+                }`}
+                style={index > 0 ? { borderTopColor: palette.border } : undefined}
               >
-                <View
-                  className="h-9 w-9 items-center justify-center rounded-xl"
-                  style={{ backgroundColor: `${COLORS.teal}12` }}
-                >
-                  <Ionicons name="receipt-outline" size={16} color={COLORS.teal} />
-                </View>
+                <IconBadge icon="receipt-outline" color={COLORS.teal} size="sm" />
                 <View className="min-w-0 flex-1">
                   <AppText variant="caption" className="font-medium" numberOfLines={1}>
                     {name}
@@ -381,6 +412,22 @@ export default function HomeScreen() {
                   {hideAmounts ? MASKED_AMOUNT : formatMoney(purchase.totalPriceMinor, currency)}
                 </AppText>
               </View>
+            );
+
+            return purchase.productId ? (
+              <Pressable
+                key={purchase.id}
+                accessibilityRole="button"
+                accessibilityLabel={name}
+                onPress={() =>
+                  router.push({ pathname: '/product/[id]', params: { id: purchase.productId! } })
+                }
+                className="active:opacity-70"
+              >
+                {content}
+              </Pressable>
+            ) : (
+              <View key={purchase.id}>{content}</View>
             );
           })}
         </Card>
@@ -436,21 +483,21 @@ export default function HomeScreen() {
       ) : (
         <Card padded={false} tint={COLORS.indigo}>
           {entries.map((entry, index) => (
-            <View
+            <ActivityRow
               key={entry.id}
-              className="flex-row items-center gap-3 px-4 py-3"
-              style={
-                index > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : undefined
+              entry={entry}
+              tint={COLORS.indigo}
+              divided={index > 0}
+              onPress={
+                entry.entityType === 'shoppingList'
+                  ? () =>
+                      router.push({
+                        pathname: '/list/[id]',
+                        params: { id: entry.entityId },
+                      })
+                  : undefined
               }
-            >
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.indigo }} />
-              <AppText variant="caption" className="min-w-0 flex-1" numberOfLines={2}>
-                {activityLabel(entry, t)}
-              </AppText>
-              <AppText variant="caption" muted className="text-[11px]">
-                {formatDate(entry.createdAt)}
-              </AppText>
-            </View>
+            />
           ))}
         </Card>
       )}

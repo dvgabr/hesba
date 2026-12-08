@@ -1,10 +1,12 @@
+import { memo } from 'react';
+
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
-import { AppText, Card, ProgressBar } from '@/components/common';
+import { AppText, Card, IconBadge, ProgressBar } from '@/components/common';
 import { StatusChip } from './StatusChip';
 import { useAppTheme } from '@/hooks/useAppTheme';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { COLORS } from '@/theme';
 import type { ShoppingList } from '@/types';
 import { formatDate } from '@/utils/dates';
@@ -29,7 +31,7 @@ function tintForList(id: string): string {
   return LIST_TINTS[hash % LIST_TINTS.length]!;
 }
 
-export function ShoppingListCard({
+export const ShoppingListCard = memo(function ShoppingListCard({
   list,
   onPress,
 }: {
@@ -38,36 +40,34 @@ export function ShoppingListCard({
   onPress: (list: ShoppingList) => void;
 }) {
   const t = useStrings();
+  const language = useLanguage();
   const { palette } = useAppTheme();
   const currency = usePreferencesStore((state) => state.currency);
   const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
   const totalMinor = list.actualTotalMinor || list.estimatedTotalMinor;
   const ratio = list.itemCount > 0 ? list.purchasedCount / list.itemCount : 0;
   const completed = list.purchasedCount >= list.itemCount && list.itemCount > 0;
+  const remaining = Math.max(0, list.itemCount - list.purchasedCount);
   const tint =
     list.status === 'completed'
       ? palette.success
       : list.status === 'archived'
         ? palette.textMuted
         : tintForList(list.id);
+  const dateLine = list.shoppingDate
+    ? `${t.shoppingOn}: ${list.shoppingDate}`
+    : formatDate(list.createdAt);
 
   return (
     <Card onPress={() => onPress(list)} testID={`shopping-list-${list.id}`} className="mb-3" tint={tint}>
       <View className="flex-row items-start gap-3">
-        <View
-          accessible={false}
-          testID="shopping-list-icon"
-          className="h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-          style={{ backgroundColor: `${tint}16` }}
-        >
-          <Ionicons name="cart-outline" size={21} color={tint} />
-        </View>
+        <IconBadge icon="cart-outline" color={tint} size="lg" />
         <View className="min-w-0 flex-1">
           <AppText variant="heading" numberOfLines={2}>
             {list.name}
           </AppText>
-          <AppText variant="caption" muted className="mt-0.5">
-            {formatDate(list.createdAt)}
+          <AppText variant="caption" muted className="mt-0.5 text-[12px]" numberOfLines={1}>
+            {dateLine}
           </AppText>
         </View>
         <StatusChip status={list.status} />
@@ -84,9 +84,20 @@ export function ShoppingListCard({
           <AppText variant="caption" muted>
             {`${list.purchasedCount} / ${list.itemCount}`}
           </AppText>
-          <AppText variant="caption" muted>
-            {`${Math.round(ratio * 100)}%`}
-          </AppText>
+          {remaining > 0 ? (
+            <View
+              className="rounded-full px-2 py-0.5"
+              style={{ backgroundColor: `${tint}14` }}
+            >
+              <AppText variant="caption" className="text-[11px] font-medium" style={{ color: tint }}>
+                {`${remaining} ${t.itemsRemaining}`}
+              </AppText>
+            </View>
+          ) : (
+            <AppText variant="caption" muted>
+              {`${Math.round(ratio * 100)}%`}
+            </AppText>
+          )}
         </View>
         <ProgressBar
           value={list.purchasedCount}
@@ -102,10 +113,17 @@ export function ShoppingListCard({
             {list.actualTotalMinor > 0 ? t.actualTotal : t.estimatedTotal}
           </AppText>
         </View>
-        <AppText variant="heading" className="text-[16px]">
-          {hideAmounts ? MASKED_AMOUNT : formatMoney(totalMinor, currency)}
-        </AppText>
+        <View className="flex-row items-center gap-1">
+          <AppText variant="heading" className="text-[16px]">
+            {hideAmounts ? MASKED_AMOUNT : formatMoney(totalMinor, currency)}
+          </AppText>
+          <Ionicons
+            name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
+            size={15}
+            color={palette.textMuted}
+          />
+        </View>
       </View>
     </Card>
   );
-}
+});

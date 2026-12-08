@@ -2,12 +2,13 @@ import { useMemo, useRef, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, usePathname, type Href } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import {
   AppText,
   BackToHomeButton,
   Card,
+  IconBadge,
   IconButton,
   PrimaryButton,
   Screen,
@@ -419,7 +420,19 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
   const visibleWarnings = parsed.warnings.filter((warning) => warning !== 'missingProduct');
 
   return (
-    <Screen testID="quick-add-screen">
+    <Screen
+      testID="quick-add-screen"
+      footer={
+        <PrimaryButton
+          label={submitLabel}
+          icon="add-circle-outline"
+          loading={saving}
+          disabled={entries.length === 0}
+          onPress={() => void submit()}
+          testID="quick-add-submit"
+        />
+      }
+    >
       {back}
       <ScreenHeader
         title={t.quickAdd}
@@ -435,43 +448,17 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
           <AppText variant="caption" className="mb-2 font-medium">
             {t.quickAddListLabel}
           </AppText>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}
-          >
-            {editableLists.map((entry) => {
-              const active = entry.id === listId;
-              return (
-                <Pressable
-                  key={entry.id}
-                  testID={`quick-add-list-${entry.id}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={entry.name}
-                  onPress={() => setSelectedListId(entry.id)}
-                  className="flex-row items-center gap-1.5 rounded-full border px-3 py-2 active:opacity-70"
-                  style={{
-                    borderColor: active ? palette.primary : palette.border,
-                    backgroundColor: active ? `${palette.primary}14` : palette.surface,
-                  }}
-                >
-                  <Ionicons
-                    name={active ? 'checkmark-circle' : 'list-outline'}
-                    size={14}
-                    color={active ? palette.primary : palette.textMuted}
-                  />
-                  <AppText
-                    variant="caption"
-                    numberOfLines={1}
-                    style={active ? { color: palette.primary, fontWeight: '600' } : undefined}
-                  >
-                    {entry.name}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <SegmentedControl
+            value={listId}
+            options={editableLists.map((entry) => ({
+              value: entry.id,
+              label: entry.name,
+              icon: entry.id === listId ? 'checkmark-circle' : 'list-outline',
+            }))}
+            onChange={setSelectedListId}
+            className=""
+            testID="quick-add-list-picker"
+          />
         </View>
       ) : null}
 
@@ -789,34 +776,23 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
                       </AppText>
                     ) : null}
                     <View className="flex-row gap-2">
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t.save}
-                        onPress={saveEdit}
-                        testID="quick-add-edit-save"
-                        className="min-h-10 flex-1 items-center justify-center rounded-full px-4 py-2 active:opacity-80"
-                        style={{ backgroundColor: palette.primary }}
-                      >
-                        <AppText
-                          variant="caption"
-                          className="font-semibold"
-                          style={{ color: palette.onPrimary }}
-                        >
-                          {t.save}
-                        </AppText>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t.cancel}
-                        onPress={closeEditor}
-                        testID="quick-add-edit-cancel"
-                        className="min-h-10 flex-1 items-center justify-center rounded-full border px-4 py-2 active:opacity-80"
-                        style={{ borderColor: palette.border }}
-                      >
-                        <AppText variant="caption" className="font-semibold">
-                          {t.cancel}
-                        </AppText>
-                      </Pressable>
+                      <View className="flex-1">
+                        <PrimaryButton
+                          label={t.save}
+                          size="sm"
+                          onPress={saveEdit}
+                          testID="quick-add-edit-save"
+                        />
+                      </View>
+                      <View className="flex-1">
+                        <PrimaryButton
+                          label={t.cancel}
+                          size="sm"
+                          variant="secondary"
+                          onPress={closeEditor}
+                          testID="quick-add-edit-cancel"
+                        />
+                      </View>
                     </View>
                   </View>
                 );
@@ -836,12 +812,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
                   className="flex-row items-start gap-3"
                   testID={`quick-add-entry-${index}`}
                 >
-                  <View
-                    className="h-9 w-9 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: `${tint}18` }}
-                  >
-                    <Ionicons name="bag-handle-outline" size={17} color={tint} />
-                  </View>
+                  <IconBadge icon="bag-handle-outline" color={tint} size="sm" />
                   <View className="min-w-0 flex-1">
                     <AppText variant="heading" className="text-[15px]" numberOfLines={2}>
                       {entry.name}
@@ -897,14 +868,6 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
         </Card>
       )}
 
-      <PrimaryButton
-        label={submitLabel}
-        icon="add-circle-outline"
-        loading={saving}
-        disabled={entries.length === 0}
-        onPress={() => void submit()}
-        testID="quick-add-submit"
-      />
     </Screen>
   );
 }

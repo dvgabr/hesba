@@ -120,6 +120,16 @@ export default function SelectProductScreen() {
           </AppText>
         ) : null}
 
+        <PrimaryButton
+          label={t.manualEntry}
+          icon="create-outline"
+          variant="secondary"
+          size="sm"
+          className="mb-5 self-start"
+          onPress={() => openAddItem()}
+          testID="manual-product-button"
+        />
+
         {suggestions.length > 0 ? (
           <View className="mb-4">
             <SectionHeader title={t.suggestions} icon="sparkles-outline" className="mb-2" />
@@ -196,17 +206,6 @@ export default function SelectProductScreen() {
               title={t.noMatchingProducts}
               message={t.searchEmptyHint}
             />
-          }
-          ListFooterComponent={
-            <View className="mt-5">
-              <PrimaryButton
-                label={t.manualEntry}
-                icon="create-outline"
-                variant="secondary"
-                onPress={() => openAddItem()}
-                testID="manual-product-button"
-              />
-            </View>
           }
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"

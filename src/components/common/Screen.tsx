@@ -15,6 +15,11 @@ interface ScreenProps extends Omit<ViewProps, 'children'> {
    */
   scroll?: boolean;
   contentClassName?: string;
+  /**
+   * Pinned below the scroll area, above the tab bar. Use it for the primary
+   * action of a detail screen so it stays reachable while the content scrolls.
+   */
+  footer?: ReactNode;
 }
 
 export function Screen({
@@ -22,6 +27,7 @@ export function Screen({
   testID,
   scroll = true,
   contentClassName = '',
+  footer,
   ...props
 }: ScreenProps) {
   const { palette } = useAppTheme();
@@ -63,6 +69,7 @@ export function Screen({
           keyboardDismissMode="none"
           automaticallyAdjustKeyboardInsets
           contentContainerStyle={{ flexGrow: 1 }}
+          style={{ flex: 1 }}
           nestedScrollEnabled
         >
           {content}
@@ -70,6 +77,18 @@ export function Screen({
       ) : (
         content
       )}
+      {footer ? (
+        <View
+          className="border-t px-5 pb-3 pt-3"
+          style={{
+            borderTopColor: palette.border,
+            backgroundColor: palette.background,
+            direction,
+          }}
+        >
+          <View className="w-full max-w-[720px] self-center">{footer}</View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

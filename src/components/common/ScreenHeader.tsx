@@ -35,7 +35,7 @@ export function ScreenHeader({
               {eyebrow}
             </AppText>
           ) : null}
-          <AppText variant="title" numberOfLines={2}>
+          <AppText variant="title" className="text-[23px] leading-[29px]" numberOfLines={2}>
             {title}
           </AppText>
           {subtitle ? (

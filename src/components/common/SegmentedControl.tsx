@@ -1,3 +1,5 @@
+import { Ionicons } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { AppText } from './AppText';
@@ -7,6 +9,7 @@ export interface Segment<T extends string> {
   value: T;
   label: string;
   color?: string;
+  icon?: ComponentProps<typeof Ionicons>['name'];
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -17,6 +20,8 @@ interface SegmentedControlProps<T extends string> {
   className?: string;
   /** Horizontal chips keep long category lists usable on small screens. */
   scrollable?: boolean;
+  /** `sm` is for secondary filters that should not compete with the content. */
+  size?: 'sm' | 'md';
 }
 
 /** One chip style for every list filter, sort order and outcome picker. */
@@ -27,6 +32,7 @@ export function SegmentedControl<T extends string>({
   testID,
   className = 'mb-5',
   scrollable = true,
+  size = 'md',
 }: SegmentedControlProps<T>) {
   const { palette } = useAppTheme();
 
@@ -37,14 +43,24 @@ export function SegmentedControl<T extends string>({
       <Pressable
         key={option.value}
         accessibilityRole="button"
+        accessibilityLabel={option.label}
         accessibilityState={{ selected }}
         onPress={() => onChange(option.value)}
-        className="min-h-10 flex-row items-center justify-center rounded-full border px-4 py-2 active:opacity-75"
+        className={`flex-row items-center justify-center gap-1.5 rounded-full border active:opacity-75 ${
+          size === 'sm' ? 'min-h-9 px-3 py-1.5' : 'min-h-10 px-4 py-2'
+        }`}
         style={{
           borderColor: selected ? accent : palette.border,
-          backgroundColor: selected ? `${accent}1F` : palette.surface,
+          backgroundColor: selected ? `${accent}16` : palette.surface,
         }}
       >
+        {option.icon ? (
+          <Ionicons
+            name={option.icon}
+            size={size === 'sm' ? 13 : 15}
+            color={selected ? accent : palette.textMuted}
+          />
+        ) : null}
         <AppText
           variant="caption"
           numberOfLines={1}

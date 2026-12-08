@@ -108,7 +108,19 @@ export default function ProductDetailScreen() {
   const displayName = productDisplayName(product, language);
 
   return (
-    <Screen testID="product-detail-screen">
+    <Screen
+      testID="product-detail-screen"
+      footer={
+        <PrimaryButton
+          label={t.addToList}
+          icon="add"
+          onPress={() =>
+            router.push({ pathname: '/product/add-to-list', params: { productId: product.id } })
+          }
+          testID="product-add-to-list-button"
+        />
+      }
+    >
       <BackToHomeButton />
       <ScreenHeader
         title={displayName}
@@ -157,16 +169,7 @@ export default function ProductDetailScreen() {
         </View>
       </View>
 
-      <PrimaryButton
-        label={t.addToList}
-        icon="add"
-        onPress={() =>
-          router.push({ pathname: '/product/add-to-list', params: { productId: product.id } })
-        }
-        testID="product-add-to-list-button"
-      />
-
-      <SectionHeader title={t.priceHistory} icon="receipt-outline" className="mb-3 mt-6" />
+      <SectionHeader title={t.priceHistory} icon="receipt-outline" className="mb-3 mt-2" />
       {statistics.count === 0 ? (
         <StatePanel
           kind="empty"

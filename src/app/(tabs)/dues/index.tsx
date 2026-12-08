@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import {
   AppText,
   Card,
+  IconBadge,
   IconButton,
   PrimaryButton,
   ProgressBar,
@@ -59,6 +60,7 @@ export default function DuesScreen() {
   const [status, setStatus] = useState<DueStatusFilter>('all');
   const [category, setCategory] = useState<DueCategoryFilter>('all');
   const [date, setDate] = useState<DueDateFilter>('all');
+  const [showFilters, setShowFilters] = useState(false);
 
   const totals = useMemo(() => duesTotals(dues), [dues]);
   const people = useMemo(() => groupDuesByPerson(dues), [dues]);
@@ -131,6 +133,35 @@ export default function DuesScreen() {
     { value: 'overdue', label: t.dueStatusOverdue, color: palette.danger },
     { value: 'week', label: t.dateFilterWeek, color: COLORS.amber },
   ];
+
+  const clearFilters = () => {
+    setStatus('all');
+    setCategory('all');
+    setDate('all');
+  };
+
+  const activeFilters: { key: string; label: string; clear: () => void }[] = [];
+  if (status !== 'all') {
+    activeFilters.push({
+      key: 'status',
+      label: statusOptions.find((option) => option.value === status)?.label ?? status,
+      clear: () => setStatus('all'),
+    });
+  }
+  if (category !== 'all') {
+    activeFilters.push({
+      key: 'category',
+      label: categoryOptions.find((option) => option.value === category)?.label ?? category,
+      clear: () => setCategory('all'),
+    });
+  }
+  if (date !== 'all') {
+    activeFilters.push({
+      key: 'date',
+      label: dateOptions.find((option) => option.value === date)?.label ?? date,
+      clear: () => setDate('all'),
+    });
+  }
 
   return (
     <Screen testID="dues-screen">
@@ -248,12 +279,7 @@ export default function DuesScreen() {
                     : undefined
                 }
               >
-                <View
-                  className="h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: `${COLORS.indigo}16` }}
-                >
-                  <Ionicons name="person-outline" size={14} color={COLORS.indigo} />
-                </View>
+                <IconBadge icon="person-outline" color={COLORS.indigo} size="sm" shape="circle" />
                 <View className="min-w-0 flex-1">
                   <AppText variant="caption" className="font-medium" numberOfLines={1}>
                     {person.person}
@@ -300,25 +326,112 @@ export default function DuesScreen() {
         className="mb-3"
       />
 
-      <SectionHeader title={t.dueType} className="mb-2" />
-      <SegmentedControl value={type} options={typeOptions} onChange={setType} className="mb-3" />
-      <SectionHeader title={t.filterStatus} className="mb-2" />
-      <SegmentedControl
-        value={status}
-        options={statusOptions}
-        onChange={setStatus}
-        className="mb-3"
-        testID="due-status-filter"
-      />
-      <SectionHeader title={t.dueCategory} className="mb-2" />
-      <SegmentedControl
-        value={category}
-        options={categoryOptions}
-        onChange={setCategory}
-        className="mb-3"
-      />
-      <SectionHeader title={t.filterDate} className="mb-2" />
-      <SegmentedControl value={date} options={dateOptions} onChange={setDate} className="mb-4" />
+      <View className="mb-3 flex-row items-center gap-2">
+        <View className="min-w-0 flex-1">
+          <SegmentedControl value={type} options={typeOptions} onChange={setType} className="" />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={showFilters ? t.hideMoreFilters : t.showMoreFilters}
+          accessibilityState={{ expanded: showFilters }}
+          onPress={() => setShowFilters((current) => !current)}
+          testID="due-filters-toggle"
+          className="min-h-10 flex-row items-center gap-1.5 rounded-full border px-3 py-2 active:opacity-70"
+          style={{
+            borderColor: activeFilters.length > 0 ? `${palette.primary}66` : palette.border,
+            backgroundColor: activeFilters.length > 0 ? `${palette.primary}10` : palette.surface,
+          }}
+        >
+          <Ionicons name="options-outline" size={15} color={palette.primary} />
+          <AppText variant="caption" className="font-medium">
+            {t.filters}
+          </AppText>
+          {activeFilters.length > 0 ? (
+            <View
+              className="h-5 min-w-5 items-center justify-center rounded-full px-1"
+              style={{ backgroundColor: palette.primary }}
+            >
+              <AppText
+                variant="caption"
+                className="text-[10px] font-bold"
+                style={{ color: palette.onPrimary }}
+              >
+                {activeFilters.length}
+              </AppText>
+            </View>
+          ) : (
+            <Ionicons
+              name={showFilters ? 'chevron-up' : 'chevron-down'}
+              size={13}
+              color={palette.textMuted}
+            />
+          )}
+        </Pressable>
+      </View>
+
+      {activeFilters.length > 0 ? (
+        <View className="mb-3 flex-row flex-wrap items-center gap-1.5">
+          {activeFilters.map((filter) => (
+            <Pressable
+              key={filter.key}
+              accessibilityRole="button"
+              accessibilityLabel={filter.label}
+              onPress={filter.clear}
+              className="flex-row items-center gap-1 rounded-full border px-2.5 py-1 active:opacity-70"
+              style={{
+                borderColor: `${palette.primary}44`,
+                backgroundColor: `${palette.primary}0F`,
+              }}
+            >
+              <AppText variant="caption" className="text-[11px] font-medium" style={{ color: palette.primary }}>
+                {filter.label}
+              </AppText>
+              <Ionicons name="close" size={12} color={palette.primary} />
+            </Pressable>
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.clearFilters}
+            onPress={clearFilters}
+            className="rounded-full px-2 py-1 active:opacity-70"
+          >
+            <AppText variant="caption" muted className="text-[11px] font-semibold">
+              {t.clearFilters}
+            </AppText>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {showFilters ? (
+        <Card className="mb-4">
+          <SectionHeader title={t.filterStatus} className="mb-2" />
+          <SegmentedControl
+            value={status}
+            options={statusOptions}
+            onChange={setStatus}
+            className="mb-3"
+            testID="due-status-filter"
+          />
+          <SectionHeader title={t.dueCategory} className="mb-2" />
+          <SegmentedControl
+            value={category}
+            options={categoryOptions}
+            onChange={setCategory}
+            className="mb-3"
+          />
+          <SectionHeader title={t.filterDate} className="mb-2" />
+          <SegmentedControl value={date} options={dateOptions} onChange={setDate} className="mb-2" />
+          <View className="items-end">
+            <PrimaryButton
+              label={t.clearFilters}
+              variant="ghost"
+              size="sm"
+              icon="refresh-outline"
+              onPress={clearFilters}
+            />
+          </View>
+        </Card>
+      ) : null}
 
       {loading ? (
         <SkeletonList count={4} />

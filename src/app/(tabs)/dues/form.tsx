@@ -118,7 +118,32 @@ export default function DueFormScreen() {
   ];
 
   return (
-    <Screen testID="due-form-screen">
+    <Screen
+      testID="due-form-screen"
+      footer={
+        missing ? undefined : (
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.cancel}
+                variant="secondary"
+                onPress={() => (id ? goBackTo(dueDetailHref(id)) : goBackTo('/(tabs)/dues'))}
+                testID="cancel-due-button"
+              />
+            </View>
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.save}
+                icon="checkmark"
+                loading={submitting}
+                onPress={form.handleSubmit(submit)}
+                testID="save-due-button"
+              />
+            </View>
+          </View>
+        )
+      }
+    >
       <BackToHomeButton returnTo="/(tabs)/dues" />
       <ScreenHeader
         title={id ? t.editDue : t.addDue}
@@ -223,22 +248,6 @@ export default function DueFormScreen() {
             <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
           ) : null}
 
-          <PrimaryButton
-            label={t.save}
-            icon="checkmark"
-            size="lg"
-            loading={submitting}
-            onPress={form.handleSubmit(submit)}
-            testID="save-due-button"
-          />
-          <View className="mt-3">
-            <PrimaryButton
-              label={t.cancel}
-              variant="secondary"
-              onPress={() => (id ? goBackTo(dueDetailHref(id)) : goBackTo('/(tabs)/dues'))}
-              testID="cancel-due-button"
-            />
-          </View>
         </>
       )}
     </Screen>

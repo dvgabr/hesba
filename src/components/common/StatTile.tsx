@@ -1,9 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { View } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from './AppText';
 import { Card } from './Card';
+import { IconBadge } from './IconBadge';
 import { useAppTheme } from '@/hooks/useAppTheme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -47,12 +48,7 @@ export function StatTile({
       testID={testID}
       className={`min-h-27 ${className}`}
     >
-      <View
-        className="h-9 w-9 items-center justify-center rounded-xl"
-        style={{ backgroundColor: `${accent}1F` }}
-      >
-        <Ionicons name={icon} size={17} color={accent} />
-      </View>
+      <IconBadge icon={icon} color={accent} size="sm" />
 
       <AppText variant="caption" muted numberOfLines={2} className="mt-2.5 text-[12px]">
         {label}

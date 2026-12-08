@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, type PressableProps, View } from 'react-native';
+import { ActivityIndicator, Pressable, type PressableProps, View } from 'react-native';
 
 import { AppText } from './AppText';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -74,13 +74,17 @@ export function PrimaryButton({
       {...props}
     >
       <View className="flex-row items-center justify-center gap-2">
-        {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 19} color={textColor} /> : null}
+        {loading ? (
+          <ActivityIndicator size="small" color={textColor} />
+        ) : icon ? (
+          <Ionicons name={icon} size={size === 'sm' ? 16 : 19} color={textColor} />
+        ) : null}
         <AppText
           className={`text-center ${size === 'sm' ? 'text-[13px]' : 'text-[15px]'} font-semibold`}
           numberOfLines={1}
           style={{ color: textColor }}
         >
-          {loading ? `${label}…` : label}
+          {label}
         </AppText>
       </View>
     </Pressable>

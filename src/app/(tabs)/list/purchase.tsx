@@ -2,10 +2,9 @@ import { useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
-
-import { AppText, BackToHomeButton, Card, PrimaryButton, Screen, ScreenHeader, StatePanel, TextField } from '@/components/common';
+import { AppText, BackToHomeButton, Card, PrimaryButton, Screen, ScreenHeader, SegmentedControl, StatePanel, TextField } from '@/components/common';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import {
@@ -148,7 +147,30 @@ function PurchaseForm({
   };
 
   return (
-    <Screen testID="purchase-screen">
+    <Screen
+      testID="purchase-screen"
+      footer={
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <PrimaryButton
+              label={t.cancel}
+              variant="secondary"
+              onPress={() => goBackTo({ pathname: '/list/[id]', params: { id: list.id } })}
+              testID="purchase-cancel-button"
+            />
+          </View>
+          <View className="flex-1">
+            <PrimaryButton
+              label={failed ? t.retryPurchase : editing ? t.save : t.finalizePurchase}
+              icon={failed ? 'refresh-outline' : 'checkmark'}
+              loading={submitting}
+              onPress={form.handleSubmit(submit)}
+              testID="save-purchase-button"
+            />
+          </View>
+        </View>
+      }
+    >
       <BackToHomeButton />
       <ScreenHeader
         title={editing ? t.editPurchase : t.finalizePurchase}
@@ -181,32 +203,21 @@ function PurchaseForm({
       {editing ? null : (
         <>
           <AppText variant="caption" muted className="mb-2">{t.chooseOutcome}</AppText>
-          <View className="mb-5 flex-row flex-wrap gap-2" testID="purchase-outcome-picker">
-            {OUTCOMES.map((value) => {
-              const selected = outcome === value;
-              return (
-                <Pressable
-                  key={value}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => chooseOutcome(value)}
-                  className="min-h-10 rounded-full border px-3.5 py-2 active:opacity-75"
-                  style={{
-                    borderColor: selected ? palette.primary : palette.border,
-                    backgroundColor: selected ? `${palette.primary}1F` : palette.surface,
-                  }}
-                >
-                  <AppText
-                    variant="caption"
-                    className={selected ? 'font-semibold' : ''}
-                    style={{ color: selected ? palette.primary : palette.textMuted }}
-                  >
-                    {outcomeLabel(value)}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
+          <SegmentedControl
+            value={outcome}
+            options={OUTCOMES.map((value) => ({
+              value,
+              label: outcomeLabel(value),
+              color:
+                value === 'unavailable'
+                  ? palette.textMuted
+                  : value === 'partially_purchased'
+                    ? palette.warning
+                    : palette.success,
+            }))}
+            onChange={chooseOutcome}
+            testID="purchase-outcome-picker"
+          />
         </>
       )}
 
@@ -269,22 +280,6 @@ function PurchaseForm({
         testID="purchase-notes-input"
       />
 
-      <PrimaryButton
-        label={failed ? t.retryPurchase : editing ? t.save : t.finalizePurchase}
-        icon={failed ? 'refresh-outline' : 'checkmark'}
-        loading={submitting}
-        onPress={form.handleSubmit(submit)}
-        testID="save-purchase-button"
-      />
-
-      <View className="mt-3">
-        <PrimaryButton
-          label={t.cancel}
-          variant="secondary"
-          onPress={() => goBackTo({ pathname: '/list/[id]', params: { id: list.id } })}
-          testID="purchase-cancel-button"
-        />
-      </View>
     </Screen>
   );
 }

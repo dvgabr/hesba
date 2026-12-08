@@ -232,7 +232,32 @@ export default function SavingsFormScreen() {
   const missing = Boolean(id) && !loading && !asset;
 
   return (
-    <Screen testID="savings-form-screen">
+    <Screen
+      testID="savings-form-screen"
+      footer={
+        missing ? undefined : (
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.cancel}
+                variant="secondary"
+                onPress={() => goBackTo('/(tabs)/savings')}
+                testID="cancel-saving-button"
+              />
+            </View>
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.save}
+                icon="checkmark"
+                loading={submitting}
+                onPress={form.handleSubmit(submit)}
+                testID="save-saving-button"
+              />
+            </View>
+          </View>
+        )
+      }
+    >
       <BackToHomeButton />
       <ScreenHeader
         title={id ? t.editSaving : t.addSaving}
@@ -483,22 +508,6 @@ export default function SavingsFormScreen() {
             <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
           ) : null}
 
-          <PrimaryButton
-            label={t.save}
-            icon="checkmark"
-            size="lg"
-            loading={submitting}
-            onPress={form.handleSubmit(submit)}
-            testID="save-saving-button"
-          />
-          <View className="mt-3">
-            <PrimaryButton
-              label={t.cancel}
-              variant="secondary"
-              onPress={() => goBackTo('/(tabs)/savings')}
-              testID="cancel-saving-button"
-            />
-          </View>
         </>
       )}
     </Screen>

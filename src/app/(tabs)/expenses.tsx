@@ -1,13 +1,16 @@
 import { Suspense, useMemo, useState } from 'react';
 
-import { Pressable, ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
 
 import {
   AppText,
   Card,
   DetailRow,
+  ProgressBar,
   Screen,
   ScreenHeader,
+  SegmentedControl,
   SectionHeader,
   StatTile,
   StatePanel,
@@ -132,7 +135,7 @@ export default function ExpensesScreen() {
   if (error) {
     return (
       <Screen testID="expenses-screen">
-        <ScreenHeader title={t.expenses} subtitle={t.tagline} showMenu />
+        <ScreenHeader title={t.expenses} subtitle={t.expensesSubtitle} showMenu />
         <StatePanel kind="error" title={t.somethingWrong} message={error} />
       </Screen>
     );
@@ -141,7 +144,7 @@ export default function ExpensesScreen() {
   if (loading) {
     return (
       <Screen testID="expenses-screen">
-        <ScreenHeader title={t.expenses} subtitle={t.tagline} showMenu />
+        <ScreenHeader title={t.expenses} subtitle={t.expensesSubtitle} showMenu />
         <StatePanel kind="loading" title={t.loading} />
       </Screen>
     );
@@ -156,7 +159,7 @@ export default function ExpensesScreen() {
 
   return (
     <Screen testID="expenses-screen">
-      <ScreenHeader title={t.expenses} subtitle={t.tagline} showMenu />
+      <ScreenHeader title={t.expenses} subtitle={t.expensesSubtitle} showMenu />
 
       {monthOptions.length === 0 ? (
         <StatePanel
@@ -167,41 +170,15 @@ export default function ExpensesScreen() {
         />
       ) : (
         <>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}
-            className="mb-4"
-            style={{ flexGrow: 0 }}
+          <SegmentedControl
+            value={selectedKey}
+            options={monthOptions.map((key) => ({
+              value: key,
+              label: monthLabel(key, language, true),
+            }))}
+            onChange={setPickedKey}
             testID="expense-month-picker"
-          >
-            {monthOptions.map((key) => {
-              const active = key === selectedKey;
-              return (
-                <Pressable
-                  key={key}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={monthLabel(key, language, true)}
-                  onPress={() => setPickedKey(key)}
-                  testID={`expense-month-${key}`}
-                  className="min-h-10 rounded-full border px-3.5 py-2 active:opacity-75"
-                  style={{
-                    borderColor: active ? palette.primary : palette.border,
-                    backgroundColor: active ? `${palette.primary}1A` : palette.surface,
-                  }}
-                >
-                  <AppText
-                    variant="caption"
-                    className={active ? 'font-semibold' : ''}
-                    style={{ color: active ? palette.primary : palette.textMuted }}
-                  >
-                    {monthLabel(key, language, true)}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          />
 
           <Card variant="accent" className="mb-4">
             <AppText variant="label" accent>
@@ -307,19 +284,35 @@ export default function ExpensesScreen() {
                   />
                 </Suspense>
                 <View className="mt-3 gap-2">
-                  {report.donutSegments.map((segment) => (
-                    <View key={segment.label} className="flex-row items-center justify-between gap-3">
-                      <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                        <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: segment.color }} />
-                        <AppText variant="caption" numberOfLines={1}>
-                          {segment.label}
-                        </AppText>
+                  {report.donutSegments.map((segment) => {
+                    const share =
+                      report.selectedTotal > 0 ? segment.value / report.selectedTotal : 0;
+                    return (
+                      <View key={segment.label} className="gap-1">
+                        <View className="flex-row items-center gap-2">
+                          <View
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: segment.color }}
+                          />
+                          <AppText variant="caption" numberOfLines={1} className="min-w-0 flex-1">
+                            {segment.label}
+                          </AppText>
+                          <AppText variant="caption" muted className="shrink-0 text-[11px]">
+                            {`${Math.round(share * 100)}%`}
+                          </AppText>
+                          <AppText variant="caption" muted className="shrink-0">
+                            {formatMoney(segment.value, currency)}
+                          </AppText>
+                        </View>
+                        <ProgressBar
+                          value={segment.value}
+                          max={Math.max(1, report.selectedTotal)}
+                          color={segment.color}
+                          height={4}
+                        />
                       </View>
-                      <AppText variant="caption" muted className="shrink-0">
-                        {formatMoney(segment.value, currency)}
-                      </AppText>
-                    </View>
-                  ))}
+                    );
+                  })}
                 </View>
               </>
             )}
@@ -346,30 +339,49 @@ export default function ExpensesScreen() {
               <StatePanel kind="empty" title={t.noExpenseData} message={t.recentPurchasesHint} />
             ) : (
               <View className="gap-3">
-                {report.rankedProducts.map((item, index) => (
-                  <View key={item.key}>
-                    <View className="mb-1 flex-row justify-between gap-3">
-                      <AppText variant="caption" numberOfLines={1} className="min-w-0 flex-1">
-                        {`${index + 1}. ${item.name}`}
-                      </AppText>
-                      <AppText variant="caption" muted className="shrink-0">
-                        {formatMoney(item.totalMinor, currency)}
-                      </AppText>
-                    </View>
-                    <View
-                      className="h-2 overflow-hidden rounded-full"
-                      style={{ backgroundColor: palette.surfaceMuted }}
-                    >
+                {report.rankedProducts.map((item, index) => {
+                  const productId = item.key.startsWith('name:') ? undefined : item.key;
+                  const content = (
+                    <View>
+                      <View className="mb-1 flex-row justify-between gap-3">
+                        <AppText variant="caption" numberOfLines={1} className="min-w-0 flex-1">
+                          {`${index + 1}. ${item.name}`}
+                        </AppText>
+                        <AppText variant="caption" muted className="shrink-0">
+                          {formatMoney(item.totalMinor, currency)}
+                        </AppText>
+                      </View>
                       <View
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${Math.max(2, (item.totalMinor / report.maxProductSpend) * 100)}%`,
-                          backgroundColor: palette.primary,
-                        }}
-                      />
+                        className="h-2 overflow-hidden rounded-full"
+                        style={{ backgroundColor: palette.surfaceMuted }}
+                      >
+                        <View
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.max(2, (item.totalMinor / report.maxProductSpend) * 100)}%`,
+                            backgroundColor: palette.primary,
+                          }}
+                        />
+                      </View>
                     </View>
-                  </View>
-                ))}
+                  );
+
+                  return productId ? (
+                    <Pressable
+                      key={item.key}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.name}
+                      onPress={() =>
+                        router.push({ pathname: '/product/[id]', params: { id: productId } })
+                      }
+                      className="active:opacity-70"
+                    >
+                      {content}
+                    </Pressable>
+                  ) : (
+                    <View key={item.key}>{content}</View>
+                  );
+                })}
               </View>
             )}
           </Card>

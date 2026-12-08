@@ -1,17 +1,20 @@
 import { useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Switch, View } from 'react-native';
 
 import {
   AppText,
   Card,
+  ChoiceSheet,
+  ListRow,
   PrimaryButton,
   Screen,
   ScreenHeader,
-  SegmentedControl,
   TextField,
+  type SheetChoice,
 } from '@/components/common';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
@@ -27,20 +30,18 @@ import { useSessionStore } from '@/store/session';
 import { CURRENCIES, type CurrencyCode, type Language, type ThemePreference } from '@/types';
 import { displayNameSchema } from '@/utils/validation';
 
-function Divider() {
-  const { palette } = useAppTheme();
-  return <View className="my-4 h-px w-full" style={{ backgroundColor: palette.border }} />;
-}
+type OpenSheet = 'theme' | 'language' | 'currency' | null;
 
 export default function SettingsScreen() {
   const t = useStrings();
-  const { isDark, palette } = useAppTheme();
+  const { palette } = useAppTheme();
   const [exporting, setExporting] = useState(false);
   const [exportingBackup, setExportingBackup] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [importing, setImporting] = useState(false);
   const [savingName, setSavingName] = useState(false);
   const [editingName, setEditingName] = useState(false);
+  const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
   const displayName = useSessionStore((state) => state.session.displayName);
   const setDisplayName = useSessionStore((state) => state.setDisplayName);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
@@ -177,19 +178,31 @@ export default function SettingsScreen() {
     }
   };
 
-  const themeOptions: { value: ThemePreference; label: string }[] = [
-    { value: 'light', label: t.light },
-    { value: 'dark', label: t.dark },
-    { value: 'system', label: t.system },
+  const themeChoices: SheetChoice<ThemePreference>[] = [
+    { value: 'light', label: t.light, icon: 'sunny-outline' },
+    { value: 'dark', label: t.dark, icon: 'moon-outline' },
+    { value: 'system', label: t.system, icon: 'phone-portrait-outline' },
   ];
+  const languageChoices: SheetChoice<Language>[] = [
+    { value: 'en', label: t.english, icon: 'language-outline' },
+    { value: 'ar', label: t.arabic, icon: 'language-outline' },
+  ];
+  const currencyChoices: SheetChoice<CurrencyCode>[] = CURRENCIES.map((code) => ({
+    value: code,
+    label: code,
+    icon: 'cash-outline',
+  }));
 
+  const themeLabel = theme === 'system' ? t.system : theme === 'dark' ? t.dark : t.light;
+  const languageLabel = language === 'ar' ? t.arabic : t.english;
   const initial = displayName.trim().slice(0, 1).toUpperCase() || '؟';
+  const version = Constants.expoConfig?.version ?? '1.0.0';
 
   return (
     <Screen testID="settings-screen">
       <ScreenHeader
         title={t.settings}
-        subtitle={t.tagline}
+        subtitle={t.settingsSubtitle}
         eyebrow={t.preferences}
         showMenu
       />
@@ -263,230 +276,181 @@ export default function SettingsScreen() {
         {t.preferences}
       </AppText>
       <Card className="mb-4" padded={false} tint={COLORS.indigo}>
-        <View className="p-4">
-          <View className="mb-2 flex-row items-center gap-2">
-            <Ionicons name="contrast-outline" size={16} color={palette.primary} />
-            <AppText variant="heading" className="text-[15px]">
-              {t.theme}
-            </AppText>
-            <AppText variant="caption" muted className="ms-auto text-[11px]">
-              {isDark ? t.dark : t.light}
-            </AppText>
-          </View>
-          <SegmentedControl value={theme} options={themeOptions} onChange={setTheme} className="" />
-        </View>
-        <Divider />
-        <View className="p-4 pt-0">
-          <View className="mb-2 flex-row items-center gap-2">
-            <Ionicons name="language-outline" size={16} color={palette.primary} />
-            <AppText variant="heading" className="text-[15px]">
-              {t.language}
-            </AppText>
-          </View>
-          <SegmentedControl
-            value={language}
-            options={[
-              { value: 'en' as Language, label: t.english },
-              { value: 'ar' as Language, label: t.arabic },
-            ]}
-            onChange={(value: Language) => setLanguage(value)}
-            className=""
-            testID="language-picker"
-          />
-        </View>
-        <Divider />
-        <View className="p-4 pt-0">
-          <View className="mb-2 flex-row items-center gap-2">
-            <Ionicons name="cash-outline" size={16} color={palette.primary} />
-            <AppText variant="heading" className="text-[15px]">
-              {t.currency}
-            </AppText>
-          </View>
-          <SegmentedControl
-            value={currency}
-            options={CURRENCIES.map((value) => ({ value, label: value }))}
-            onChange={(value: CurrencyCode) => setCurrency(value)}
-            className=""
-          />
-        </View>
+        <ListRow
+          icon="contrast-outline"
+          tint={COLORS.indigo}
+          title={t.theme}
+          value={themeLabel}
+          onPress={() => setOpenSheet('theme')}
+          testID="theme-row"
+        />
+        <ListRow
+          icon="language-outline"
+          tint={COLORS.blue}
+          title={t.language}
+          value={languageLabel}
+          onPress={() => setOpenSheet('language')}
+          divided
+          testID="language-picker"
+        />
+        <ListRow
+          icon="cash-outline"
+          tint={COLORS.emerald}
+          title={t.currency}
+          value={currency}
+          onPress={() => setOpenSheet('currency')}
+          divided
+          testID="currency-row"
+        />
+        <ListRow
+          icon={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+          tint={COLORS.amber}
+          title={t.hideAmounts}
+          subtitle={hideAmounts ? t.amountsHidden : t.amountsVisible}
+          onPress={() => setHideAmounts(!hideAmounts)}
+          showChevron={false}
+          divided
+          right={
+            <Switch
+              value={hideAmounts}
+              onValueChange={setHideAmounts}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={hideAmounts ? palette.primary : palette.surface}
+              accessibilityLabel={hideAmounts ? t.showAmounts : t.hideAmounts}
+            />
+          }
+          testID="hide-amounts-row"
+        />
       </Card>
 
       <AppText variant="label" muted className="mb-2 ms-1">
         {t.categories}
       </AppText>
       <Card className="mb-4" padded={false} tint={COLORS.amber}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.manageCategories}
+        <ListRow
+          icon="pricetags-outline"
+          tint={COLORS.amber}
+          title={t.manageCategories}
+          subtitle={t.manageCategoriesHint}
           onPress={() => router.push('/settings/categories')}
-          className="flex-row items-center gap-3 p-4 active:opacity-70"
           testID="manage-categories-button"
-        >
-          <View
-            className="h-10 w-10 items-center justify-center rounded-xl"
-            style={{ backgroundColor: `${palette.primary}16` }}
-          >
-            <Ionicons name="pricetags-outline" size={19} color={palette.primary} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <AppText variant="heading" className="text-[15px]">
-              {t.manageCategories}
-            </AppText>
-            <AppText variant="caption" muted className="mt-0.5 text-[12px]">
-              {t.manageCategoriesHint}
-            </AppText>
-          </View>
-          <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
-        </Pressable>
+        />
       </Card>
 
       <AppText variant="label" muted className="mb-2 ms-1">
         {t.dataSection}
       </AppText>
-      <Card className="mb-4" tint={COLORS.teal}>
-        <View className="mb-3 flex-row items-center gap-2">
-          <Ionicons name="download-outline" size={16} color={COLORS.teal} />
-          <AppText variant="heading" className="text-[15px]">
-            {t.exportCsv}
-          </AppText>
-        </View>
-        <AppText variant="caption" muted className="mb-3">
-          {t.exportHint}
-        </AppText>
-        <PrimaryButton
-          label={t.exportCsv}
-          icon="share-outline"
-          variant="secondary"
-          loading={exporting}
-          onPress={() => void exportData()}
+      <Card className="mb-4" padded={false} tint={COLORS.teal}>
+        <ListRow
+          icon="download-outline"
+          tint={COLORS.teal}
+          title={t.exportCsv}
+          subtitle={t.exportHint}
+          onPress={exporting ? undefined : () => void exportData()}
+          right={
+            exporting ? <ActivityIndicator size="small" color={COLORS.teal} /> : undefined
+          }
           testID="export-csv-button"
         />
-      </Card>
-
-      <Card className="mb-4" tint={COLORS.blue}>
-        <View className="mb-3 flex-row items-center gap-2">
-          <Ionicons name="archive-outline" size={16} color={COLORS.blue} />
-          <AppText variant="heading" className="text-[15px]">
-            {t.fullBackup}
-          </AppText>
-        </View>
-        <AppText variant="caption" muted className="mb-3">
-          {t.fullBackupHint}
-        </AppText>
-        <PrimaryButton
-          label={t.exportBackup}
+        <ListRow
           icon="cloud-download-outline"
-          variant="secondary"
-          loading={exportingBackup}
-          onPress={() => void exportBackup()}
+          tint={COLORS.blue}
+          title={t.exportBackup}
+          subtitle={t.fullBackupHint}
+          onPress={exportingBackup ? undefined : () => void exportBackup()}
+          right={
+            exportingBackup ? (
+              <ActivityIndicator size="small" color={COLORS.blue} />
+            ) : undefined
+          }
+          divided
           testID="export-backup-button"
         />
-        <View className="mt-2">
-          <PrimaryButton
-            label={t.restoreBackup}
-            icon="cloud-upload-outline"
-            variant="secondary"
-            loading={restoring}
-            onPress={() => void restoreBackup()}
-            testID="import-backup-button"
-          />
-        </View>
-      </Card>
-
-      <Card className="mb-4" tint={COLORS.blue}>
-        <View className="mb-3 flex-row items-center gap-2">
-          <Ionicons name="cloud-upload-outline" size={16} color={COLORS.blue} />
-          <AppText variant="heading" className="text-[15px]">
-            {t.importList}
-          </AppText>
-        </View>
-        <AppText variant="caption" muted className="mb-3">
-          {t.importListHint}
-        </AppText>
-        <PrimaryButton
-          label={t.importList}
+        <ListRow
+          icon="cloud-upload-outline"
+          tint={COLORS.amber}
+          title={t.restoreBackup}
+          subtitle={t.restoreWarning}
+          onPress={restoring ? undefined : () => void restoreBackup()}
+          right={restoring ? <ActivityIndicator size="small" color={COLORS.amber} /> : undefined}
+          divided
+          testID="import-backup-button"
+        />
+        <ListRow
           icon="document-attach-outline"
-          variant="secondary"
-          loading={importing}
-          onPress={() => void importList()}
+          tint={COLORS.violet}
+          title={t.importList}
+          subtitle={t.importListHint}
+          onPress={importing ? undefined : () => void importList()}
+          right={importing ? <ActivityIndicator size="small" color={COLORS.violet} /> : undefined}
+          divided
           testID="import-list-button"
         />
       </Card>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.aboutUs}
-        onPress={() => router.push('/about')}
-        className="mb-4 flex-row items-center gap-3 rounded-2xl border px-4 py-3.5 active:opacity-70"
-        style={{ borderColor: palette.border, backgroundColor: palette.surface }}
-        testID="about-settings-button"
-      >
-        <View
-          className="h-10 w-10 items-center justify-center rounded-xl"
-          style={{ backgroundColor: `${COLORS.rose}16` }}
-        >
-          <Ionicons name="information-circle-outline" size={19} color={COLORS.rose} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <AppText variant="heading" className="text-[15px]">
-            {t.aboutUs}
-          </AppText>
-          <AppText variant="caption" muted className="mt-0.5 text-[12px]" numberOfLines={2}>
-            {t.motherDedicationTitle}
-          </AppText>
-        </View>
-        <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
-      </Pressable>
+      <AppText variant="label" muted className="mb-2 ms-1">
+        {t.aboutGroup}
+      </AppText>
+      <Card className="mb-6" padded={false}>
+        <ListRow
+          icon="information-circle-outline"
+          tint={COLORS.rose}
+          title={t.aboutUs}
+          subtitle={t.motherDedicationTitle}
+          onPress={() => router.push('/about')}
+          testID="about-settings-button"
+        />
+        <ListRow
+          icon="shield-checkmark-outline"
+          tint={COLORS.emerald}
+          title={t.privacy}
+          subtitle={t.privacyTitle}
+          onPress={() => router.push('/privacy')}
+          divided
+          testID="privacy-settings-button"
+        />
+        <ListRow
+          icon="chatbubble-ellipses-outline"
+          tint={COLORS.blue}
+          title={t.contactUs}
+          subtitle={t.contactUsHint}
+          onPress={() => router.push('/contact')}
+          divided
+          testID="contact-settings-button"
+        />
+      </Card>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.privacy}
-        onPress={() => router.push('/privacy')}
-        className="mb-4 flex-row items-center gap-3 rounded-2xl border px-4 py-3.5 active:opacity-70"
-        style={{ borderColor: palette.border, backgroundColor: palette.surface }}
-        testID="privacy-settings-button"
-      >
-        <View
-          className="h-10 w-10 items-center justify-center rounded-xl"
-          style={{ backgroundColor: `${COLORS.emerald}16` }}
-        >
-          <Ionicons name="shield-checkmark-outline" size={19} color={COLORS.emerald} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <AppText variant="heading" className="text-[15px]">
-            {t.privacy}
-          </AppText>
-          <AppText variant="caption" muted className="mt-0.5 text-[12px]" numberOfLines={2}>
-            {t.privacyTitle}
-          </AppText>
-        </View>
-        <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
-      </Pressable>
+      <View className="mb-4 items-center gap-1">
+        <Ionicons name="leaf-outline" size={15} color={palette.textMuted} />
+        <AppText variant="caption" muted className="text-[11px]">
+          {`${t.appVersion} ${version}`}
+        </AppText>
+      </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.contactUs}
-        onPress={() => router.push('/contact')}
-        className="mb-4 flex-row items-center gap-3 rounded-2xl border px-4 py-3.5 active:opacity-70"
-        style={{ borderColor: palette.border, backgroundColor: palette.surface }}
-        testID="contact-settings-button"
-      >
-        <View
-          className="h-10 w-10 items-center justify-center rounded-xl"
-          style={{ backgroundColor: `${COLORS.blue}16` }}
-        >
-          <Ionicons name="chatbubble-ellipses-outline" size={19} color={COLORS.blue} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <AppText variant="heading" className="text-[15px]">
-            {t.contactUs}
-          </AppText>
-          <AppText variant="caption" muted className="mt-0.5 text-[12px]" numberOfLines={2}>
-            {t.contactUsHint}
-          </AppText>
-        </View>
-        <Ionicons name="chevron-forward" size={17} color={palette.textMuted} />
-      </Pressable>
+      <ChoiceSheet
+        visible={openSheet === 'theme'}
+        title={t.theme}
+        choices={themeChoices}
+        value={theme}
+        onSelect={setTheme}
+        onClose={() => setOpenSheet(null)}
+      />
+      <ChoiceSheet
+        visible={openSheet === 'language'}
+        title={t.language}
+        choices={languageChoices}
+        value={language}
+        onSelect={setLanguage}
+        onClose={() => setOpenSheet(null)}
+      />
+      <ChoiceSheet
+        visible={openSheet === 'currency'}
+        title={t.currency}
+        choices={currencyChoices}
+        value={currency}
+        onSelect={setCurrency}
+        onClose={() => setOpenSheet(null)}
+      />
     </Screen>
   );
 }

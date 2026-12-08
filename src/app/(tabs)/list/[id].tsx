@@ -5,10 +5,14 @@ import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 
 import {
+  ActionSheet,
+  ActivityRow,
   AppText,
   BackToHomeButton,
   Card,
   CategoryIcon,
+  IconBadge,
+  IconButton,
   PrimaryButton,
   ProgressBar,
   Screen,
@@ -16,6 +20,7 @@ import {
   SectionHeader,
   SkeletonList,
   StatePanel,
+  type SheetAction,
 } from '@/components/common';
 import { ShoppingListItemRow, StatusChip } from '@/components/shopping';
 import { useCategories } from '@/features/categories/useCategories';
@@ -29,7 +34,6 @@ import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { exportShoppingListFile } from '@/services/transfer/listFiles';
 import type { Category, ListStatus } from '@/types';
-import { activityLabel } from '@/utils/activity';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { paramValue } from '@/utils/params';
@@ -55,6 +59,7 @@ export default function ListDetailScreen() {
   const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const money = useCallback((minor: number) => formatMoney(minor, currency), [currency]);
@@ -82,9 +87,9 @@ export default function ListDetailScreen() {
     if (!list) return [];
     const itemIds = new Set(items.map((item) => item.id));
     return activity
-      .filter((entry) => entry.entityId === list.id || entry.entityId === id || itemIds.has(entry.entityId))
+      .filter((entry) => entry.entityId === list.id || itemIds.has(entry.entityId))
       .slice(0, 6);
-  }, [activity, id, items, list]);
+  }, [activity, items, list]);
 
   const unlocked = list?.status === 'draft' || list?.status === 'active';
   const canManageList = Boolean(list && (role === 'admin' || list.createdBy === uid));
@@ -177,14 +182,98 @@ export default function ListDetailScreen() {
   const openQuickAdd = () =>
     router.push({ pathname: '/list/quick-add', params: { listId: id } });
 
+  const menuActions: SheetAction[] = [];
+  if (canManageList) {
+    if (unlocked) {
+      menuActions.push({
+        key: 'edit-list',
+        label: t.edit,
+        icon: 'pencil-outline',
+        onPress: () => router.push({ pathname: '/list/edit', params: { id } }),
+      });
+      menuActions.push({
+        key: 'complete-list',
+        label: t.complete,
+        icon: 'checkmark-done-outline',
+        disabled: busy || progress.total === 0,
+        onPress: () => changeStatus('completed'),
+      });
+      menuActions.push({
+        key: 'archive-list',
+        label: t.archive,
+        icon: 'archive-outline',
+        disabled: busy,
+        onPress: () => changeStatus('archived'),
+      });
+    } else {
+      menuActions.push({
+        key: 'reopen-list',
+        label: t.reopen,
+        icon: 'refresh-outline',
+        disabled: busy,
+        onPress: () => changeStatus('active'),
+      });
+    }
+    if (list.status === 'draft') {
+      menuActions.push({
+        key: 'delete-list',
+        label: t.remove,
+        icon: 'trash-outline',
+        destructive: true,
+        disabled: busy,
+        onPress: removeList,
+      });
+    }
+  }
+  menuActions.push({
+    key: 'export-list',
+    label: t.exportList,
+    icon: 'share-outline',
+    disabled: exporting,
+    onPress: () => void exportList(),
+  });
+
   return (
-    <Screen testID="list-detail-screen">
+    <Screen
+      testID="list-detail-screen"
+      footer={
+        unlocked ? (
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.addProduct}
+                icon="add"
+                onPress={openProductSelect}
+                testID="list-add-product-button"
+              />
+            </View>
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.quickAdd}
+                icon="sparkles-outline"
+                variant="secondary"
+                onPress={openQuickAdd}
+                testID="list-quick-add-button"
+              />
+            </View>
+          </View>
+        ) : undefined
+      }
+    >
       <BackToHomeButton />
 
       <ScreenHeader
         title={list.name}
-        subtitle={`${formatDate(list.createdAt)}${list.shoppingDate ? ` · ${list.shoppingDate}` : ''}`}
+        subtitle={`${formatDate(list.createdAt)}${list.shoppingDate ? ` · ${t.shoppingOn} ${list.shoppingDate}` : ''}`}
         eyebrow={t.shoppingLists}
+        action={
+          <IconButton
+            icon="ellipsis-horizontal"
+            label={t.moreActions}
+            onPress={() => setMenuOpen(true)}
+            testID="list-more-button"
+          />
+        }
       />
 
       <View className="mb-3 flex-row flex-wrap items-center gap-2">
@@ -192,6 +281,16 @@ export default function ListDetailScreen() {
         <AppText variant="caption" muted>
           {`${progress.purchased} / ${progress.total}`}
         </AppText>
+        {progress.pending > 0 ? (
+          <View
+            className="rounded-full px-2 py-0.5"
+            style={{ backgroundColor: `${palette.warning}16` }}
+          >
+            <AppText variant="caption" className="text-[11px] font-medium" style={{ color: palette.warning }}>
+              {`${progress.pending} ${t.itemsRemaining}`}
+            </AppText>
+          </View>
+        ) : null}
       </View>
 
       {list.description ? (
@@ -208,7 +307,7 @@ export default function ListDetailScreen() {
         />
       ) : null}
 
-      <Card variant={done ? 'muted' : 'accent'} className="mb-4">
+      <Card variant={done ? 'muted' : 'accent'} className="mb-5">
         <View className="flex-row items-center justify-between gap-3">
           <AppText variant="label" accent>
             {t.shoppingProgress}
@@ -262,95 +361,6 @@ export default function ListDetailScreen() {
         </View>
       </Card>
 
-      {unlocked ? (
-        <View className="mb-4 gap-2">
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <PrimaryButton
-                label={t.addProduct}
-                icon="add"
-                onPress={openProductSelect}
-                testID="list-add-product-button"
-              />
-            </View>
-            <View className="flex-1">
-              <PrimaryButton
-                label={t.quickAdd}
-                icon="sparkles-outline"
-                variant="secondary"
-                onPress={openQuickAdd}
-                testID="list-quick-add-button"
-              />
-            </View>
-          </View>
-          <View className="flex-row gap-2">
-            {canManageList ? (
-              <>
-                <View className="flex-1">
-                  <PrimaryButton
-                    label={t.edit}
-                    icon="pencil-outline"
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => router.push({ pathname: '/list/edit', params: { id } })}
-                  />
-                </View>
-                <View className="flex-1">
-                  <PrimaryButton
-                    label={t.complete}
-                    icon="checkmark-done-outline"
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy || progress.total === 0}
-                    onPress={() => changeStatus('completed')}
-                  />
-                </View>
-                <View className="flex-1">
-                  <PrimaryButton
-                    label={t.archive}
-                    icon="archive-outline"
-                    variant="secondary"
-                    size="sm"
-                    disabled={busy}
-                    onPress={() => changeStatus('archived')}
-                  />
-                </View>
-              </>
-            ) : null}
-          </View>
-          {canManageList && list.status === 'draft' ? (
-            <PrimaryButton
-              label={t.remove}
-              icon="trash-outline"
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onPress={removeList}
-            />
-          ) : null}
-        </View>
-      ) : canManageList ? (
-        <PrimaryButton
-          label={t.reopen}
-          icon="refresh-outline"
-          variant="secondary"
-          className="mb-4"
-          disabled={busy}
-          onPress={() => changeStatus('active')}
-        />
-      ) : null}
-
-      <PrimaryButton
-        label={t.exportList}
-        icon="share-outline"
-        variant="ghost"
-        size="sm"
-        className="mb-4"
-        loading={exporting}
-        onPress={() => void exportList()}
-        testID="export-list-button"
-      />
-
       <SectionHeader title={t.items} icon="cube-outline" className="mb-3" />
 
       {groups.length === 0 ? (
@@ -388,13 +398,27 @@ export default function ListDetailScreen() {
                 >
                   {category ? (
                     <CategoryIcon icon={category.icon} color={category.color} size={34} />
-                  ) : null}
+                  ) : (
+                    <IconBadge icon="pricetag-outline" color={tint} size="sm" />
+                  )}
                   <View className="min-w-0 flex-1">
-                    <AppText variant="heading" numberOfLines={1} className="text-[15px]">
-                      {category ? categoryName(category, language) : group.categoryId}
-                    </AppText>
-                    <AppText variant="caption" muted className="text-[12px]">
-                      {`${group.purchasedCount} / ${group.itemCount} · ${money(group.actualTotalMinor)}`}
+                    <View className="flex-row items-center justify-between gap-2">
+                      <AppText variant="heading" numberOfLines={1} className="min-w-0 flex-1 text-[15px]">
+                        {category ? categoryName(category, language) : group.categoryId}
+                      </AppText>
+                      <AppText variant="caption" muted className="shrink-0 text-[11px]">
+                        {`${group.purchasedCount} / ${group.itemCount}`}
+                      </AppText>
+                    </View>
+                    <ProgressBar
+                      value={group.purchasedCount}
+                      max={Math.max(1, group.itemCount)}
+                      color={tint}
+                      height={4}
+                      className="mt-1.5"
+                    />
+                    <AppText variant="caption" muted className="mt-1 text-[11px]">
+                      {money(group.actualTotalMinor)}
                     </AppText>
                   </View>
                   {complete ? (
@@ -448,24 +472,19 @@ export default function ListDetailScreen() {
       ) : (
         <Card padded={false}>
           {relatedActivity.map((entry, index) => (
-            <View
-              key={entry.id}
-              className="flex-row items-center gap-3 px-4 py-3"
-              style={
-                index > 0 ? { borderTopWidth: 1, borderTopColor: palette.border } : undefined
-              }
-            >
-              <View className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.primary }} />
-              <AppText variant="caption" className="min-w-0 flex-1" numberOfLines={2}>
-                {activityLabel(entry, t)}
-              </AppText>
-              <AppText variant="caption" muted className="text-[11px]">
-                {formatDate(entry.createdAt)}
-              </AppText>
-            </View>
+            <ActivityRow key={entry.id} entry={entry} tint={palette.primary} divided={index > 0} />
           ))}
         </Card>
       )}
+
+      <ActionSheet
+        visible={menuOpen}
+        title={list.name}
+        subtitle={t.moreActions}
+        actions={menuActions}
+        onClose={() => setMenuOpen(false)}
+        testID="list-actions-sheet"
+      />
     </Screen>
   );
 }
