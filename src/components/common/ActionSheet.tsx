@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -47,6 +49,12 @@ interface ActionSheetProps extends BaseSheetProps {
   children?: ReactNode;
 }
 
+interface BottomSheetProps extends BaseSheetProps {
+  children: ReactNode;
+  /** Pinned primary action shown above Cancel, e.g. a sheet editor's Save. */
+  action?: ReactNode;
+}
+
 /** Shared bottom-sheet frame for actions, pickers and small editors. */
 export function BottomSheet({
   visible,
@@ -54,8 +62,9 @@ export function BottomSheet({
   subtitle,
   onClose,
   testID,
+  action,
   children,
-}: BaseSheetProps & { children: ReactNode }) {
+}: BottomSheetProps) {
   const t = useStrings();
   const isRtl = useIsRtl();
   const { palette } = useAppTheme();
@@ -69,9 +78,9 @@ export function BottomSheet({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View
-        className="flex-1 justify-end"
-        style={{ direction: isRtl ? 'rtl' : 'ltr' }}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1, justifyContent: 'flex-end', direction: isRtl ? 'rtl' : 'ltr' }}
         testID={testID}
       >
         <Pressable
@@ -87,6 +96,7 @@ export function BottomSheet({
             backgroundColor: palette.surface,
             borderTopColor: palette.border,
             paddingBottom: insets.bottom + 12,
+            maxHeight: '100%',
           }}
         >
           <View className="mb-3 items-center">
@@ -109,12 +119,13 @@ export function BottomSheet({
             bounces={false}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
-            style={{ maxHeight: 430 }}
+            keyboardDismissMode="interactive"
+            style={{ flexShrink: 1 }}
             contentContainerStyle={{ paddingBottom: 4 }}
           >
             {children}
           </ScrollView>
+          {action ? <View className="mt-2">{action}</View> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.cancel}
@@ -127,7 +138,7 @@ export function BottomSheet({
             </AppText>
           </Pressable>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

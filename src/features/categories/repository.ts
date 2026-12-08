@@ -13,6 +13,8 @@ import { categoryFormSchema, firstValidationMessage } from '@/utils/validation';
 
 export interface CategoryInput {
   name: string;
+  nameEn?: string;
+  nameAr?: string;
   icon: string;
   color: string;
 }
@@ -43,10 +45,13 @@ export function selectVisibleCategories(data: LocalData): Category[] {
   return visibleCategories(data.categories, LOCAL_HOUSEHOLD_ID);
 }
 
-/** Category names are free text; defaults also carry an Arabic display name. */
+/**
+ * Picks the name for the active display language. Every category has a primary
+ * `name`, which is also the fallback when the matching translation is missing.
+ */
 export function categoryName(category: Category, language: Language = 'en'): string {
-  if (language === 'ar' && category.nameAr) return category.nameAr;
-  return category.name;
+  if (language === 'ar') return category.nameAr || category.name || category.nameEn || '';
+  return category.nameEn || category.name || category.nameAr || '';
 }
 
 function parseInput(values: CategoryInput) {
@@ -57,13 +62,24 @@ function parseInput(values: CategoryInput) {
   return parsed.data;
 }
 
-function assertUniqueName(categories: readonly Category[], name: string, ignoreId?: string): void {
-  const normalized = name.trim().toLocaleLowerCase();
+function assertUniqueName(
+  categories: readonly Category[],
+  names: readonly (string | undefined)[],
+  ignoreId?: string,
+): void {
+  const wanted = new Set(
+    names
+      .map((name) => name?.trim().toLocaleLowerCase())
+      .filter((name): name is string => Boolean(name)),
+  );
   const duplicate = categories.some(
     (category) =>
       category.isActive &&
       category.id !== ignoreId &&
-      category.name.trim().toLocaleLowerCase() === normalized,
+      [category.name, category.nameEn, category.nameAr].some((name) => {
+        const normalized = name?.trim().toLocaleLowerCase();
+        return normalized ? wanted.has(normalized) : false;
+      }),
   );
   if (duplicate) {
     throw new AppError('category/duplicate', 'A category with this name already exists.');
@@ -77,6 +93,8 @@ export async function createCategory(values: CategoryInput): Promise<Category> {
     id: createId(),
     householdId: LOCAL_HOUSEHOLD_ID,
     name: input.name,
+    nameEn: input.nameEn,
+    nameAr: input.nameAr,
     icon: input.icon,
     color: input.color,
     isActive: true,
@@ -86,7 +104,7 @@ export async function createCategory(values: CategoryInput): Promise<Category> {
   };
 
   await mutateLocalData((data) => {
-    assertUniqueName(data.categories, input.name);
+    assertUniqueName(data.categories, [input.name, input.nameEn, input.nameAr]);
     data.categories.push(category);
     logActivity(data, 'category_created', 'category', category.id, { name: category.name });
   }, ['categories', 'activityLogs']);
@@ -98,10 +116,14 @@ export async function updateCategory(id: string, values: CategoryInput): Promise
   await mutateLocalData((data) => {
     const category = data.categories.find((candidate) => candidate.id === id);
     if (!category) throw new AppError('category/missing', 'This category no longer exists.');
-    assertUniqueName(data.categories, input.name, id);
-    // A renamed default category becomes a single custom name in both languages.
-    if (input.name !== category.name) delete category.nameAr;
+    assertUniqueName(data.categories, [input.name, input.nameEn, input.nameAr], id);
     category.name = input.name;
+    // Explicit translations replace whatever the category had before; clearing
+    // one falls back to the primary name again.
+    if (input.nameEn) category.nameEn = input.nameEn;
+    else delete category.nameEn;
+    if (input.nameAr) category.nameAr = input.nameAr;
+    else delete category.nameAr;
     category.icon = input.icon;
     category.color = input.color;
     category.updatedAt = Date.now();

@@ -165,6 +165,20 @@ export type PurchaseFormValues = z.output<typeof purchaseFormSchema>;
 
 export const categoryFormSchema = z.object({
   name: z.string().trim().min(2).max(60),
+  nameEn: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .or(z.literal(''))
+    .transform((value) => value || undefined),
+  nameAr: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .or(z.literal(''))
+    .transform((value) => value || undefined),
   icon: z.string().min(1),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use a hex color'),
 });

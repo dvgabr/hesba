@@ -151,12 +151,12 @@ export function buildAllDataCsv(
   ]))));
 
   lines.push(...section('categories', [
-    'id', 'householdId', 'name', 'nameAr', 'icon', 'color', 'isActive', 'isDefault', 'createdAt',
-    'updatedAt',
+    'id', 'householdId', 'name', 'nameEn', 'nameAr', 'icon', 'color', 'isActive', 'isDefault',
+    'createdAt', 'updatedAt',
   ], data.categories.map((category) => [
-    category.id, category.householdId, category.name, category.nameAr, category.icon,
-    category.color, category.isActive, category.isDefault, iso(category.createdAt),
-    iso(category.updatedAt),
+    category.id, category.householdId, category.name, category.nameEn, category.nameAr,
+    category.icon, category.color, category.isActive, category.isDefault,
+    iso(category.createdAt), iso(category.updatedAt),
   ])));
 
   lines.push(...section('activityLog', [

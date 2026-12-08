@@ -1,6 +1,11 @@
 import { createProduct } from '@/features/products/repository';
 import { readLocalData } from '@/services/local/db';
-import { createCategory, deleteCategory, updateCategory } from '@/features/categories/repository';
+import {
+  categoryName,
+  createCategory,
+  deleteCategory,
+  updateCategory,
+} from '@/features/categories/repository';
 
 const mockStore = new Map<string, string>();
 
@@ -41,5 +46,37 @@ describe('category repository', () => {
     });
 
     await expect(deleteCategory(category.id)).rejects.toThrow('used by products');
+  });
+
+  it('keeps separate English and Arabic names and resolves them per language', async () => {
+    const created = await createCategory({
+      name: 'صيانة',
+      nameEn: 'Maintenance',
+      nameAr: 'صيانة',
+      icon: 'build',
+      color: '#334455',
+    });
+    expect(created.nameEn).toBe('Maintenance');
+    expect(categoryName(created, 'en')).toBe('Maintenance');
+    expect(categoryName(created, 'ar')).toBe('صيانة');
+
+    await updateCategory(created.id, {
+      name: 'صيانة',
+      nameEn: 'Repairs',
+      icon: 'build',
+      color: '#334455',
+    });
+    const updated = (await readLocalData()).categories.find((row) => row.id === created.id);
+    expect(updated?.nameEn).toBe('Repairs');
+    // Clearing the Arabic field falls back to the primary name.
+    expect(updated?.nameAr).toBeUndefined();
+    expect(updated ? categoryName(updated, 'ar') : null).toBe('صيانة');
+  });
+
+  it('treats a translation that matches another category as a duplicate', async () => {
+    await createCategory({ name: 'Snacks', icon: 'candy', color: '#112233' });
+    await expect(
+      createCategory({ name: 'Bites', nameEn: 'snacks', icon: 'candy', color: '#445566' }),
+    ).rejects.toThrow('already exists');
   });
 });

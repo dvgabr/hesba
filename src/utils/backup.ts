@@ -79,6 +79,7 @@ const categorySchema = z.object({
   id,
   householdId: id,
   name: text(120).min(1),
+  nameEn: text(120).optional(),
   nameAr: text(120).optional(),
   icon: text(60),
   color: text(40),

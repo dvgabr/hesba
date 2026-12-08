@@ -125,8 +125,11 @@ export interface ShoppingListItem {
 export interface Category {
   id: string;
   householdId: string;
+  /** Primary display name, used as the fallback for both languages. */
   name: string;
-  /** Arabic display name for default categories; user categories fall back to `name`. */
+  /** Optional English display name; falls back to `name`. */
+  nameEn?: string;
+  /** Optional Arabic display name; falls back to `name`. */
   nameAr?: string;
   icon: string;
   color: string;

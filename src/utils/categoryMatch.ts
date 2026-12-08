@@ -94,6 +94,7 @@ export function findCategoryByMention(
   for (const category of categories) {
     const terms = [
       ...categoryKeyVariants(category.name),
+      ...(category.nameEn ? categoryKeyVariants(category.nameEn) : []),
       ...(category.nameAr ? categoryKeyVariants(category.nameAr) : []),
     ];
     if (terms.some((term) => target.has(term))) return category;
