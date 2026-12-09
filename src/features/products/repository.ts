@@ -10,10 +10,11 @@ import {
   type LocalData,
 } from '@/services/local/db';
 import { normalizeText } from '@/utils/search';
+import { compareText } from './productMatching';
 import { createId } from '@/utils/id';
 import type { ProductEditFormValues, ProductFormValues } from '@/utils/validation';
 
-const byName = (a: Product, b: Product) => a.name.localeCompare(b.name);
+const byName = (a: Product, b: Product) => compareText(a.name, b.name);
 
 /** Pure selector shared by every catalog consumer through `useLocalQuery`. */
 export function selectProducts(data: LocalData): Product[] {

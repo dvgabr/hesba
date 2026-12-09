@@ -12,7 +12,7 @@ import { findCategoryByMention } from '@/utils/categoryMatch';
 import { createId } from '@/utils/id';
 import type { ParsedQuickAddEntry } from '@/utils/quickAdd';
 import { normalizeText } from '@/utils/search';
-import { findMatchingProduct } from './matching';
+import { createProductMatcher } from './matching';
 
 export interface QuickAddResult {
   /** Items added to the list. */
@@ -128,6 +128,9 @@ export async function addQuickEntries(
 
       const now = Date.now();
       const existingItemIds = new Set(data.items.map((item) => item.id));
+      // One index for the whole batch; products created below are added to it
+      // so later lines reuse them exactly like the old per-line lookup did.
+      const matcher = createProductMatcher(data.products);
 
       entries.forEach((entry, index) => {
         const itemId = options.operationId
@@ -137,7 +140,7 @@ export async function addQuickEntries(
 
         const explicitCategoryId = resolveCategoryId(data, entry, now, result);
         const normalized = normalizeText(entry.name);
-        let product = findMatchingProduct(data.products, entry.name);
+        let product = matcher.find(entry.name);
 
         if (!product) {
           const categoryId = explicitCategoryId ?? entry.categoryId;
@@ -158,6 +161,7 @@ export async function addQuickEntries(
             purchaseCount: 0,
           };
           data.products.push(product);
+          matcher.add(product);
           result.productsCreated += 1;
           result.createdProductIds.push(product.id);
         }

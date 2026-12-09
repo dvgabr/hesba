@@ -1,5 +1,12 @@
 import type { Language, Product } from '@/types';
-import { matchesQuery, normalizeText, productSearchTerms, searchProducts } from '@/utils/search';
+import { createQueryMatcher, normalizeText, productSearchTerms, searchProducts } from '@/utils/search';
+
+/**
+ * One shared collator: `localeCompare` builds locale data on every call, which
+ * is slow on device when sorting a catalog. Same ordering, created once.
+ */
+const collator = typeof Intl !== 'undefined' && typeof Intl.Collator === 'function' ? new Intl.Collator() : null;
+export const compareText = (a: string, b: string): number => (collator ? collator.compare(a, b) : a.localeCompare(b));
 
 export function findDuplicateProduct(products: readonly Product[], name: string): Product | undefined {
   const normalized = normalizeText(name);
@@ -25,15 +32,17 @@ export function filterProducts(
   const active = products.filter((product) => product.isActive);
   const inCategory = categoryId ? active.filter((product) => product.categoryId === categoryId) : active;
   const matched = searchProducts(inCategory, query);
-  return [...matched].sort((a, b) => {
+  // Resolve each display name once instead of inside every comparison.
+  const keyed = matched.map((product) => ({ product, name: productDisplayName(product, language) }));
+  keyed.sort((a, b) => {
     if (sort === 'recent') {
       return (
-        (b.lastPurchasedAt ?? 0) - (a.lastPurchasedAt ?? 0) ||
-        productDisplayName(a, language).localeCompare(productDisplayName(b, language))
+        (b.product.lastPurchasedAt ?? 0) - (a.product.lastPurchasedAt ?? 0) || compareText(a.name, b.name)
       );
     }
-    return productDisplayName(a, language).localeCompare(productDisplayName(b, language));
+    return compareText(a.name, b.name);
   });
+  return keyed.map((entry) => entry.product);
 }
 
 /** Products the user pinned in the catalog, in the same order as the catalog. */
@@ -51,14 +60,15 @@ export function suggestProducts(
   options: { categoryId?: string | null; limit?: number; query?: string; language?: Language } = {},
 ): Product[] {
   const { categoryId, limit = 6, query = '', language = 'en' } = options;
+  const matches = createQueryMatcher(query);
   return products
     .filter((product) => product.isActive)
     .filter((product) => !categoryId || product.categoryId === categoryId)
-    .filter((product) => matchesQuery(productSearchTerms(product), query))
+    .filter((product) => matches(productSearchTerms(product)))
     .sort((a, b) =>
       b.purchaseCount - a.purchaseCount ||
       (b.lastPurchasedAt ?? 0) - (a.lastPurchasedAt ?? 0) ||
-      productDisplayName(a, language).localeCompare(productDisplayName(b, language)),
+      compareText(productDisplayName(a, language), productDisplayName(b, language)),
     )
     .slice(0, limit);
 }

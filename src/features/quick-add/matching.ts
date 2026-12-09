@@ -1,6 +1,7 @@
 import type { Category, Product, QuantityUnit } from '@/types';
 import { defaultCategoryIdForMention, findCategoryByMention } from '@/utils/categoryMatch';
 import type { ParsedQuickAddEntry, QuickAddDraft } from '@/utils/quickAdd';
+import { compareText } from '@/features/products/productMatching';
 import { normalizeText } from '@/utils/search';
 
 /** Every name a product can be recognized by, normalized for comparison. */
@@ -51,36 +52,70 @@ function editDistance(a: string, b: string, max = 1): number {
   return previous[b.length] ?? max + 1;
 }
 
+const TYPO_CANDIDATE = /^[a-z0-9 ]{5,}$/;
+
 /**
- * Conservatively reuses a product for a one-letter typo (`tomoto` → `Tomato`).
- * It only applies to reasonably long ASCII names and refuses to guess when two
- * catalog products are equally close.
+ * A lookup index over the catalog, built once per batch instead of re-scanning
+ * (and re-normalizing) every product for every typed line.
+ *
+ * Matching rules are unchanged and keep the catalog order as the tie-break:
+ *  1. an exact normalized name wins;
+ *  2. otherwise a plural/singular fold of the same name;
+ *  3. otherwise a one-letter typo, but only when exactly one product is that
+ *     close (it never guesses between two).
  */
-function findTypoMatch(products: readonly Product[], folded: string): Product | undefined {
-  if (!/^[a-z0-9 ]{5,}$/.test(folded)) return undefined;
-  const candidates = products.filter((product) =>
-    productTerms(product).some((term) => {
-      const candidate = singularize(term);
-      return /^[a-z0-9 ]{5,}$/.test(candidate) && editDistance(folded, candidate) <= 1;
-    }),
-  );
-  return candidates.length === 1 ? candidates[0] : undefined;
+export interface ProductMatcher {
+  find(name: string): Product | undefined;
+  /** Makes a product created mid-batch visible to the lines after it. */
+  add(product: Product): void;
+}
+
+export function createProductMatcher(products: readonly Product[]): ProductMatcher {
+  const exact = new Map<string, Product>();
+  const singular = new Map<string, Product>();
+  const typoEntries: { candidate: string; product: Product }[] = [];
+
+  const add = (product: Product) => {
+    for (const term of productTerms(product)) {
+      if (!exact.has(term)) exact.set(term, product);
+      const folded = singularize(term);
+      if (!singular.has(folded)) singular.set(folded, product);
+      if (TYPO_CANDIDATE.test(folded)) typoEntries.push({ candidate: folded, product });
+    }
+  };
+  for (const product of products) add(product);
+
+  const findTypoMatch = (folded: string): Product | undefined => {
+    if (!TYPO_CANDIDATE.test(folded)) return undefined;
+    let match: Product | undefined;
+    for (const entry of typoEntries) {
+      if (entry.product === match) continue;
+      if (editDistance(folded, entry.candidate) > 1) continue;
+      // A second, different product this close means the typo is ambiguous.
+      if (match) return undefined;
+      match = entry.product;
+    }
+    return match;
+  };
+
+  return {
+    add,
+    find(name: string) {
+      const target = normalizeText(name);
+      if (!target) return undefined;
+      const direct = exact.get(target);
+      if (direct) return direct;
+      const folded = singularize(target);
+      return singular.get(folded) ?? findTypoMatch(folded);
+    },
+  };
 }
 
 export function findMatchingProduct(
   products: readonly Product[],
   name: string,
 ): Product | undefined {
-  const target = normalizeText(name);
-  if (!target) return undefined;
-  const exact = products.find((product) => productTerms(product).includes(target));
-  if (exact) return exact;
-  const folded = singularize(target);
-  const plural = products.find((product) =>
-    productTerms(product).some((term) => singularize(term) === folded),
-  );
-  if (plural) return plural;
-  return findTypoMatch(products, folded);
+  return createProductMatcher(products).find(name);
 }
 
 export interface ProductSuggestion {
@@ -128,7 +163,7 @@ export function suggestProducts(
     (a, b) =>
       a.score - b.score ||
       (b.product.purchaseCount ?? 0) - (a.product.purchaseCount ?? 0) ||
-      a.product.name.localeCompare(b.product.name),
+      compareText(a.product.name, b.product.name),
   );
 
   const seen = new Set<string>();
@@ -189,8 +224,9 @@ export function resolveQuickAddEntries(
   entries: readonly ParsedQuickAddEntry[],
   categories: readonly Category[] = [],
 ): ResolvedQuickAddEntry[] {
+  const matcher = createProductMatcher(products);
   return entries.map((entry) => {
-    const product = findMatchingProduct(products, entry.name);
+    const product = matcher.find(entry.name);
     const unit = entry.unitExplicit || !product ? entry.unit : product.defaultUnit;
 
     if (!entry.category) {

@@ -122,7 +122,11 @@ export default function ProductsScreen() {
     [addProduct, categoryById, openProduct, toggleFavorite],
   );
 
-  const header = useMemo(
+  // The search box changes on every keystroke; everything below it (sort and
+  // filter chips, favorites strip, heading) must not be rebuilt with it, or each
+  // keypress re-renders the whole header. They are memoized separately and the
+  // search block is the only part that depends on the live `query`.
+  const searchBlock = useMemo(
     () => (
       <View>
         <ScreenHeader
@@ -161,6 +165,14 @@ export default function ProductsScreen() {
           }
         />
 
+      </View>
+    ),
+    [createProduct, query, t],
+  );
+
+  const listControls = useMemo(
+    () => (
+      <View>
         <View className="mb-4 flex-row gap-2">
           <Pressable
             accessibilityRole="button"
@@ -243,19 +255,24 @@ export default function ProductsScreen() {
     ),
     [
       categoryFilter,
-      createProduct,
       deferredQuery,
       favorites,
       language,
       openProduct,
       palette,
-      query,
       selectedCategoryLabel,
       sort,
       t,
       toggleSort,
       visible.length,
     ],
+  );
+
+  const header = (
+    <View>
+      {searchBlock}
+      {listControls}
+    </View>
   );
 
   return (
