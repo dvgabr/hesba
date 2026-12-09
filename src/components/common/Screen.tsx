@@ -44,7 +44,9 @@ export function Screen({
     <View
       className={
         scroll
-          ? `w-full max-w-[720px] self-center px-5 pb-12 pt-4 ${contentClassName}`
+          ? // Tab screens carry the floating quick-add button at the bottom
+            // right, so their content keeps enough slack to scroll clear of it.
+            `w-full max-w-[720px] self-center px-5 ${insideTabs ? 'pb-24' : 'pb-12'} pt-4 ${contentClassName}`
           : `w-full max-w-[720px] flex-1 self-center px-5 pb-6 pt-4 ${contentClassName}`
       }
       style={{ direction }}

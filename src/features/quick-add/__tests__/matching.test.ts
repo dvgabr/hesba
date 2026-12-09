@@ -1,7 +1,7 @@
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
 import type { Category, Product } from '@/types';
 import { parseQuickAdd } from '@/utils/quickAdd';
-import { resolveQuickAddEntries } from '../matching';
+import { resolveQuickAddEntries, suggestProducts, suggestionDraft } from '../matching';
 
 const products: Product[] = [
   {
@@ -113,5 +113,68 @@ describe('resolveQuickAddEntries', () => {
 
     expect(tomato).toMatchObject({ categoryId: 'vegetables', categoryIsNew: false });
     expect(tomato!.category?.id).toBe('vegetables');
+  });
+});
+
+describe('suggestProducts', () => {
+  const catalogue: Product[] = [
+    ...products,
+    {
+      id: 'seed-water',
+      householdId: 'local-household',
+      name: 'مياه',
+      nameEn: 'Water',
+      nameAr: 'مياه',
+      normalizedNames: ['مياه', 'water'],
+      categoryId: 'groceries',
+      defaultUnit: 'bottle',
+      lastKnownPriceMinor: 500,
+      createdBy: 'local-user',
+      createdAt: 0,
+      updatedAt: 0,
+      isActive: true,
+      purchaseCount: 4,
+    },
+    {
+      id: 'seed-tomato-baladi',
+      householdId: 'local-household',
+      name: 'طماطم بلدي',
+      normalizedNames: ['طماطم بلدي'],
+      categoryId: 'vegetables',
+      defaultUnit: 'kg',
+      createdBy: 'local-user',
+      createdAt: 0,
+      updatedAt: 0,
+      isActive: true,
+      purchaseCount: 2,
+    },
+  ];
+
+  it('folds the Arabic spelling and ranks an exact name first', () => {
+    const suggestions = suggestProducts(catalogue, 'الطماطم');
+
+    expect(suggestions[0]?.id).toBe('seed-tomato');
+  });
+
+  it('carries the last price paid and the default unit', () => {
+    const [suggestion] = suggestProducts(catalogue, 'ميا');
+
+    expect(suggestion).toMatchObject({ id: 'seed-water', unit: 'bottle', lastPriceMinor: 500 });
+  });
+
+  it('says nothing for a single letter', () => {
+    expect(suggestProducts(catalogue, 'ط')).toEqual([]);
+  });
+
+  it('keeps the typed quantity when a suggestion is accepted', () => {
+    const [entry] = parseQuickAdd('٢ كيلو طماط').entries;
+    const draft = suggestionDraft(entry!, {
+      id: 'seed-tomato',
+      name: 'Tomato',
+      unit: 'kg',
+      lastPriceMinor: 1500,
+    });
+
+    expect(draft).toMatchObject({ name: 'Tomato', quantity: 2, unit: 'kg' });
   });
 });

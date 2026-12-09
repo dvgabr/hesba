@@ -9,6 +9,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { COLORS } from '@/theme';
 import type { ShoppingList } from '@/types';
+import { ratioLabel } from '@/utils/bidi';
 import { formatDate } from '@/utils/dates';
 import { MASKED_AMOUNT, formatMoney } from '@/utils/money';
 import { usePreferencesStore } from '@/store/preferences';
@@ -82,7 +83,7 @@ export const ShoppingListCard = memo(function ShoppingListCard({
       <View className="mt-3.5 gap-1.5">
         <View className="flex-row items-center justify-between gap-3">
           <AppText variant="caption" muted>
-            {`${list.purchasedCount} / ${list.itemCount}`}
+            {ratioLabel(list.purchasedCount, list.itemCount)}
           </AppText>
           {remaining > 0 ? (
             <View

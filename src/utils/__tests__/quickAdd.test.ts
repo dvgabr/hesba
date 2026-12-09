@@ -509,3 +509,101 @@ describe('multi-item parsing', () => {
   });
 });
 
+
+describe('number words typed on the keyboard', () => {
+  it.each([
+    ['خمسة كيلو رز', 'رز', 5, 'kg'],
+    ['كيلوين طماطم', 'طماطم', 2, 'kg'],
+    ['تلات علب تونة', 'تونة', 3, 'box'],
+    ['تلتمية جنيه لبس', 'لبس', 1, 'piece'],
+  ])('reads %s', (input, name, quantity, unit) => {
+    const entry = single(input);
+
+    expect(entry).toMatchObject({ name, quantity, unit });
+  });
+
+  it('reads a spelled-out price', () => {
+    const entry = single('مية وخمسين جنيه زيت');
+
+    expect(entry).toMatchObject({ name: 'زيت', totalPriceMinor: 15_000 });
+  });
+
+  it('keeps a word that is both a number and a product', () => {
+    const entry = single('كيس ميه ب ٥');
+
+    expect(entry).toMatchObject({ name: 'ميه', quantity: 1, unit: 'bag', totalPriceMinor: 500 });
+  });
+});
+
+describe('a quantity is never read as a price', () => {
+  it('does not invent a price from a second quantity', () => {
+    const entry = single('3 علب تونة 2 كيس مكرونة');
+
+    expect(entry.totalPriceMinor).toBeUndefined();
+    expect(entry.warnings).toContain('unparsedNumbers');
+  });
+
+  it('splits the dictated trip into two items instead of one wrong price', () => {
+    const result = parseMultipleQuickAddItems('عايز تلات علب تونة واتنين كيس مكرونة');
+
+    expect(result.items.map((item) => [item.name, item.quantity, item.unit])).toEqual([
+      ['تونة', 3, 'box'],
+      ['مكرونة', 2, 'bag'],
+    ]);
+    expect(result.items.every((item) => item.totalPriceMinor === undefined)).toBe(true);
+  });
+});
+
+describe('Egyptian fractions and categories', () => {
+  it('reads "إلا ربع" and "إلا نص"', () => {
+    expect(single('كيلو إلا ربع لبن ب ٤٠')).toMatchObject({
+      name: 'لبن',
+      quantity: 0.75,
+      unit: 'kg',
+      totalPriceMinor: 4000,
+    });
+    expect(single('٢ كيلو إلا ربع بطاطس')).toMatchObject({ quantity: 1.75, unit: 'kg' });
+    expect(single('كيلو إلا نص سكر')).toMatchObject({ quantity: 0.5, unit: 'kg' });
+  });
+
+  it('files cheese by its first word, not by a trailing qualifier', () => {
+    expect(single('جبنة رومي ربع كيلو ب ٩٠')).toMatchObject({
+      name: 'جبنة رومي',
+      categoryId: 'dairy',
+    });
+    // "رومي" on its own still means turkey.
+    expect(single('ديك رومي ١ كيلو')).toMatchObject({ categoryId: 'meat' });
+  });
+
+  it('matches a category on a whole word only', () => {
+    // "نت" (internet) must not match inside a product name.
+    expect(single('زيتون ١ كيلو').categoryId).not.toBe('bills');
+    expect(single('نت البيت ب ٣٠٠').categoryId).toBe('bills');
+  });
+});
+
+describe('splitting with the catalogue', () => {
+  const knownProducts = ['طماطم', 'خيار', 'بصل', 'مكرونة', 'تونة'];
+
+  it('splits where a known product follows the conjunction', () => {
+    const result = parseMultipleQuickAddItems('٢ كيلو طماطم وخيار', { knownProducts });
+    expect(result.items.map((item) => item.name)).toEqual(['طماطم', 'خيار']);
+
+    const three = parseMultipleQuickAddItems('بصل وطماطم وخيار', { knownProducts });
+    expect(three.items.map((item) => item.name)).toEqual(['بصل', 'طماطم', 'خيار']);
+  });
+
+  it('leaves the sentence alone when the catalogue does not know the words', () => {
+    expect(parseMultipleQuickAddItems('٢ كيلو طماطم وخيار').items).toHaveLength(1);
+    expect(parseMultipleQuickAddItems('شامبو وبلسم', { knownProducts }).items).toHaveLength(1);
+  });
+
+  it('keeps the same segmentation when a preview row is rewritten', () => {
+    const text = '٢ كيلو طماطم وخيار';
+    const rewritten = replaceQuickAddEntry(text, 1, '3 piece خيار', { knownProducts });
+
+    expect(
+      parseMultipleQuickAddItems(rewritten, { knownProducts }).items.map((item) => item.name),
+    ).toEqual(['طماطم', 'خيار']);
+  });
+});

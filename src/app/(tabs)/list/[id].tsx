@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, SectionList, View } from 'react-native';
 
 import {
   ActionSheet,
@@ -36,9 +36,10 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { exportShoppingListFile } from '@/services/transfer/listFiles';
-import type { Category, ListStatus } from '@/types';
+import type { Category, ListStatus, ShoppingListItem } from '@/types';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
+import { ratioLabel } from '@/utils/bidi';
 import { paramValue } from '@/utils/params';
 import { groupItemsByCategory, isGroupComplete, listProgress, sortGroupsByProgress } from '@/utils/shopping';
 import { usePreferencesStore } from '@/store/preferences';
@@ -261,33 +262,26 @@ export default function ListDetailScreen() {
     onPress: () => void exportList(),
   });
 
-  return (
-    <Screen
-      testID="list-detail-screen"
-      footer={
-        unlocked ? (
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <PrimaryButton
-                label={t.addProduct}
-                icon="add"
-                onPress={openProductSelect}
-                testID="list-add-product-button"
-              />
-            </View>
-            <View className="flex-1">
-              <PrimaryButton
-                label={t.quickAdd}
-                icon="sparkles-outline"
-                variant="secondary"
-                onPress={openQuickAdd}
-                testID="list-quick-add-button"
-              />
-            </View>
-          </View>
-        ) : undefined
-      }
-    >
+  // Flat sections for the virtualised list: one per category, with the items
+  // only present while the category is expanded.
+  const sections = groups.map((group) => {
+    const complete = isGroupComplete(group);
+    // Finished categories start collapsed so the next shopping run is
+    // visible immediately; tapping still expands them.
+    const isExpanded = expandedOverrides[group.categoryId] ?? !complete;
+    return {
+      key: group.categoryId,
+      group,
+      complete,
+      isExpanded,
+      data: isExpanded ? group.items : [],
+    };
+  });
+
+  type ListSection = (typeof sections)[number];
+
+  const headerBlock = (
+    <>
       <BackToHomeButton />
 
       <ScreenHeader
@@ -307,7 +301,7 @@ export default function ListDetailScreen() {
       <View className="mb-3 flex-row flex-wrap items-center gap-2">
         <StatusChip status={list.status} />
         <AppText variant="caption" muted>
-          {`${progress.purchased} / ${progress.total}`}
+          {ratioLabel(progress.purchased, progress.total)}
         </AppText>
         {progress.pending > 0 ? (
           <View
@@ -390,38 +384,51 @@ export default function ListDetailScreen() {
       </Card>
 
       <SectionHeader title={t.items} icon="cube-outline" className="mb-3" />
+    </>
+  );
 
-      {groups.length === 0 ? (
-        <StatePanel
-          kind="empty"
-          icon="basket-outline"
-          title={t.noItems}
-          message={t.noItemsHint}
-          actionLabel={unlocked ? t.addFirstProduct : undefined}
-          onAction={unlocked ? openProductSelect : undefined}
-          className="mb-6"
-        />
+  const emptyBlock = (
+    <StatePanel
+      kind="empty"
+      icon="basket-outline"
+      title={t.noItems}
+      message={t.noItemsHint}
+      actionLabel={unlocked ? t.addFirstProduct : undefined}
+      onAction={unlocked ? openProductSelect : undefined}
+      className="mb-6"
+    />
+  );
+
+  const footerBlock = (
+    <>
+      <SectionHeader title={t.activity} icon="time-outline" className="mb-3" />
+      {relatedActivity.length === 0 ? (
+        <StatePanel kind="empty" title={t.noActivity} message={t.activityHint} />
       ) : (
-        <View className="mb-4">
-          {groups.map((group) => {
-            const category = categoryById.get(group.categoryId);
-            const complete = isGroupComplete(group);
-            // Finished categories start collapsed so the next shopping run is
-            // visible immediately; tapping still expands them.
-            const isExpanded = expandedOverrides[group.categoryId] ?? !complete;
-            const tint = category?.color ?? palette.primary;
-            return (
-              <View key={group.categoryId} className="mb-4">
+        <Card padded={false}>
+          {relatedActivity.map((entry, index) => (
+            <ActivityRow key={entry.id} entry={entry} tint={palette.primary} divided={index > 0} />
+          ))}
+        </Card>
+      )}
+    </>
+  );
+
+  const renderCategoryHeader = ({ section }: { section: ListSection }) => {
+    const category = categoryById.get(section.group.categoryId);
+    const { complete, isExpanded } = section;
+    const tint = category?.color ?? palette.primary;
+    return (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: isExpanded }}
                   onPress={() =>
                     setExpandedOverrides((current) => ({
                       ...current,
-                      [group.categoryId]: !isExpanded,
+                      [section.group.categoryId]: !isExpanded,
                     }))
                   }
-                  className="mb-2 flex-row items-center gap-3 rounded-2xl border px-3 py-2.5 active:opacity-80"
+                  className="mt-1 mb-2 flex-row items-center gap-3 rounded-2xl border px-3 py-2.5 active:opacity-80"
                   style={{ borderColor: `${tint}59`, backgroundColor: `${tint}0F` }}
                 >
                   {category ? (
@@ -432,21 +439,21 @@ export default function ListDetailScreen() {
                   <View className="min-w-0 flex-1">
                     <View className="flex-row items-center justify-between gap-2">
                       <AppText variant="heading" numberOfLines={1} className="min-w-0 flex-1 text-[15px]">
-                        {category ? categoryName(category, language) : group.categoryId}
+                        {category ? categoryName(category, language) : section.group.categoryId}
                       </AppText>
                       <AppText variant="caption" muted className="shrink-0 text-[11px]">
-                        {`${group.purchasedCount} / ${group.itemCount}`}
+                        {ratioLabel(section.group.purchasedCount, section.group.itemCount)}
                       </AppText>
                     </View>
                     <ProgressBar
-                      value={group.purchasedCount}
-                      max={Math.max(1, group.itemCount)}
+                      value={section.group.purchasedCount}
+                      max={Math.max(1, section.group.itemCount)}
                       color={tint}
                       height={4}
                       className="mt-1.5"
                     />
                     <AppText variant="caption" muted className="mt-1 text-[11px]">
-                      {money(group.actualTotalMinor)}
+                      {money(section.group.actualTotalMinor)}
                     </AppText>
                   </View>
                   {complete ? (
@@ -460,10 +467,12 @@ export default function ListDetailScreen() {
                     />
                   </View>
                 </Pressable>
+    );
+  };
 
-                {isExpanded ? (
-                  <View>
-                    {group.items.map((item) => (
+  const renderItem = ({ item, section }: { item: ShoppingListItem; section: ListSection }) => {
+    const category = categoryById.get(section.group.categoryId);
+    return (
                       <ShoppingListItemRow
                         key={item.id}
                         item={item}
@@ -491,25 +500,50 @@ export default function ListDetailScreen() {
                           })
                         }
                       />
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
-      )}
+    );
+  };
 
-      <SectionHeader title={t.activity} icon="time-outline" className="mb-3" />
-      {relatedActivity.length === 0 ? (
-        <StatePanel kind="empty" title={t.noActivity} message={t.activityHint} />
-      ) : (
-        <Card padded={false}>
-          {relatedActivity.map((entry, index) => (
-            <ActivityRow key={entry.id} entry={entry} tint={palette.primary} divided={index > 0} />
-          ))}
-        </Card>
-      )}
+  return (
+    <Screen
+      testID="list-detail-screen"
+      scroll={false}
+      footer={
+        unlocked ? (
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.addProduct}
+                icon="add"
+                onPress={openProductSelect}
+                testID="list-add-product-button"
+              />
+            </View>
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.quickAdd}
+                icon="sparkles-outline"
+                variant="secondary"
+                onPress={openQuickAdd}
+                testID="list-quick-add-button"
+              />
+            </View>
+          </View>
+        ) : undefined
+      }
+    >
+      <SectionList
+        sections={sections}
+        keyExtractor={(entry) => entry.id}
+        renderItem={renderItem}
+        renderSectionHeader={renderCategoryHeader}
+        ListHeaderComponent={headerBlock}
+        ListFooterComponent={footerBlock}
+        ListEmptyComponent={emptyBlock}
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={{ paddingBottom: 16 }}
+        keyboardShouldPersistTaps="handled"
+        testID="list-detail-sections"
+      />
 
       <ActionSheet
         visible={menuOpen}

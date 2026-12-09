@@ -57,3 +57,37 @@ describe('voice transcript through the quick add parser', () => {
     });
   });
 });
+
+describe('spokenNumbersToDigits, Egyptian forms and conjunctions', () => {
+  it('reads the Egyptian hundreds', () => {
+    expect(spokenNumbersToDigits('تلتمية جنيه')).toBe('300 جنيه');
+    expect(spokenNumbersToDigits('خمسمية')).toBe('500');
+    expect(spokenNumbersToDigits('اربعمية وخمسين')).toBe('450');
+  });
+
+  it('keeps the conjunction so the next item is still a boundary', () => {
+    expect(spokenNumbersToDigits('عايز تلات علب تونة واتنين كيس مكرونة')).toBe(
+      'عايز 3 علب تونة و 2 كيس مكرونة',
+    );
+    expect(spokenNumbersToDigits('مية وخمسين وصابون بتلاتين')).toBe('150 وصابون 30');
+  });
+
+  it('keeps the conjunction before a dual', () => {
+    expect(spokenNumbersToDigits('كيلو طماطم وكيلوين بصل')).toBe('كيلو طماطم و 2 كيلو بصل');
+  });
+
+  it('only converts a number word that something anchors it, when asked', () => {
+    const typed = (value: string) =>
+      spokenNumbersToDigits(value, {
+        anchor: ({ before, after, words }) =>
+          (after !== null && ['كيلو', 'جنيه', 'علب', 'كيس'].includes(after)) ||
+          (before !== null && ['ب', 'بسعر'].includes(before)) ||
+          words.length > 1,
+      });
+
+    expect(typed('خمسة كيلو رز')).toBe('5 كيلو رز');
+    expect(typed('مية وخمسين جنيه زيت')).toBe('150 جنيه زيت');
+    // "ميه" is also the word for water: on its own it stays a word.
+    expect(typed('كيس ميه ب ٥')).toBe('كيس ميه ب ٥');
+  });
+});

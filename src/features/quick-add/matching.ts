@@ -1,6 +1,6 @@
 import type { Category, Product, QuantityUnit } from '@/types';
 import { defaultCategoryIdForMention, findCategoryByMention } from '@/utils/categoryMatch';
-import type { ParsedQuickAddEntry } from '@/utils/quickAdd';
+import type { ParsedQuickAddEntry, QuickAddDraft } from '@/utils/quickAdd';
 import { normalizeText } from '@/utils/search';
 
 /** Every name a product can be recognized by, normalized for comparison. */
@@ -81,6 +81,90 @@ export function findMatchingProduct(
   );
   if (plural) return plural;
   return findTypoMatch(products, folded);
+}
+
+export interface ProductSuggestion {
+  id: string;
+  name: string;
+  unit: QuantityUnit;
+  /** What the family paid the last time, in minor units. */
+  lastPriceMinor?: number;
+}
+
+/**
+ * Ranks catalogue products for the suggestion strip under the input.
+ *
+ * Exact name first, then a name that starts with what was typed, then one that
+ * contains it; ties go to the product bought most often. It is the same folding
+ * the parser uses, so "طماطم" finds "الطماطم" and "Tomatoes" finds "Tomato".
+ */
+export function suggestProducts(
+  products: readonly Product[],
+  query: string,
+  limit = 3,
+): ProductSuggestion[] {
+  const target = normalizeText(query).trim();
+  if (target.length < 2) return [];
+  // "الطماطم" and "طماطم" are the same word to a shopper, so both are tried.
+  const targets = [target, target.replace(/^ال(?=.{3,})/, '')].filter(
+    (value, index, all) => value.length >= 2 && all.indexOf(value) === index,
+  );
+
+  const scored: { product: Product; score: number }[] = [];
+  for (const product of products) {
+    if (product.isActive === false) continue;
+    let best = Number.POSITIVE_INFINITY;
+    for (const term of productTerms(product)) {
+      for (const needle of targets) {
+        if (term === needle) best = Math.min(best, 0);
+        else if (term.startsWith(needle)) best = Math.min(best, 1);
+        else if (term.includes(needle)) best = Math.min(best, 2);
+      }
+    }
+    if (Number.isFinite(best)) scored.push({ product, score: best });
+  }
+
+  scored.sort(
+    (a, b) =>
+      a.score - b.score ||
+      (b.product.purchaseCount ?? 0) - (a.product.purchaseCount ?? 0) ||
+      a.product.name.localeCompare(b.product.name),
+  );
+
+  const seen = new Set<string>();
+  const suggestions: ProductSuggestion[] = [];
+  for (const { product } of scored) {
+    const key = normalizeText(product.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    suggestions.push({
+      id: product.id,
+      name: product.name,
+      unit: product.defaultUnit,
+      lastPriceMinor: product.lastKnownPriceMinor,
+    });
+    if (suggestions.length >= limit) break;
+  }
+  return suggestions;
+}
+
+/**
+ * Turns one parsed line plus a chosen suggestion into the draft the preview
+ * editor already knows how to serialize, so accepting a suggestion and editing
+ * a row write the same canonical text.
+ */
+export function suggestionDraft(
+  entry: ParsedQuickAddEntry,
+  suggestion: ProductSuggestion,
+): QuickAddDraft {
+  return {
+    name: suggestion.name,
+    note: entry.note,
+    quantity: entry.quantity,
+    unit: entry.unitExplicit ? entry.unit : suggestion.unit,
+    totalPriceMinor: entry.totalPriceMinor,
+    categoryName: entry.category?.name,
+  };
 }
 
 export interface ResolvedQuickAddEntry extends ParsedQuickAddEntry {

@@ -15,12 +15,19 @@ export type VoiceInputError = 'permission' | 'unavailable' | 'no-speech' | 'netw
 type SpeechRecognitionPackage = typeof import('expo-speech-recognition');
 
 /**
- * Recognition always listens in Egyptian Arabic, whatever the interface
- * language is: dictation in this household is Arabic, and an `en-US` engine
- * mangles Arabic words (and vice versa). The parser accepts the resulting
- * transcript in either language, so English product names still work.
+ * Recognition listens in Egyptian Arabic by default: dictation in this
+ * household is Arabic, and an `en-US` engine mangles Arabic words (and vice
+ * versa). A transcript read in the wrong language comes back as noise, not as
+ * a translation, so the two engines are offered as a choice instead of being
+ * guessed at: the screen shows a small Arabic/English switch while the
+ * microphone is available. The parser accepts either language.
  */
-const VOICE_LOCALE = 'ar-EG';
+export const VOICE_LOCALES = ['ar-EG', 'en-US'] as const;
+export type VoiceLocale = (typeof VOICE_LOCALES)[number];
+const DEFAULT_VOICE_LOCALE: VoiceLocale = 'ar-EG';
+
+/** Which recognition engine answered, when the platform says. */
+export type VoiceEngine = 'on-device' | 'online';
 
 /**
  * The native module only exists in a development/production build. Expo Go and
@@ -89,6 +96,8 @@ export function useVoiceInput({ onTranscript }: UseVoiceInputOptions) {
   const [interim, setInterim] = useState('');
   const [error, setError] = useState<VoiceInputError | null>(null);
   const [permission, setPermission] = useState<VoicePermissionState>('unknown');
+  const [locale, setLocale] = useState<VoiceLocale>(DEFAULT_VOICE_LOCALE);
+  const [engine, setEngine] = useState<VoiceEngine | null>(null);
   const active = useRef(false);
   const startTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onTranscriptRef = useRef(onTranscript);
@@ -291,19 +300,31 @@ export function useVoiceInput({ onTranscript }: UseVoiceInputOptions) {
     }
 
     const startOptions = {
-      lang: VOICE_LOCALE,
+      lang: locale,
       interimResults: true,
-      continuous: false,
+      // Keep the microphone open for the whole sentence: a five-item trip is
+      // spoken in one go and the screen stops it, instead of one tap per item.
+      continuous: true,
       maxAlternatives: 1,
     };
     try {
+      // Ask for on-device recognition first: the privacy screen says nothing is
+      // uploaded, and the platform service does upload the audio. The screen
+      // says which engine is running, so the difference is never silent.
+      let onDevice = false;
       try {
-        // Ask for on-device recognition first: the privacy screen says nothing
-        // is uploaded, and the platform service does upload the audio.
+        onDevice = module.supportsOnDeviceRecognition?.() ?? false;
+      } catch {
+        onDevice = false;
+      }
+      try {
+        if (!onDevice) throw new Error('on-device recognition is not available');
         module.start({ ...startOptions, requiresOnDeviceRecognition: true });
+        setEngine('on-device');
       } catch {
         // Not every device ships an on-device model; fall back to the engine.
         module.start(startOptions);
+        setEngine('online');
       }
       // Some engines accept `start()` and then stay silent forever (for
       // example when the call is not tied to a real user gesture). Fail with
@@ -321,7 +342,7 @@ export function useVoiceInput({ onTranscript }: UseVoiceInputOptions) {
     } catch {
       setError('unavailable');
     }
-  }, [clearStartTimer, listening, permission, speech]);
+  }, [clearStartTimer, listening, locale, permission, speech]);
 
   const stop = useCallback(() => {
     const module = getSpeechModule(speech);
@@ -352,6 +373,11 @@ export function useVoiceInput({ onTranscript }: UseVoiceInputOptions) {
     listening,
     interim,
     error,
+    engine,
+    /** True while the platform engine is doing the listening, not the device. */
+    online: engine === 'online',
+    locale,
+    setLocale,
     permission,
     permissionBlocked: permission === 'blocked',
     canOpenSettings: Platform.OS !== 'web',

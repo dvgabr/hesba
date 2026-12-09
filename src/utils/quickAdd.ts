@@ -2,6 +2,7 @@ import type { QuantityUnit } from '@/types';
 import { categoryKeyVariants, defaultCategoryKeyIndex } from './categoryMatch';
 import { normalizeText } from './search';
 import { parseMoneyInput } from './input';
+import { foldWord, spokenNumbersToDigits, type SpokenNumberAnchorContext } from './spokenNumbers';
 
 /**
  * Free-text purchase parser for the Quick add screen.
@@ -212,6 +213,28 @@ const PRICE_PREPOSITIONS = [
   'ب',
 ];
 
+const UNIT_KEYS = new Set<string>();
+for (const entry of UNIT_ALIASES) {
+  for (const alias of entry.aliases) UNIT_KEYS.add(foldWord(alias));
+}
+
+const CURRENCY_KEYS = new Set<string>([...CURRENCY_ALIASES, EGYPTIAN_POUND].map(foldWord));
+const PRICE_PREPOSITION_KEYS = new Set<string>(PRICE_PREPOSITIONS.map(foldWord));
+
+/**
+ * Decides whether a spoken number word in *typed* text is really a number.
+ *
+ * Arabic number words double as ordinary words: "ميه" is a hundred and also
+ * water, "واحد" is one and also a name. A phrase is only converted when a unit,
+ * a currency or a price preposition sits beside it, or when it is a compound
+ * number such as "مية وخمسين" that cannot be a product name.
+ */
+function isAnchoredNumberPhrase({ before, after, words }: SpokenNumberAnchorContext): boolean {
+  if (after && (UNIT_KEYS.has(after) || CURRENCY_KEYS.has(after))) return true;
+  if (before && PRICE_PREPOSITION_KEYS.has(before)) return true;
+  return words.length > 1;
+}
+
 const FILLER_WORDS = [
   'i',
   'bought',
@@ -378,7 +401,7 @@ interface CategoryMention {
 }
 
 function normalizeInput(value: string): string {
-  return value
+  const folded = value
     .replace(/[٠-٩۰-۹]/g, (digit) => DIGITS[digit] ?? digit)
     .replace(/٫/g, '.')
     .replace(/٬/g, '')
@@ -388,6 +411,10 @@ function normalizeInput(value: string): string {
     .replace(/\u00a0/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  // Number words are typed as often as they are dictated ("خمسة كيلو رز"),
+  // so the same converter runs here. The anchor keeps a word that is both a
+  // number and a product ("ميه" is a hundred and also water) as it was typed.
+  return spokenNumbersToDigits(folded, { anchor: isAnchoredNumberPhrase });
 }
 
 function parseNumber(value: string): number {
@@ -545,6 +572,24 @@ function stripLeadingConjunction(value: string, continuation: boolean): string {
 
 function applyFractions(value: string): string {
   let text = value;
+  // "٢ كيلو إلا ربع" → "1.75 كيلو". Spoken and typed Egyptian keeps the unit
+  // first and subtracts, which the "ربع كيلو" rule below cannot read.
+  text = text.replace(
+    new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*ربع${NOT_LETTER_AFTER}`, 'giu'),
+    (_match, amount: string, unit: string) => `${parseNumber(amount) - 0.25} ${unit}`,
+  );
+  text = text.replace(
+    new RegExp(`(${NON_LETTER_BEFORE})(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*ربع${NOT_LETTER_AFTER}`, 'giu'),
+    (_match, prefix: string, unit: string) => `${prefix}0.75 ${unit}`,
+  );
+  text = text.replace(
+    new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
+    (_match, amount: string, unit: string) => `${parseNumber(amount) - 0.5} ${unit}`,
+  );
+  text = text.replace(
+    new RegExp(`(${NON_LETTER_BEFORE})(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
+    (_match, prefix: string, unit: string) => `${prefix}0.5 ${unit}`,
+  );
   // "2 كيلو ونص" → "2.5 كيلو"
   text = text.replace(
     new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:و\\s*)?${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
@@ -811,14 +856,56 @@ function displayName(value: string): string {
   return trimmed;
 }
 
-function inferCategory(name: string): string {
-  const normalized = normalizeText(name);
-  for (const category of CATEGORY_KEYWORDS) {
-    if (category.words.some((word) => normalized.includes(normalizeText(word)))) {
-      return category.id;
+const ARABIC_WORD_PREFIXES = ['وال', 'بال', 'كال', 'فال', 'لل', 'ال'];
+
+/** "اللحوم" and "لحوم" are the same word; "للشعر" and "شعر" too. */
+function categoryWordKey(word: string): string {
+  for (const prefix of ARABIC_WORD_PREFIXES) {
+    if (word.startsWith(prefix) && word.length - prefix.length >= 3) {
+      return word.slice(prefix.length);
     }
   }
-  return FALLBACK_CATEGORY;
+  return word;
+}
+
+function categoryNameWords(value: string): string[] {
+  return normalizeText(value)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .map(categoryWordKey);
+}
+
+/**
+ * Picks a category from the product name.
+ *
+ * Matching is per whole word and the earliest word wins, so a qualifier cannot
+ * drag a product into the wrong category: "جبنة رومي" is dairy because "جبنة"
+ * comes first, even though "رومي" (turkey) is a meat keyword. A longer phrase
+ * wins over a shorter one at the same position.
+ */
+function inferCategory(name: string): string {
+  const words = categoryNameWords(name);
+  if (words.length === 0) return FALLBACK_CATEGORY;
+
+  let best: { id: string; position: number; length: number } | undefined;
+  for (const category of CATEGORY_KEYWORDS) {
+    for (const keyword of category.words) {
+      const parts = categoryNameWords(keyword);
+      if (parts.length === 0 || parts.length > words.length) continue;
+      for (let start = 0; start + parts.length <= words.length; start += 1) {
+        if (!parts.every((part, offset) => words[start + offset] === part)) continue;
+        const candidate = { id: category.id, position: start, length: parts.join(' ').length };
+        if (
+          !best ||
+          candidate.position < best.position ||
+          (candidate.position === best.position && candidate.length > best.length)
+        ) {
+          best = candidate;
+        }
+      }
+    }
+  }
+  return best?.id ?? FALLBACK_CATEGORY;
 }
 
 function isNumberFollowedByUnit(text: string, end: number): boolean {
@@ -865,8 +952,51 @@ function startsWithItemSignal(value: string): boolean {
   return QUANTITY_AT_START_REGEX.test(text) || UNIT_AT_START_REGEX.test(text);
 }
 
+/** Options every entry point accepts. */
+export interface QuickAddParseOptions {
+  /**
+   * Product names already in the catalogue. A known product name right after
+   * "و" is the strongest boundary signal there is, so "٢ كيلو طماطم وخيار"
+   * splits while "شامبو وبلسم" stays one name until the catalogue knows it.
+   */
+  knownProducts?: readonly string[];
+}
+
+function catalogueKey(name: string): string {
+  return foldWord(normalizeText(name));
+}
+
+function buildCatalogue(names: readonly string[] | undefined): ReadonlySet<string> | undefined {
+  if (!names || names.length === 0) return undefined;
+  const keys = new Set<string>();
+  for (const name of names) {
+    const key = catalogueKey(name);
+    if (key) keys.add(key);
+  }
+  return keys.size > 0 ? keys : undefined;
+}
+
+/** True when the text right after a conjunction starts with a known product. */
+function startsWithKnownProduct(
+  remainder: string,
+  catalogue: ReadonlySet<string> | undefined,
+): boolean {
+  if (!catalogue) return false;
+  const words = tokenize(remainder)
+    .slice(0, 2)
+    .map((word) => catalogueKey(word.bare))
+    .filter(Boolean);
+  if (words.length === 0) return false;
+  if (catalogue.has(words[0]!)) return true;
+  return words.length > 1 && catalogue.has(`${words[0]} ${words[1]}`);
+}
+
 /** Finds `و`/`and` positions that separate two items (not product words). */
-function findConjunctionBoundaries(text: string, noteSpans: readonly Span[]): Span[] {
+function findConjunctionBoundaries(
+  text: string,
+  noteSpans: readonly Span[],
+  catalogue: ReadonlySet<string> | undefined,
+): Span[] {
   const masked = maskSpans(text, noteSpans);
   const words = tokenize(masked);
   const boundaries: Span[] = [];
@@ -892,6 +1022,7 @@ function findConjunctionBoundaries(text: string, noteSpans: readonly Span[]): Sp
     if (!remainder.trim()) continue;
 
     const split =
+      startsWithKnownProduct(remainder, catalogue) ||
       startsWithItemSignal(remainder) ||
       ((hasQuantityUnit(before) || hasPriceLikeNumber(before)) &&
         (hasPriceLikeNumber(remainder) || hasQuantityUnit(remainder)));
@@ -905,9 +1036,12 @@ function findConjunctionBoundaries(text: string, noteSpans: readonly Span[]): Sp
   return boundaries;
 }
 
-function conjunctionSplit(segment: QuickAddSegment): QuickAddSegment[] {
+function conjunctionSplit(
+  segment: QuickAddSegment,
+  catalogue: ReadonlySet<string> | undefined,
+): QuickAddSegment[] {
   const noteSpans = findNoteSpans(segment.text);
-  const boundaries = findConjunctionBoundaries(segment.text, noteSpans);
+  const boundaries = findConjunctionBoundaries(segment.text, noteSpans, catalogue);
   if (boundaries.length === 0) return [segment];
 
   const result: QuickAddSegment[] = [];
@@ -935,8 +1069,8 @@ function conjunctionSplit(segment: QuickAddSegment): QuickAddSegment[] {
   return result;
 }
 
-function splitSegments(input: string): QuickAddSegment[] {
-  return hardSplit(input).flatMap(conjunctionSplit);
+function splitSegments(input: string, catalogue?: ReadonlySet<string>): QuickAddSegment[] {
+  return hardSplit(input).flatMap((segment) => conjunctionSplit(segment, catalogue));
 }
 
 function parseLine(
@@ -1041,13 +1175,18 @@ function parseLine(
       spans.push(first!.span);
       if (price === undefined) {
         const last = rest[rest.length - 1]!;
-        price = last.value;
-        spans.push(last.span);
+        // A number that a unit follows is a quantity, never money. Leaving its
+        // span in place raises the unparsed-numbers warning instead of
+        // recording a price nobody said.
+        if (!isNumberFollowedByUnit(text, last.span.end)) {
+          price = last.value;
+          spans.push(last.span);
+        }
       }
     } else if (remainingNumbers.length === 1) {
       const only = remainingNumbers[0]!;
       const before = text.slice(0, only.span.start).trim();
-      if (price === undefined && before.length > 0) {
+      if (price === undefined && before.length > 0 && !isNumberFollowedByUnit(text, only.span.end)) {
         price = only.value;
         spans.push(only.span);
       } else {
@@ -1057,8 +1196,10 @@ function parseLine(
     }
   } else if (price === undefined && remainingNumbers.length > 0) {
     const last = remainingNumbers[remainingNumbers.length - 1]!;
-    price = last.value;
-    spans.push(last.span);
+    if (!isNumberFollowedByUnit(text, last.span.end)) {
+      price = last.value;
+      spans.push(last.span);
+    }
   }
 
   const name = displayName(stripFiller(withoutSpans(text, spans)));
@@ -1114,12 +1255,16 @@ function parseLine(
  * signals (a new quantity+unit, a new price expression, a new purchase phrase)
  * instead of blindly splitting on "و".
  */
-export function parseMultipleQuickAddItems(input: string): MultiItemParseResult {
+export function parseMultipleQuickAddItems(
+  input: string,
+  options: QuickAddParseOptions = {},
+): MultiItemParseResult {
   const items: ParsedQuickAddEntry[] = [];
   const errors: QuickAddParseError[] = [];
   const warnings = new Set<QuickAddWarningCode>();
+  const catalogue = buildCatalogue(options.knownProducts);
 
-  for (const segment of splitSegments(input)) {
+  for (const segment of splitSegments(input, catalogue)) {
     const result = parseLine(segment.text, segment.continuation);
     if (typeof result === 'string') {
       errors.push({ raw: segment.text, reason: result });
@@ -1147,8 +1292,8 @@ export function parseMultipleQuickAddItems(input: string): MultiItemParseResult 
   };
 }
 
-export function parseQuickAdd(text: string): QuickAddParseResult {
-  const result = parseMultipleQuickAddItems(text);
+export function parseQuickAdd(text: string, options: QuickAddParseOptions = {}): QuickAddParseResult {
+  const result = parseMultipleQuickAddItems(text, options);
   return { entries: result.items, errors: result.errors };
 }
 
@@ -1239,17 +1384,25 @@ export function serializeQuickAddEntry(entry: QuickAddDraft): string {
     .trim();
 }
 
-function parsedEntrySegments(text: string): { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] {
+function parsedEntrySegments(
+  text: string,
+  catalogue?: ReadonlySet<string>,
+): { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] {
   const result: { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] = [];
-  for (const segment of splitSegments(text)) {
+  for (const segment of splitSegments(text, catalogue)) {
     const parsed = parseLine(segment.text, segment.continuation);
     if (typeof parsed !== 'string') result.push({ entry: parsed, segment });
   }
   return result;
 }
 
-function rewriteEntry(text: string, entryIndex: number, replacement: string | null): string {
-  const target = parsedEntrySegments(text)[entryIndex];
+function rewriteEntry(
+  text: string,
+  entryIndex: number,
+  replacement: string | null,
+  catalogue?: ReadonlySet<string>,
+): string {
+  const target = parsedEntrySegments(text, catalogue)[entryIndex];
   if (!target) return text;
 
   let start = target.segment.start;
@@ -1281,11 +1434,16 @@ export function replaceQuickAddEntry(
   text: string,
   entryIndex: number,
   replacement: string,
+  options: QuickAddParseOptions = {},
 ): string {
-  return rewriteEntry(text, entryIndex, replacement.trim());
+  return rewriteEntry(text, entryIndex, replacement.trim(), buildCatalogue(options.knownProducts));
 }
 
 /** Removes one parsed preview entry from the raw text. */
-export function removeQuickAddEntry(text: string, entryIndex: number): string {
-  return rewriteEntry(text, entryIndex, null);
+export function removeQuickAddEntry(
+  text: string,
+  entryIndex: number,
+  options: QuickAddParseOptions = {},
+): string {
+  return rewriteEntry(text, entryIndex, null, buildCatalogue(options.knownProducts));
 }

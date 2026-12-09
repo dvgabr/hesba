@@ -23,6 +23,13 @@ export interface QuickAddResult {
   productsCreated: number;
   /** Categories created because the user typed a new category name. */
   categoriesCreated: number;
+  /**
+   * The ids just written. A batch is undoable from the screen that saved it,
+   * so the caller never has to guess which rows came from this submit.
+   */
+  itemIds: string[];
+  createdProductIds: string[];
+  createdCategoryIds: string[];
 }
 
 export interface AddQuickEntriesOptions {
@@ -55,7 +62,7 @@ function resolveCategoryId(
   data: LocalData,
   entry: ParsedQuickAddEntry,
   now: number,
-  counts: { categoriesCreated: number },
+  counts: { categoriesCreated: number; createdCategoryIds: string[] },
 ): string | undefined {
   const mention = entry.category?.name?.trim();
   if (!mention || mention.length < 2 || mention.length > 60) return undefined;
@@ -80,6 +87,7 @@ function resolveCategoryId(
     quickAdd: true,
   });
   counts.categoriesCreated += 1;
+  counts.createdCategoryIds.push(category.id);
   return category.id;
 }
 
@@ -106,6 +114,9 @@ export async function addQuickEntries(
     withPrice: 0,
     productsCreated: 0,
     categoriesCreated: 0,
+    itemIds: [],
+    createdProductIds: [],
+    createdCategoryIds: [],
   };
   if (entries.length === 0) return result;
 
@@ -148,6 +159,7 @@ export async function addQuickEntries(
           };
           data.products.push(product);
           result.productsCreated += 1;
+          result.createdProductIds.push(product.id);
         }
 
         const timestamp = now + index;
@@ -185,6 +197,7 @@ export async function addQuickEntries(
         });
 
         result.added += 1;
+        result.itemIds.push(itemId);
         if (typeof expectedPriceMinor === 'number') result.withPrice += 1;
       });
 
@@ -196,4 +209,74 @@ export async function addQuickEntries(
   } catch (error) {
     throw toAppError(error, 'Unable to quick add these products');
   }
+}
+
+export interface UndoQuickAddOptions {
+  listId: string;
+  /** Ids returned by the matching `addQuickEntries` call. */
+  itemIds: readonly string[];
+  /** Catalog rows that batch created, if the caller kept them. */
+  productIds?: readonly string[];
+  categoryIds?: readonly string[];
+}
+
+/**
+ * Removes exactly what one quick-add batch wrote.
+ *
+ * The item ids are the deterministic ones the batch produced, so an undo can
+ * never take a neighbouring row with it. A product or category the batch
+ * created is dropped too, but only while nothing else references it: a product
+ * that was reused, or that another item or purchase already points at, stays.
+ */
+export async function undoQuickEntries(
+  uid: string,
+  options: UndoQuickAddOptions,
+): Promise<{ removed: number; productsRemoved: number; categoriesRemoved: number }> {
+  const itemIds = new Set(options.itemIds);
+  const result = { removed: 0, productsRemoved: 0, categoriesRemoved: 0 };
+  if (itemIds.size === 0) return result;
+
+  await mutateLocalData((data) => {
+    const before = data.items.length;
+    data.items = data.items.filter((item) => !itemIds.has(item.id));
+    result.removed = before - data.items.length;
+    if (result.removed === 0) return;
+
+    for (const productId of options.productIds ?? []) {
+      const used =
+        data.items.some((item) => item.productId === productId) ||
+        data.purchases.some((purchase) => purchase.productId === productId) ||
+        data.purchaseIntents.some((intent) => intent.productId === productId);
+      if (used) continue;
+      const size = data.products.length;
+      data.products = data.products.filter((product) => product.id !== productId);
+      if (data.products.length < size) result.productsRemoved += 1;
+    }
+
+    for (const categoryId of options.categoryIds ?? []) {
+      const used =
+        data.items.some((item) => item.categoryId === categoryId) ||
+        data.products.some((product) => product.categoryId === categoryId);
+      if (used) continue;
+      const category = data.categories.find((entry) => entry.id === categoryId);
+      if (!category || category.isDefault) continue;
+      data.categories = data.categories.filter((entry) => entry.id !== categoryId);
+      result.categoriesRemoved += 1;
+    }
+
+    const list = data.shoppingLists.find((entry) => entry.id === options.listId);
+    if (list) {
+      const now = Date.now();
+      recalculateListTotals(data, list);
+      list.updatedAt = now;
+      list.updatedBy = uid;
+    }
+    logActivity(data, 'item_removed', 'shoppingList', options.listId, {
+      count: result.removed,
+      quickAdd: true,
+      undo: true,
+    });
+  }, ['categories', 'products', 'items', 'shoppingLists', 'activityLogs']);
+
+  return result;
 }

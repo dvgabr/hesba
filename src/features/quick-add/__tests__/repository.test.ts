@@ -1,5 +1,5 @@
 import { seedProductId } from '@/constants/products';
-import { addQuickEntries } from '@/features/quick-add/repository';
+import { addQuickEntries, undoQuickEntries } from '@/features/quick-add/repository';
 import { createShoppingList, setListStatus } from '@/features/shopping-lists/repository';
 import { readLocalData } from '@/services/local/db';
 import { parseQuickAdd } from '@/utils/quickAdd';
@@ -44,12 +44,15 @@ describe('addQuickEntries', () => {
     expect(parsed.errors).toHaveLength(0);
 
     const result = await addQuickEntries('local-household', listId, 'local-user', parsed.entries);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       added: 5,
       withPrice: 4,
       productsCreated: 1,
       categoriesCreated: 0,
     });
+    // The batch reports what it wrote so the screen can take it back.
+    expect(result.itemIds).toHaveLength(5);
+    expect(result.createdProductIds).toHaveLength(1);
 
     const data = await readLocalData();
     const list = data.shoppingLists.find((entry) => entry.id === listId)!;
@@ -134,7 +137,7 @@ describe('addQuickEntries', () => {
     expect(parsed.errors).toHaveLength(0);
 
     const result = await addQuickEntries('local-household', listId, 'local-user', parsed.entries);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       added: 5,
       withPrice: 2,
       productsCreated: 1,
@@ -203,5 +206,84 @@ describe('addQuickEntries', () => {
     expect(afterSecond.items.filter((item) => item.listId === listId)).toHaveLength(2);
     expect(afterSecond.products).toHaveLength(productCount);
     expect(afterSecond.purchases).toHaveLength(0);
+  });
+});
+
+describe('undoQuickEntries', () => {
+  beforeEach(() => {
+    mockStore.clear();
+  });
+
+  it('removes exactly the batch it is given and leaves the rest of the list', async () => {
+    const listId = await createShoppingList('local-household', 'local-user', {
+      name: 'Trip',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    const kept = await addQuickEntries(
+      'local-household',
+      listId,
+      'local-user',
+      parseQuickAdd('لبن ٢ لتر ب ٤٠').entries,
+      { operationId: 'first-trip' },
+    );
+    const batch = await addQuickEntries(
+      'local-household',
+      listId,
+      'local-user',
+      parseQuickAdd('زعفران هندي ١ كيس ب ٣٠٠\n٢ كيلو طماطم ب ٥٠').entries,
+      { operationId: 'second-trip' },
+    );
+    expect(batch.added).toBe(2);
+
+    // Snapshot the counts: readLocalData hands back the live store object.
+    const before = await readLocalData();
+    const productCountBefore = before.products.length;
+    const createdProductIds = batch.createdProductIds;
+    expect(createdProductIds.length).toBeGreaterThan(0);
+
+    const undo = await undoQuickEntries('local-user', {
+      listId,
+      itemIds: batch.itemIds,
+      productIds: batch.createdProductIds,
+      categoryIds: batch.createdCategoryIds,
+    });
+
+    expect(undo.removed).toBe(2);
+    const after = await readLocalData();
+    const remaining = after.items.filter((item) => item.listId === listId);
+    expect(remaining.map((item) => item.id)).toEqual(kept.itemIds);
+    // A product this batch created goes with it; a reused one stays.
+    expect(after.products.some((product) => product.id === createdProductIds[0])).toBe(false);
+    expect(after.products.length).toBe(productCountBefore - createdProductIds.length);
+    const list = after.shoppingLists.find((entry) => entry.id === listId)!;
+    expect(list.itemCount).toBe(1);
+    expect(list.estimatedTotalMinor).toBe(4000);
+    expect(after.purchases).toHaveLength(0);
+  });
+
+  it('is a no-op when the batch was already taken back', async () => {
+    const listId = await createShoppingList('local-household', 'local-user', {
+      name: 'Twice',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+    const batch = await addQuickEntries(
+      'local-household',
+      listId,
+      'local-user',
+      parseQuickAdd('٢ كيلو طماطم ب ٥٠').entries,
+      { operationId: 'once' },
+    );
+
+    await undoQuickEntries('local-user', { listId, itemIds: batch.itemIds });
+    const second = await undoQuickEntries('local-user', { listId, itemIds: batch.itemIds });
+
+    expect(second.removed).toBe(0);
+    const after = await readLocalData();
+    expect(after.items.filter((item) => item.listId === listId)).toHaveLength(0);
   });
 });

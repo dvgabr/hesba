@@ -23,13 +23,19 @@ import { UnitPicker } from '@/components/shopping';
 import { unitLabel } from '@/constants/units';
 import { categoryName } from '@/features/categories/repository';
 import { useCategories } from '@/features/categories/useCategories';
-import { resolveQuickAddEntries } from '@/features/quick-add/matching';
-import { addQuickEntries } from '@/features/quick-add/repository';
+import {
+  resolveQuickAddEntries,
+  suggestProducts,
+  suggestionDraft,
+  type ProductSuggestion,
+} from '@/features/quick-add/matching';
+import { addQuickEntries, undoQuickEntries } from '@/features/quick-add/repository';
 import { useVoiceInput, type VoiceInputError } from '@/features/quick-add/useVoiceInput';
 import { useProducts } from '@/features/products/useProducts';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
 import { useShoppingLists } from '@/features/shopping-lists/useShoppingLists';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import {
@@ -42,6 +48,7 @@ import { createId } from '@/utils/id';
 import { formatMoney, fromMinor, toMinor } from '@/utils/money';
 import { goBackTo, listDetailHref } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
+import { normalizeText } from '@/utils/search';
 import {
   parseMultipleQuickAddItems,
   removeQuickAddEntry,
@@ -67,6 +74,21 @@ const EDITABLE_UNITS: readonly QuantityUnit[] = QUANTITY_UNITS.filter(
 );
 
 type QuickAddMode = 'natural' | 'structured';
+
+/**
+ * How long the field waits before it re-parses. Short enough to feel live,
+ * long enough that a fast typist is not parsed on every keystroke.
+ */
+const PARSE_DEBOUNCE_MS = 180;
+
+/** What the last successful submit wrote, so it can be taken back in one tap. */
+interface SavedBatch {
+  listId: string;
+  count: number;
+  itemIds: string[];
+  productIds: string[];
+  categoryIds: string[];
+}
 
 interface QuickAddDraftState {
   name: string;
@@ -137,6 +159,9 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
   const [editError, setEditError] = useState<string | null>(null);
   /** Reused after a failed submit so retrying cannot duplicate the batch. */
   const operationIdRef = useRef<string | null>(null);
+  const [savedBatch, setSavedBatch] = useState<SavedBatch | null>(null);
+  const [undoing, setUndoing] = useState(false);
+  const [undoNotice, setUndoNotice] = useState<string | null>(null);
 
   // A list passed in the URL always wins (opened from list detail). Otherwise
   // keep the user's choice while it is still open, falling back to the most
@@ -160,13 +185,41 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     },
   });
 
-  const parsed = useMemo(() => parseMultipleQuickAddItems(text), [text]);
+  // Every name the catalogue knows, in one list the parser uses to decide
+  // whether the word after "و" starts a new item.
+  const catalogueNames = useMemo(
+    () =>
+      products.flatMap((product) =>
+        [product.name, product.nameEn, product.nameAr, ...(product.normalizedNames ?? [])].filter(
+          (value): value is string => typeof value === 'string' && value.length > 0,
+        ),
+      ),
+    [products],
+  );
+  const parseOptions = useMemo(() => ({ knownProducts: catalogueNames }), [catalogueNames]);
+
+  const debouncedText = useDebouncedValue(text, PARSE_DEBOUNCE_MS);
+  const parsed = useMemo(
+    () => parseMultipleQuickAddItems(debouncedText, parseOptions),
+    [debouncedText, parseOptions],
+  );
   // Preview against the real catalog so the category and unit match what will
   // actually be written, including reused products and their default units.
   const entries = useMemo(
     () => resolveQuickAddEntries(products, parsed.items, categories),
     [parsed.items, products, categories],
   );
+
+  const lastEntry = entries.length > 0 ? entries[entries.length - 1] : undefined;
+  // Products that finish the name being typed, from the family's own catalogue.
+  const suggestions = useMemo(() => {
+    if (mode !== 'natural' || !lastEntry) return [];
+    const target = normalizeText(lastEntry.name);
+    if (target.length < 2) return [];
+    return suggestProducts(products, lastEntry.name, 4)
+      .filter((suggestion) => normalizeText(suggestion.name) !== target)
+      .slice(0, 3);
+  }, [lastEntry, mode, products]);
   const categoryById = useMemo(
     () => new Map<string, Category>(categories.map((category) => [category.id, category])),
     [categories],
@@ -274,13 +327,15 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
       categoryName: draft.categoryName.trim() || undefined,
     });
     resetOperation();
-    setText((current) => replaceQuickAddEntry(current, editingIndex, replacement));
+    setText((current) =>
+      replaceQuickAddEntry(current, editingIndex, replacement, parseOptions),
+    );
     closeEditor();
   };
 
   const removeEntry = (index: number) => {
     resetOperation();
-    setText((current) => removeQuickAddEntry(current, index));
+    setText((current) => removeQuickAddEntry(current, index, parseOptions));
     if (editingIndex !== null) closeEditor();
   };
 
@@ -331,24 +386,80 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
       setError(t.setupRequired);
       return;
     }
-    if (entries.length === 0) {
+    // The preview can lag the field by one debounce; submit what is on screen.
+    const liveEntries =
+      text === debouncedText
+        ? entries
+        : resolveQuickAddEntries(
+            products,
+            parseMultipleQuickAddItems(text, parseOptions).items,
+            categories,
+          );
+    if (liveEntries.length === 0) {
       setError(t.quickAddNothing);
       return;
     }
     voice.stop();
     setSaving(true);
     setError(null);
+    setUndoNotice(null);
     const operationId = operationIdRef.current ?? createId();
     operationIdRef.current = operationId;
     try {
-      await addQuickEntries(householdId, listId, uid, entries, { operationId });
+      const result = await addQuickEntries(householdId, listId, uid, liveEntries, { operationId });
       operationIdRef.current = null;
-      goBackTo(listDetailHref(listId), { from: pathname });
+      // Stay on the screen: the batch just written can be taken back in one
+      // tap, and the next trip can be typed straight away.
+      setSavedBatch({
+        listId,
+        count: result.added,
+        itemIds: result.itemIds,
+        productIds: result.createdProductIds,
+        categoryIds: result.createdCategoryIds,
+      });
+      setText('');
+      closeEditor();
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
     } finally {
       setSaving(false);
     }
+  };
+
+  const undoBatch = async () => {
+    if (!savedBatch) return;
+    setUndoing(true);
+    setError(null);
+    try {
+      await undoQuickEntries(uid, {
+        listId: savedBatch.listId,
+        itemIds: savedBatch.itemIds,
+        productIds: savedBatch.productIds,
+        categoryIds: savedBatch.categoryIds,
+      });
+      setSavedBatch(null);
+      setUndoNotice(t.quickAddUndone);
+    } catch (cause) {
+      setError(friendlyError(cause, t.saveError));
+    } finally {
+      setUndoing(false);
+    }
+  };
+
+  const applySuggestion = (suggestion: ProductSuggestion) => {
+    const index = entries.length - 1;
+    const entry = entries[index];
+    if (!entry) return;
+    resetOperation();
+    setText((current) =>
+      replaceQuickAddEntry(
+        current,
+        index,
+        serializeQuickAddEntry(suggestionDraft(entry, suggestion)),
+        parseOptions,
+      ),
+    );
+    closeEditor();
   };
 
   const backTarget: Href =
@@ -418,6 +529,14 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     ? t.quickAddSubmitCount.replace('{count}', String(entries.length))
     : t.quickAddSubmit;
   const visibleWarnings = parsed.warnings.filter((warning) => warning !== 'missingProduct');
+  // What the microphone has heard so far, so a long sentence shows its items
+  // while it is still being spoken instead of only at the end.
+  const interimNames =
+    voice.listening && voice.interim
+      ? parseMultipleQuickAddItems(voice.interim, parseOptions)
+          .items.map((item) => item.name)
+          .filter(Boolean)
+      : [];
 
   return (
     <Screen
@@ -442,6 +561,53 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
       <AppText variant="caption" muted className="mb-4">
         {t.quickAddSubtitle}
       </AppText>
+
+      {savedBatch ? (
+        <Card className="mb-4">
+          <View className="gap-2">
+            <View className="flex-row items-center gap-2">
+              <IconBadge icon="checkmark-circle-outline" color={palette.success} size="sm" />
+              <AppText variant="heading" className="flex-1 text-[15px]">
+                {t.quickAddSaved.replace('{count}', String(savedBatch.count))}
+              </AppText>
+            </View>
+            <AppText variant="caption" muted>
+              {t.quickAddSavedHint}
+            </AppText>
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <PrimaryButton
+                  label={undoing ? t.quickAddUndoing : t.quickAddUndo}
+                  icon="arrow-undo-outline"
+                  variant="secondary"
+                  size="sm"
+                  loading={undoing}
+                  onPress={() => void undoBatch()}
+                  testID="quick-add-undo"
+                />
+              </View>
+              <View className="flex-1">
+                <PrimaryButton
+                  label={t.quickAddOpenList}
+                  icon="list-outline"
+                  size="sm"
+                  onPress={() => goBackTo(listDetailHref(savedBatch.listId), { from: pathname })}
+                  testID="quick-add-open-list"
+                />
+              </View>
+            </View>
+          </View>
+        </Card>
+      ) : null}
+
+      {undoNotice ? (
+        <StatePanel
+          kind="neutral"
+          icon="checkmark-circle-outline"
+          title={undoNotice}
+          className="mb-4"
+        />
+      ) : null}
 
       {!fixedList ? (
         <View className="mb-4">
@@ -474,6 +640,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
       />
 
       {mode === 'natural' ? (
+        <>
         <TextField
           label={t.quickAddInput}
           value={text}
@@ -516,6 +683,77 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
             </Pressable>
           }
         />
+
+        {suggestions.length > 0 ? (
+          <View className="mb-4">
+            <AppText variant="caption" muted className="mb-2">
+              {t.quickAddSuggestions}
+            </AppText>
+            <View className="flex-row flex-wrap gap-2">
+              {suggestions.map((suggestion) => (
+                <Pressable
+                  key={suggestion.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={suggestion.name}
+                  onPress={() => applySuggestion(suggestion)}
+                  className="min-h-11 flex-row items-center gap-2 rounded-full border px-3 active:opacity-70"
+                  style={{ borderColor: palette.border, backgroundColor: palette.surface }}
+                  testID={`quick-add-suggestion-${suggestion.id}`}
+                >
+                  <Ionicons name="add-circle-outline" size={16} color={palette.primary} />
+                  <AppText variant="caption">{suggestion.name}</AppText>
+                  {suggestion.lastPriceMinor !== undefined ? (
+                    <AppText variant="caption" muted>
+                      {t.quickAddSuggestionPrice.replace(
+                        '{price}',
+                        formatMoney(suggestion.lastPriceMinor, currency),
+                      )}
+                    </AppText>
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {voice.supported ? (
+          <View className="mb-4 flex-row flex-wrap items-center gap-2">
+            <AppText variant="caption" muted>
+              {t.voiceLanguage}
+            </AppText>
+            {(
+              [
+                { locale: 'ar-EG', label: t.voiceLanguageArabic },
+                { locale: 'en-US', label: t.voiceLanguageEnglish },
+              ] as const
+            ).map((choice) => {
+              const active = voice.locale === choice.locale;
+              return (
+                <Pressable
+                  key={choice.locale}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${t.voiceLanguage}: ${choice.label}`}
+                  onPress={() => voice.setLocale(choice.locale)}
+                  className="min-h-11 items-center justify-center rounded-full border px-3 active:opacity-70"
+                  style={{
+                    borderColor: active ? palette.primary : palette.border,
+                    backgroundColor: active ? `${palette.primary}14` : 'transparent',
+                  }}
+                  testID={`quick-add-voice-locale-${choice.locale}`}
+                >
+                  <AppText
+                    variant="caption"
+                    style={{ color: active ? palette.primary : palette.textMuted }}
+                  >
+                    {choice.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        </>
       ) : (
         <Card className="mb-4">
           <View className="gap-3">
@@ -618,6 +856,16 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
             {voice.interim ? (
               <AppText variant="caption" muted className="mt-0.5" numberOfLines={2}>
                 {voice.interim}
+              </AppText>
+            ) : null}
+            {interimNames.length > 0 ? (
+              <AppText variant="caption" muted className="mt-0.5" numberOfLines={1}>
+                {`${t.quickAddInterim}: ${interimNames.join(' · ')}`}
+              </AppText>
+            ) : null}
+            {voice.online ? (
+              <AppText variant="caption" muted className="mt-1">
+                {t.voiceOnline}
               </AppText>
             ) : null}
           </View>

@@ -59,9 +59,11 @@ export default function TabsLayout() {
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
   const direction = language === 'ar' ? 'rtl' : 'ltr';
-  // Icon + label need ~50pt. The extra bottom inset keeps the bar above the
-  // Android gesture/3-button bar and the iOS home indicator.
-  const tabBarHeight = 56 + insets.bottom;
+  // Icon + label need ~50pt, and Arabic labels have descenders (ي, ج) that a
+  // 56pt bar clips, so the bar keeps a little more room. The extra bottom
+  // inset keeps it above the Android gesture/3-button bar and the iOS home
+  // indicator.
+  const tabBarHeight = 62 + insets.bottom;
   const segments = usePathname()
     .split('/')
     .filter((part) => part.length > 0 && !part.startsWith('('));
@@ -88,7 +90,7 @@ export default function TabsLayout() {
             borderTopWidth: 1,
             height: tabBarHeight,
             paddingTop: 6,
-            paddingBottom: insets.bottom + 2,
+            paddingBottom: insets.bottom + 6,
             direction,
             elevation: 8,
             shadowColor: '#000000',

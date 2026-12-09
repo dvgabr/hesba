@@ -18,8 +18,10 @@ interface PrimaryButtonProps extends Omit<PressableProps, 'children' | 'onPress'
   className?: string;
 }
 
+// `sm` is still a 44 pt target: it is the size used inside rows, where a
+// 40 pt button next to a 36 pt icon reads as a smaller, harder-to-hit control.
 const sizeClass: Record<ButtonSize, string> = {
-  sm: 'min-h-10 px-4 py-2',
+  sm: 'min-h-11 px-4 py-2',
   md: 'min-h-12 px-5 py-3',
   lg: 'min-h-14 px-6 py-4',
 };
