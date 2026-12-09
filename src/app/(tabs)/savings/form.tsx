@@ -27,6 +27,7 @@ import {
 } from '@/features/savings/repository';
 import { useSavings } from '@/features/savings/useSavings';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { useIsagha } from '@/hooks/useIsagha';
 import { useRates } from '@/hooks/useRates';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
@@ -41,7 +42,8 @@ import { formatTime } from '@/utils/dates';
 import { fromMinor, formatMoney, toMinor } from '@/utils/money';
 import { paramValue } from '@/utils/params';
 import { goBackTo } from '@/utils/navigation';
-import { convertMinor, goldGramPriceMinor } from '@/utils/rates';
+import { goldGramPriceMinorFor } from '@/utils/goldPrice';
+import { convertMinor } from '@/utils/rates';
 import { goldValueMinor } from '@/utils/savings';
 import {
   savingsFormSchema,
@@ -124,15 +126,22 @@ export default function SavingsFormScreen() {
   const place = useWatch({ control: form.control, name: 'place' }) ?? '';
   const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
   const { rates, loading: ratesLoading, error: ratesError, refresh: refreshRates } = useRates();
+  const {
+    prices: market,
+    loading: marketLoading,
+    refresh: refreshMarket,
+  } = useIsagha();
   // Market prices only replace the field while the user has not typed a price.
   const [autoPrice, setAutoPrice] = useState(() => !id);
 
+  // The Egyptian market price is the dealer quote a holding here can be sold
+  // at; the global spot price is only used when the market data is missing.
   const marketMinor = useMemo(() => {
-    if (kind !== 'gold' || !rates) return 0;
+    if (kind !== 'gold') return 0;
     const karatValue = Number(karat);
     if (!Number.isInteger(karatValue) || karatValue < 1 || karatValue > 24) return 0;
-    return goldGramPriceMinor(rates, currency, karatValue);
-  }, [kind, rates, currency, karat]);
+    return goldGramPriceMinorFor(rates, market, currency, karatValue) ?? 0;
+  }, [kind, rates, market, currency, karat]);
 
   // A new gold record is priced from the live market until it is edited by hand.
   useEffect(() => {
@@ -173,11 +182,15 @@ export default function SavingsFormScreen() {
     form.setValue('pricePerGram', fromMinor(marketMinor).toFixed(2));
   };
 
-  const ratesNote = rates
-    ? `${t.ratesUpdated} ${formatTime(rates.fetchedAt)}`
-    : ratesError
-      ? t.ratesUnavailable
-      : t.loadingRates;
+  const ratesNote = market
+    ? `${t.goldMarketSource} · ${formatTime(market.fetchedAt)}`
+    : rates
+      ? `${t.ratesUpdated} ${formatTime(rates.fetchedAt)}`
+      : ratesError
+        ? t.ratesUnavailable
+        : ratesLoading || marketLoading
+          ? t.loadingRates
+          : t.ratesUnavailable;
 
   const kindHint =
     kind === 'cash' ? t.cashHint : kind === 'money' ? t.moneyHint : t.goldHint;
@@ -403,7 +416,7 @@ export default function SavingsFormScreen() {
                       <AppText variant="caption" className="font-semibold">
                         {marketMinor > 0
                           ? `${formatMoney(marketMinor, currency)} / ${t.gramShort}`
-                          : ratesLoading
+                          : ratesLoading || marketLoading
                             ? t.loadingRates
                             : t.ratesUnavailable}
                       </AppText>
@@ -431,7 +444,10 @@ export default function SavingsFormScreen() {
                       label={t.refreshRates}
                       size="sm"
                       filled={false}
-                      onPress={refreshRates}
+                      onPress={() => {
+                        refreshRates();
+                        refreshMarket();
+                      }}
                       testID="refresh-rates"
                     />
                   </View>

@@ -50,7 +50,7 @@ export default function SavingsScreen() {
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const { assets, loading } = useSavings(householdId);
   const { rates, loading: ratesLoading, enabled: ratesEnabled, refresh: refreshRates } = useRates();
-  const { refresh: refreshMarket } = useIsagha();
+  const { prices: market, refresh: refreshMarket } = useIsagha();
   const [filter, setFilter] = useState<Filter>('all');
 
   // One control refreshes both feeds: the spot/FX snapshot and the local
@@ -62,9 +62,10 @@ export default function SavingsScreen() {
 
   // Gold and foreign currency are re-priced from today's rates so the headline
   // is a live valuation rather than the value recorded when the row was saved.
+  // Gold uses the Egyptian market price when it is available.
   const valuation = useMemo(
-    () => savingsValuation(assets, currency, rates),
-    [assets, currency, rates],
+    () => savingsValuation(assets, currency, rates, market),
+    [assets, currency, rates, market],
   );
   const valuationById = useMemo(
     () => new Map(valuation.assets.map((entry) => [entry.asset.id, entry])),

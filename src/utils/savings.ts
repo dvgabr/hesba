@@ -1,6 +1,8 @@
 import { DEFAULT_CURRENCY } from '@/constants/config';
 import { CURRENCIES, type CurrencyCode, type SavingsAsset, type SavingsKind } from '@/types';
-import { convertMinor, goldGramPriceMinor, type GoldRates } from './rates';
+import { convertMinor, type GoldRates } from './rates';
+import { goldGramPriceMinorFor } from './goldPrice';
+import type { IsaghaSnapshot } from './isagha';
 import { compareText } from '@/utils/search';
 
 /** Value of a gold record: weight × price per gram of the recorded karat. */
@@ -80,14 +82,17 @@ function percentFrom(original: number, current: number): number | undefined {
  * Values savings at today's gold price and exchange rates.
  *
  * The recorded `amountMinor` remains the cost basis. Gold is re-priced from
- * grams and the latest gram price; foreign currency is converted into the
- * selected base currency. `originalBaseValueMinor` (captured when the record
- * was saved) makes FX gains visible instead of comparing an amount with itself.
+ * grams and the latest gram price — the Egyptian market price when it is
+ * available, the global spot price otherwise — and foreign currency is
+ * converted into the selected base currency. `originalBaseValueMinor`
+ * (captured when the record was saved) makes FX gains visible instead of
+ * comparing an amount with itself.
  */
 export function savingsValuation(
   assets: readonly SavingsAsset[],
   baseCurrency: CurrencyCode = DEFAULT_CURRENCY,
   rates: GoldRates | null = null,
+  market: IsaghaSnapshot | null = null,
 ): SavingsValuation {
   const byKind: Record<SavingsKind, number> = { cash: 0, money: 0, gold: 0 };
   const byCurrency = new Map<CurrencyCode, number>();
@@ -109,14 +114,12 @@ export function savingsValuation(
     let live = false;
 
     if (asset.kind === 'gold' && grams > 0) {
-      if (rates) {
-        const gramPrice = goldGramPriceMinor(rates, currency, karat);
-        if (gramPrice > 0) {
-          currentValueMinor = goldValueMinor(grams, gramPrice);
-          marketPriceMinor = gramPrice;
-          marketPriceKind = 'goldGram';
-          live = true;
-        }
+      const gramPrice = goldGramPriceMinorFor(rates, market, currency, karat);
+      if (gramPrice !== null) {
+        currentValueMinor = goldValueMinor(grams, gramPrice);
+        marketPriceMinor = gramPrice;
+        marketPriceKind = 'goldGram';
+        live = true;
       }
       if (marketPriceMinor === undefined && asset.pricePerGramMinor) {
         marketPriceMinor = asset.pricePerGramMinor;

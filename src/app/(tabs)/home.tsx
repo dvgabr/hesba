@@ -26,6 +26,7 @@ import { useRecentPurchases } from '@/features/purchases/useRecentPurchases';
 import { useSavings } from '@/features/savings/useSavings';
 import { useShoppingLists } from '@/features/shopping-lists/useShoppingLists';
 import { useRecentActivity } from '@/features/activity/useRecentActivity';
+import { useIsagha } from '@/hooks/useIsagha';
 import { useRates } from '@/hooks/useRates';
 import { useStrings, useLanguage } from '@/hooks/useStrings';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -104,9 +105,10 @@ export default function HomeScreen() {
   const { products } = useProducts(householdId);
   const { assets: savingsAssets } = useSavings(householdId);
   const { rates } = useRates();
+  const { prices: market } = useIsagha();
   const savings = useMemo(
-    () => savingsValuation(savingsAssets, currency, rates),
-    [savingsAssets, currency, rates],
+    () => savingsValuation(savingsAssets, currency, rates, market),
+    [savingsAssets, currency, rates, market],
   );
 
   const recentProducts = useMemo(

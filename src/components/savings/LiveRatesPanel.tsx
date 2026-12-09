@@ -116,8 +116,8 @@ function MarketPrice({
     <View
       accessible
       accessibilityLabel={`${label}: ${price}`}
-      className="min-w-0 flex-1 rounded-lg px-2 py-1.5"
-      style={{ backgroundColor: palette.surfaceMuted }}
+      className="min-w-0 flex-1 rounded-lg border  px-2 py-1.5"
+      style={{ backgroundColor: palette.surface, borderColor: palette.warning +'2A' }}
     >
       <AppText
         variant="body"
@@ -203,19 +203,19 @@ function MarketRow({ row, first }: { row: IsaghaPrice; first: boolean }) {
           </View>
         )}
       </View>
-      <View className="flex-row gap-1.5">
-        <MarketPrice
-          label={t.sellPrice}
-          value={row.sell}
-          gap={row.sellGap}
-          direction={row.sellGapDirection}
-          currency={row.currency}
-        />
+      <View className="flex-row gap-1.5 ">
         <MarketPrice
           label={t.buyPrice}
           value={row.buy}
           gap={row.buyGap}
           direction={row.buyGapDirection}
+          currency={row.currency}
+        />
+        <MarketPrice
+          label={t.sellPrice}
+          value={row.sell}
+          gap={row.sellGap}
+          direction={row.sellGapDirection}
           currency={row.currency}
         />
       </View>

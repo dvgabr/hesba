@@ -1,6 +1,7 @@
 import type { SavingsAsset } from '@/types';
 import { goldValueMinor, savingsTotals, savingsValuation, sortSavings } from '../savings';
 import type { GoldRates } from '../rates';
+import type { IsaghaSnapshot } from '../isagha';
 
 const base = {
   householdId: 'local-household',
@@ -128,6 +129,91 @@ describe('savings helpers', () => {
     expect(usd?.originalBaseMinor).toBe(400_000);
     expect(usd?.gainMinor).toBe(100_000);
     expect(usd?.marketPriceKind).toBe('exchangeRate');
+  });
+
+  it('prices gold from the Egyptian market when a market snapshot exists', () => {
+    const rates: GoldRates = {
+      gram24kUsdMinor: 10_000,
+      usdRates: { USD: 1, EGP: 50, SAR: 3.75 },
+      fetchedAt: 1,
+    };
+    const market: IsaghaSnapshot = {
+      source: 'iSagha',
+      fetchedAt: 1,
+      rows: [
+        {
+          unit: '21',
+          name: 'عيار 21',
+          type: 'gram',
+          karat: 21,
+          currency: 'EGP',
+          sell: 5940,
+          sellGap: 233,
+          sellGapDirection: 'positive',
+          buy: 5885,
+          buyGap: 189,
+          buyGapDirection: 'positive',
+          change: -5,
+          changePercent: -0.08,
+        },
+      ],
+    };
+
+    const valuation = savingsValuation(
+      [
+        asset({
+          id: 'ring',
+          kind: 'gold',
+          name: 'Ring',
+          amountMinor: 400_000,
+          grams: 10,
+          karat: 21,
+        }),
+      ],
+      'EGP',
+      rates,
+      market,
+    );
+
+    const gold = valuation.assets[0];
+    // 10 g × 5,885 EGP (dealer buy) instead of 10 g × 4,375 EGP from spot.
+    expect(gold?.marketPriceMinor).toBe(588_500);
+    expect(gold?.currentValueMinor).toBe(5_885_000);
+    expect(gold?.live).toBe(true);
+  });
+
+  it('still values EGP gold from the market when FX is unavailable', () => {
+    const market: IsaghaSnapshot = {
+      source: 'iSagha',
+      fetchedAt: 1,
+      rows: [
+        {
+          unit: '24',
+          name: 'عيار 24',
+          type: 'gram',
+          karat: 24,
+          currency: 'EGP',
+          sell: 6788.5,
+          sellGap: 266.25,
+          sellGapDirection: 'positive',
+          buy: 6725.75,
+          buyGap: 216,
+          buyGapDirection: 'positive',
+          change: -5,
+          changePercent: -0.08,
+        },
+      ],
+    };
+
+    const valuation = savingsValuation(
+      [asset({ id: 'bar', kind: 'gold', name: 'Bar', amountMinor: 100_000, grams: 2, karat: 24 })],
+      'EGP',
+      null,
+      market,
+    );
+
+    expect(valuation.assets[0]?.currentValueMinor).toBe(1_345_150);
+    expect(valuation.needsRates).toBe(false);
   });
 
   it('flags records that need rates instead of dropping them silently', () => {
