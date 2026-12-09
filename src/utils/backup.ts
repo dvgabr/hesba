@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { AppError } from '@/services/errors';
+import { isValidIsoDate } from './dates';
 import type { LocalData } from '@/services/local/db';
 import {
   ACTIVITY_ACTIONS,
@@ -28,7 +29,11 @@ export const BACKUP_VERSION = 1;
 const id = z.string().trim().min(1).max(200);
 const stamp = z.number().finite().nonnegative();
 const text = (max: number) => z.string().max(max);
-const money = z.number().finite();
+// Minor units are integers by definition. A hand-edited backup with 1234.5
+// piasters used to be accepted and then rendered as a rounded amount.
+const money = z.number().int();
+const isoDate = (max: number) =>
+  text(max).refine((value) => isValidIsoDate(value), 'Use YYYY-MM-DD');
 const quantity = z.number().finite().nonnegative();
 
 const shoppingListSchema = z.object({
@@ -36,7 +41,7 @@ const shoppingListSchema = z.object({
   householdId: id,
   name: text(120).min(1),
   description: text(2000).optional(),
-  shoppingDate: text(40).optional(),
+  shoppingDate: isoDate(40).optional(),
   status: z.enum(LIST_STATUSES),
   createdBy: id,
   createdAt: stamp,
@@ -108,6 +113,7 @@ const productSchema = z.object({
   isActive: z.boolean(),
   purchaseCount: z.number().int().nonnegative(),
   isFavorite: z.boolean().optional(),
+  notes: text(2000).optional(),
 });
 
 const purchaseSchema = z.object({
@@ -193,7 +199,7 @@ const dueSchema = z.object({
   person: text(120).min(1),
   amountMinor: money,
   description: text(2000).optional(),
-  dueDate: text(40).optional(),
+  dueDate: isoDate(40).optional(),
   category: z.enum(DUE_CATEGORIES),
   notes: text(2000).optional(),
   payments: z.array(duePaymentSchema).max(1000),
@@ -222,6 +228,8 @@ export const backupPreferencesSchema = z.object({
   currency: z.enum(CURRENCIES),
   language: z.enum(LANGUAGES),
   hideAmounts: z.boolean(),
+  // Backups written before the switch existed keep live rates on.
+  liveRates: z.boolean().default(true),
 });
 
 export const backupSchema = z.object({

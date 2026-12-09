@@ -71,3 +71,44 @@ describe('price utilities', () => {
     expect(coordinates[2]).toMatchObject({ x: 90, y: 10 });
   });
 });
+
+describe('price statistics across units', () => {
+  it('reports the unit the product is bought in and lists every unit recorded', () => {
+    const stats = calculatePriceStatistics([
+      { purchasedAt: 1, totalPriceMinor: 2000, quantity: 1, unit: 'kg' },
+      { purchasedAt: 2, totalPriceMinor: 1000, quantity: 1, unit: 'kg' },
+      { purchasedAt: 3, totalPriceMinor: 500, quantity: 1, unit: 'piece' },
+    ]);
+    expect(stats.unit).toBe('kg');
+    expect(stats.units).toEqual([
+      { unit: 'kg', count: 2 },
+      { unit: 'piece', count: 1 },
+    ]);
+    // The headline numbers describe the dominant unit only.
+    expect(stats.averageMinor).toBe(1500);
+    expect(stats.points).toHaveLength(2);
+    // The totals still cover every purchase.
+    expect(stats.count).toBe(3);
+    expect(stats.totalSpentMinor).toBe(3500);
+  });
+
+  it('compares grams and kilos on the same base', () => {
+    const stats = calculatePriceStatistics([
+      { purchasedAt: 1, totalPriceMinor: 2000, quantity: 1, unit: 'kg' },
+      { purchasedAt: 2, totalPriceMinor: 1200, quantity: 500, unit: 'g' },
+    ]);
+    expect(stats.unit).toBe('kg');
+    expect(stats.units).toEqual([{ unit: 'kg', count: 2 }]);
+    // 500 g for 12.00 EGP is 24.00 EGP per kilo.
+    expect(stats.latestMinor).toBe(2400);
+    expect(stats.highestMinor).toBe(2400);
+    expect(stats.lowestMinor).toBe(2000);
+  });
+
+  it('leaves the statistics empty when nothing was bought', () => {
+    const stats = calculatePriceStatistics([]);
+    expect(stats.unit).toBeUndefined();
+    expect(stats.units).toEqual([]);
+    expect(stats.averageMinor).toBeUndefined();
+  });
+});

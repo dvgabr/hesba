@@ -7,7 +7,10 @@ type CsvValue = string | number | boolean | null | undefined;
 
 function cell(value: CsvValue): string {
   if (value === null || value === undefined) return '';
-  return `"${String(value).replaceAll('"', '""')}"`;
+  const text = String(value);
+  // A product called "=SUM(A1)" is a formula to a spreadsheet, not a name.
+  const guarded = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${guarded.replaceAll('"', '""')}"`;
 }
 
 function section(title: string, headers: readonly string[], rows: readonly (readonly CsvValue[])[]): string[] {
@@ -23,8 +26,23 @@ function money(minor: number | undefined): string | undefined {
   return minor === undefined ? undefined : fromMinor(minor).toFixed(2);
 }
 
-function iso(timestamp: number | undefined): string {
-  return timestamp ? new Date(timestamp).toISOString() : '';
+/**
+ * Local wall-clock time with its offset. The export used to write UTC while the
+ * screens grouped by local month, so a 00:30 Cairo purchase landed in the
+ * previous month in the spreadsheet.
+ */
+function localStamp(timestamp: number | undefined): string {
+  if (!timestamp) return '';
+  const date = new Date(timestamp);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  const absolute = Math.abs(offset);
+  return [
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+    `${pad(date.getHours())}:${pad(date.getMinutes())}`,
+    `${sign}${pad(Math.floor(absolute / 60))}:${pad(absolute % 60)}`,
+  ].join(' ');
 }
 
 /**
@@ -42,7 +60,7 @@ export function buildAllDataCsv(
 ): string {
   const lines: string[] = [
     '# Family Expenses local data export',
-    cell('generatedAt') + ',' + cell(iso(generatedAt)),
+    cell('generatedAt') + ',' + cell(localStamp(generatedAt)),
     '',
   ];
 
@@ -51,8 +69,14 @@ export function buildAllDataCsv(
   ]));
 
   if (preferences) {
-    lines.push(...section('preferences', ['theme', 'currency', 'language', 'hideAmounts'], [
-      [preferences.theme, preferences.currency, preferences.language, preferences.hideAmounts],
+    lines.push(...section('preferences', ['theme', 'currency', 'language', 'hideAmounts', 'liveRates'], [
+      [
+        preferences.theme,
+        preferences.currency,
+        preferences.language,
+        preferences.hideAmounts,
+        preferences.liveRates,
+      ],
     ]));
   }
 
@@ -62,8 +86,8 @@ export function buildAllDataCsv(
     'actualTotal',
   ], data.shoppingLists.map((list) => [
     list.id, list.householdId, list.name, list.description, list.shoppingDate, list.status,
-    list.createdBy, iso(list.createdAt), iso(list.updatedAt), list.updatedBy,
-    iso(list.completedAt), list.itemCount, list.purchasedCount, money(list.estimatedTotalMinor),
+    list.createdBy, localStamp(list.createdAt), localStamp(list.updatedAt), list.updatedBy,
+    localStamp(list.completedAt), list.itemCount, list.purchasedCount, money(list.estimatedTotalMinor),
     money(list.actualTotalMinor),
   ])));
 
@@ -74,9 +98,9 @@ export function buildAllDataCsv(
   ], data.items.map((item) => [
     item.id, item.householdId, item.listId, item.productId, item.productNameSnapshot,
     item.quantity, item.unit, item.customUnit, item.categoryId, item.notes, item.status,
-    item.addedBy, iso(item.addedAt), iso(item.updatedAt), item.updatedBy, item.purchaseId,
+    item.addedBy, localStamp(item.addedAt), localStamp(item.updatedAt), item.updatedBy, item.purchaseId,
     item.actualQuantity, money(item.actualPriceMinor), money(item.actualUnitPriceMinor),
-    item.purchasedBy, iso(item.purchasedAt), item.storeName,
+    item.purchasedBy, localStamp(item.purchasedAt), item.storeName,
   ])));
 
   lines.push(...section('products', [
@@ -87,8 +111,8 @@ export function buildAllDataCsv(
     product.id, product.householdId, product.name, product.nameEn, product.nameAr,
     product.normalizedNames.join('|'), product.categoryId, product.defaultUnit,
     product.customUnit, product.imageUrl, money(product.lastKnownPriceMinor),
-    iso(product.lastPurchasedAt), product.createdBy, iso(product.createdAt),
-    iso(product.updatedAt), product.isActive, product.purchaseCount, product.isFavorite,
+    localStamp(product.lastPurchasedAt), product.createdBy, localStamp(product.createdAt),
+    localStamp(product.updatedAt), product.isActive, product.purchaseCount, product.isFavorite,
   ])));
 
   lines.push(...section('purchases', [
@@ -100,10 +124,10 @@ export function buildAllDataCsv(
     purchase.id, purchase.householdId, purchase.operationId, purchase.itemId, purchase.productId,
     purchase.productNameSnapshot, purchase.outcome, purchase.quantity, purchase.unit,
     purchase.customUnit, money(purchase.totalPriceMinor), money(purchase.unitPriceMinor),
-    iso(purchase.purchasedAt), purchase.purchasedBy, purchase.shoppingListId,
+    localStamp(purchase.purchasedAt), purchase.purchasedBy, purchase.shoppingListId,
     purchase.categoryId, purchase.storeName, purchase.notes, purchase.correctionOf,
     money(purchase.previousTotalPriceMinor), money(purchase.previousUnitPriceMinor),
-    iso(purchase.correctedAt),
+    localStamp(purchase.correctedAt),
   ])));
 
   lines.push(...section('purchaseIntents', [
@@ -114,8 +138,8 @@ export function buildAllDataCsv(
     intent.id, intent.householdId, intent.itemId, intent.listId, intent.productId,
     intent.productNameSnapshot, intent.outcome, intent.quantity, intent.requestedQuantity,
     intent.unit, intent.customUnit, money(intent.totalPriceMinor), intent.categoryId,
-    intent.storeName, intent.notes, intent.status, intent.requestedBy, iso(intent.createdAt),
-    iso(intent.processedAt), intent.purchaseId, intent.error,
+    intent.storeName, intent.notes, intent.status, intent.requestedBy, localStamp(intent.createdAt),
+    localStamp(intent.processedAt), intent.purchaseId, intent.error,
   ])));
 
   lines.push(...section('savings', [
@@ -126,7 +150,7 @@ export function buildAllDataCsv(
     asset.id, asset.householdId, asset.kind, asset.name, asset.currency,
     money(asset.amountMinor), asset.grams, asset.karat, money(asset.pricePerGramMinor),
     money(asset.originalBaseValueMinor), asset.originalBaseCurrency, asset.place, asset.notes,
-    asset.createdBy, iso(asset.createdAt), iso(asset.updatedAt),
+    asset.createdBy, localStamp(asset.createdAt), localStamp(asset.updatedAt),
   ])));
 
   lines.push(...section('dues', [
@@ -139,7 +163,7 @@ export function buildAllDataCsv(
       due.id, due.householdId, due.type, due.person, money(due.amountMinor), due.description,
       due.dueDate, due.category, due.notes, money(summary.paidMinor),
       money(summary.remainingMinor), summary.status, summary.isOverdue, due.createdBy,
-      due.updatedBy, iso(due.createdAt), iso(due.updatedAt),
+      due.updatedBy, localStamp(due.createdAt), localStamp(due.updatedAt),
     ];
   })));
 
@@ -147,7 +171,7 @@ export function buildAllDataCsv(
     'id', 'dueId', 'person', 'type', 'amount', 'paidAt', 'note', 'createdAt',
   ], data.dues.flatMap((due) => due.payments.map((payment) => [
     payment.id, due.id, due.person, due.type, money(payment.amountMinor),
-    iso(payment.paidAt), payment.note, iso(payment.createdAt),
+    localStamp(payment.paidAt), payment.note, localStamp(payment.createdAt),
   ]))));
 
   lines.push(...section('categories', [
@@ -156,7 +180,7 @@ export function buildAllDataCsv(
   ], data.categories.map((category) => [
     category.id, category.householdId, category.name, category.nameEn, category.nameAr,
     category.icon, category.color, category.isActive, category.isDefault,
-    iso(category.createdAt), iso(category.updatedAt),
+    localStamp(category.createdAt), localStamp(category.updatedAt),
   ])));
 
   lines.push(...section('activityLog', [
@@ -164,7 +188,7 @@ export function buildAllDataCsv(
     'metadata',
   ], data.activityLogs.map((entry) => [
     entry.id, entry.householdId, entry.action, entry.entityType, entry.entityId,
-    entry.performedBy, iso(entry.createdAt), JSON.stringify(entry.metadata),
+    entry.performedBy, localStamp(entry.createdAt), JSON.stringify(entry.metadata),
   ])));
 
   return `\ufeff${lines.join('\r\n')}`;

@@ -26,6 +26,7 @@ import { importShoppingListFromFile } from '@/services/transfer/listFiles';
 import { backupSummary, backupToLocalData, type BackupFile } from '@/utils/backup';
 import { COLORS } from '@/theme';
 import { usePreferencesStore } from '@/store/preferences';
+import { useLocalQuery } from '@/hooks/useLocalQuery';
 import { useSessionStore } from '@/store/session';
 import { CURRENCIES, type CurrencyCode, type Language, type ThemePreference } from '@/types';
 import { displayNameSchema } from '@/utils/validation';
@@ -51,10 +52,17 @@ export default function SettingsScreen() {
   const currency = usePreferencesStore((state) => state.currency);
   const language = usePreferencesStore((state) => state.language);
   const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
+  const liveRates = usePreferencesStore((state) => state.liveRates);
+  const setLiveRates = usePreferencesStore((state) => state.setLiveRates);
   const setTheme = usePreferencesStore((state) => state.setTheme);
   const setHideAmounts = usePreferencesStore((state) => state.setHideAmounts);
   const setCurrency = usePreferencesStore((state) => state.setCurrency);
   const setLanguage = usePreferencesStore((state) => state.setLanguage);
+  const { data: hasMoneyRecords } = useLocalQuery(
+    'settings/money-records',
+    (data) => data.purchases.length + data.dues.length + data.savings.length > 0,
+    ['purchases', 'dues', 'savings'],
+  );
 
   const startEditingName = () => {
     setNameDraft(displayName);
@@ -79,7 +87,7 @@ export default function SettingsScreen() {
       setEditingName(false);
       Alert.alert(t.profile, t.saved);
     } catch (error) {
-      Alert.alert(t.profile, friendlyError(error, t.saveError));
+      Alert.alert(t.profile, friendlyError(error, t.saveError, t.errors));
     } finally {
       setSavingName(false);
     }
@@ -88,10 +96,10 @@ export default function SettingsScreen() {
   const exportData = async () => {
     setExporting(true);
     try {
-      await exportAllDataCsv(displayName, { theme, currency, language, hideAmounts });
+      await exportAllDataCsv(displayName, { theme, currency, language, hideAmounts, liveRates });
       Alert.alert(t.exportCsv, t.exportSuccess);
     } catch (error) {
-      Alert.alert(t.exportCsv, friendlyError(error, t.exportError));
+      Alert.alert(t.exportCsv, friendlyError(error, t.exportError, t.errors));
     } finally {
       setExporting(false);
     }
@@ -102,11 +110,11 @@ export default function SettingsScreen() {
     try {
       await exportFullBackup({
         displayName,
-        preferences: { theme, currency, language, hideAmounts },
+        preferences: { theme, currency, language, hideAmounts, liveRates },
       });
       Alert.alert(t.fullBackup, t.backupExportSuccess);
     } catch (error) {
-      Alert.alert(t.fullBackup, friendlyError(error, t.backupExportError));
+      Alert.alert(t.fullBackup, friendlyError(error, t.backupExportError, t.errors));
     } finally {
       setExportingBackup(false);
     }
@@ -127,7 +135,7 @@ export default function SettingsScreen() {
       }
       Alert.alert(t.restoreBackup, t.restoreSuccess);
     } catch (error) {
-      Alert.alert(t.restoreBackup, friendlyError(error, t.restoreError));
+      Alert.alert(t.restoreBackup, friendlyError(error, t.restoreError, t.errors));
     } finally {
       setRestoring(false);
     }
@@ -157,7 +165,7 @@ export default function SettingsScreen() {
         ],
       );
     } catch (error) {
-      Alert.alert(t.restoreBackup, friendlyError(error, t.restoreError));
+      Alert.alert(t.restoreBackup, friendlyError(error, t.restoreError, t.errors));
     } finally {
       setRestoring(false);
     }
@@ -172,7 +180,7 @@ export default function SettingsScreen() {
       Alert.alert(t.importList, t.importListSuccess);
       router.push({ pathname: '/list/[id]', params: { id: listId } });
     } catch (error) {
-      Alert.alert(t.importList, friendlyError(error, t.importListError));
+      Alert.alert(t.importList, friendlyError(error, t.importListError, t.errors));
     } finally {
       setImporting(false);
     }
@@ -298,9 +306,36 @@ export default function SettingsScreen() {
           tint={COLORS.emerald}
           title={t.currency}
           value={currency}
-          onPress={() => setOpenSheet('currency')}
+          onPress={() => {
+            // Switching currency relabels every stored amount; it is only safe
+            // while there is no money history to relabel.
+            if (hasMoneyRecords) {
+              Alert.alert(t.currencyLockedTitle, t.currencyLockedBody);
+              return;
+            }
+            setOpenSheet('currency');
+          }}
           divided
           testID="currency-row"
+        />
+        <ListRow
+          icon={liveRates ? 'cloud-done-outline' : 'cloud-offline-outline'}
+          tint={COLORS.teal}
+          title={t.liveRates}
+          subtitle={t.liveRatesSetting}
+          onPress={() => setLiveRates(!liveRates)}
+          showChevron={false}
+          divided
+          right={
+            <Switch
+              value={liveRates}
+              onValueChange={setLiveRates}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={liveRates ? palette.primary : palette.surface}
+              accessibilityLabel={liveRates ? t.liveRatesOn : t.liveRatesOff}
+            />
+          }
+          testID="live-rates-row"
         />
         <ListRow
           icon={hideAmounts ? 'eye-off-outline' : 'eye-outline'}

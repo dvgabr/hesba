@@ -42,6 +42,10 @@ export function selectProductPurchases(data: LocalData, productId: string): Purc
     .sort(newestFirst);
 }
 
+export function selectListPurchases(data: LocalData, listId: string): Purchase[] {
+  return data.purchases.filter((purchase) => purchase.shoppingListId === listId);
+}
+
 export function selectPurchaseForItem(data: LocalData, itemId: string): Purchase | null {
   return data.purchases.find((purchase) => purchase.itemId === itemId) ?? null;
 }
@@ -258,6 +262,18 @@ export async function createPurchaseIntent(
 
   try {
     await mutateLocalData((data) => {
+      // The guards and the idempotency check run first: an intent recorded
+      // before them stayed 'processed' even when the finalize was refused, and
+      // a retry then saw a purchase that never happened.
+      const existing = data.purchases.find((purchase) => purchase.id === purchaseId);
+      if (existing) return;
+
+      const liveItem = data.items.find((entry) => entry.id === item.id && entry.listId === listId);
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (!liveItem || !list) throw new AppError('purchase/missing', 'This shopping list item no longer exists.');
+      assertListEditable(list.status);
+      assertItemEditable(liveItem.status);
+
       const now = Date.now();
       const intent: PurchaseIntent = {
         id: intentId,
@@ -282,15 +298,6 @@ export async function createPurchaseIntent(
         purchaseId: hasPurchase ? purchaseId : undefined,
       };
       data.purchaseIntents.unshift(intent);
-
-      const existing = data.purchases.find((purchase) => purchase.id === purchaseId);
-      if (existing) return;
-
-      const liveItem = data.items.find((entry) => entry.id === item.id && entry.listId === listId);
-      const list = data.shoppingLists.find((entry) => entry.id === listId);
-      if (!liveItem || !list) throw new AppError('purchase/missing', 'This shopping list item no longer exists.');
-      assertListEditable(list.status);
-      assertItemEditable(liveItem.status);
 
       const priceMinor = hasPurchase ? values.totalPrice : 0;
       const unitPrice = hasPurchase ? values.unitPrice : undefined;
@@ -347,5 +354,104 @@ export async function createPurchaseIntent(
     return intentId;
   } catch (error) {
     throw toAppError(error, 'Unable to save the purchase');
+  }
+}
+
+export interface UndoPurchaseInput {
+  listId: string;
+  itemId: string;
+}
+
+/**
+ * Takes a confirmed item back to "pending".
+ *
+ * The purchase record is removed, so the expense totals, the product's price
+ * history and statistics all stop counting it, and the item is a plain open
+ * row again with its own note kept. What was undone is written to the activity
+ * log (name, total, quantity, store) so nothing disappears without a trace.
+ * The whole change is one mutation: it is applied completely or not at all.
+ *
+ * When the undone purchase was the only one, the product keeps a manually
+ * entered starting price and only drops a price that came from this purchase.
+ */
+export async function undoPurchase(
+  _householdId: string,
+  uid: string,
+  input: UndoPurchaseInput,
+): Promise<void> {
+  const { listId, itemId } = input;
+  try {
+    await mutateLocalData((data) => {
+      const item = data.items.find((entry) => entry.id === itemId && entry.listId === listId);
+      const list = data.shoppingLists.find((entry) => entry.id === listId);
+      if (!item || !list) throw new AppError('purchase/missing', 'This shopping list item no longer exists.');
+      assertListEditable(list.status);
+      if (item.status === 'pending') {
+        throw new AppError('purchase/not-finalized', 'This product is not confirmed, so there is nothing to undo.');
+      }
+
+      const purchase = item.purchaseId
+        ? data.purchases.find((entry) => entry.id === item.purchaseId)
+        : data.purchases.find((entry) => entry.itemId === item.id);
+      if (item.status !== 'unavailable' && !purchase) {
+        throw new AppError('purchase/record-missing', 'The purchase record for this product was not found.');
+      }
+
+      const now = Date.now();
+      const undoneUnitPrice = purchase?.unitPriceMinor;
+
+      if (purchase) {
+        data.purchases = data.purchases.filter((entry) => entry.id !== purchase.id);
+        data.purchaseIntents = data.purchaseIntents.filter((intent) => intent.purchaseId !== purchase.id);
+      } else {
+        data.purchaseIntents = data.purchaseIntents.filter(
+          (intent) => !(intent.itemId === item.id && intent.outcome === 'unavailable'),
+        );
+      }
+
+      const previousStatus = item.status;
+      Object.assign(item, {
+        status: 'pending',
+        purchaseId: undefined,
+        actualQuantity: undefined,
+        actualPriceMinor: undefined,
+        actualUnitPriceMinor: undefined,
+        purchasedBy: undefined,
+        purchasedAt: undefined,
+        storeName: undefined,
+        updatedAt: now,
+        updatedBy: uid,
+      });
+
+      const product = item.productId
+        ? data.products.find((entry) => entry.id === item.productId)
+        : undefined;
+      if (product && purchase) {
+        const summary = summarizeProductPurchases(
+          data.purchases.filter((entry) => entry.productId === product.id),
+        );
+        if (summary.purchaseCount > 0) {
+          product.lastKnownPriceMinor = summary.lastKnownPriceMinor;
+        } else if (product.lastKnownPriceMinor === undoneUnitPrice) {
+          product.lastKnownPriceMinor = undefined;
+        }
+        product.lastPurchasedAt = summary.lastPurchasedAt;
+        product.purchaseCount = summary.purchaseCount;
+        product.updatedAt = now;
+      }
+
+      recalculateListTotals(data, list);
+      list.updatedAt = now;
+      list.updatedBy = uid;
+      logActivity(data, 'purchase_undone', 'shoppingListItem', item.id, {
+        name: item.productNameSnapshot,
+        previousStatus,
+        totalPriceMinor: purchase?.totalPriceMinor ?? 0,
+        quantity: purchase?.quantity ?? 0,
+        storeName: purchase?.storeName ?? null,
+      });
+    }, ['purchases', 'purchaseIntents', 'items', 'shoppingLists', 'products', 'activityLogs']);
+  } catch (error) {
+    throw toAppError(error, 'Unable to undo the purchase');
   }
 }

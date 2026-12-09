@@ -22,9 +22,18 @@ function DonutChartComponent({ segments, centerLabel, centerValue, size = 160, t
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const slices = donutSlices(segments, circumference);
+  // The SVG rings carry no text, so a screen reader used to read the centre
+  // value and nothing else. The label is the data table.
+  const description = [centerLabel, centerValue, ...segments.map((segment) => `${segment.label} ${segment.value}`)].join(', ');
 
   return (
-    <View testID={testID} className="my-2 items-center">
+    <View
+      testID={testID}
+      className="my-2 items-center"
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={description}
+    >
       <View style={{ width: size, height: size }}>
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <Circle

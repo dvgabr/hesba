@@ -35,7 +35,7 @@ export async function exportShoppingListFile(
   const now = Date.now();
   const file = new File(Paths.document, `${safeFileName(list.name)}-${fileStamp(now)}.json`);
   file.create({ overwrite: true, intermediates: true });
-  await file.write(JSON.stringify(payload, null, 2));
+  await file.write(JSON.stringify(payload));
 
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(file.uri, {

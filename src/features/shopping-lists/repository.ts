@@ -313,6 +313,10 @@ export async function addListItem(
         updatedBy: uid,
       });
       recalculateListTotals(data, list);
+      // The lists index sorts by updatedAt, so an edit that only touches an
+      // item has to move the list or the change is invisible on the index.
+      list.updatedAt = now;
+      list.updatedBy = uid;
       logActivity(data, 'item_added', 'shoppingListItem', id, {
         name: values.productNameSnapshot,
         quantity: values.quantity,
@@ -349,7 +353,11 @@ export async function updateListItem(
         updatedAt: now,
         updatedBy: uid,
       });
-      if (list) recalculateListTotals(data, list);
+      if (list) {
+        recalculateListTotals(data, list);
+        list.updatedAt = now;
+        list.updatedBy = uid;
+      }
       logActivity(data, 'item_updated', 'shoppingListItem', itemId, { name: item.productNameSnapshot });
     }, ['items', 'shoppingLists', 'activityLogs']);
   } catch (error) {

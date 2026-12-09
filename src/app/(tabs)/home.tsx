@@ -1,8 +1,8 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { ComponentProps } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -80,7 +80,14 @@ export default function HomeScreen() {
   const toggleHideAmounts = usePreferencesStore((state) => state.toggleHideAmounts);
   const householdId = session?.householdId ?? null;
 
-  const now = useMemo(() => new Date(), []);
+  // A session left open across midnight on the 1st kept showing the previous
+  // month; recomputing on focus costs one render and fixes it.
+  const [now, setNow] = useState(() => new Date());
+  useFocusEffect(
+    useCallback(() => {
+      setNow(new Date());
+    }, []),
+  );
   const thisYear = now.getFullYear();
   const thisMonth = now.getMonth() + 1;
   const previous = previousMonth(thisYear, thisMonth);

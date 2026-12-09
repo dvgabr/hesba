@@ -135,7 +135,7 @@ export default function DueDetailsScreen() {
       setPaymentAmount('');
       setPaymentNote('');
     } catch (error) {
-      setPaymentError(friendlyError(error, t.saveError));
+      setPaymentError(friendlyError(error, t.saveError, t.errors));
     } finally {
       setSubmitting(false);
     }
@@ -146,7 +146,7 @@ export default function DueDetailsScreen() {
     try {
       await deleteDuePayment(uid, target.id, payment.id);
     } catch (error) {
-      Alert.alert(t.deletePayment, friendlyError(error, t.somethingWrong));
+      Alert.alert(t.deletePayment, friendlyError(error, t.somethingWrong, t.errors));
     }
   };
 
@@ -162,7 +162,7 @@ export default function DueDetailsScreen() {
       await deleteDue(target.id);
       goBackTo('/(tabs)/dues');
     } catch (error) {
-      Alert.alert(t.deleteDue, friendlyError(error, t.somethingWrong));
+      Alert.alert(t.deleteDue, friendlyError(error, t.somethingWrong, t.errors));
     }
   };
 

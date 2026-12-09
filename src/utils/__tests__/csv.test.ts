@@ -72,7 +72,8 @@ describe('buildAllDataCsv', () => {
     expect(csv).toContain('"Weekly ""Groceries"""');
     expect(csv).toContain('"12.50"');
     expect(csv).toContain('"Rice"');
-    expect(csv).toContain('"2026-12-01T10:30:00.000Z"');
+    // Local wall clock with its offset, not UTC, so a month never shifts.
+    expect(csv).toMatch(/"2026-12-01 \d{2}:\d{2} [+-]\d{2}:\d{2}"/);
   });
 
   it('includes preferences and the audit fields of every record', () => {
@@ -97,10 +98,32 @@ describe('buildAllDataCsv', () => {
       currency: 'EGP',
       language: 'ar',
       hideAmounts: true,
+      liveRates: true,
     });
 
     expect(csv).toContain('# preferences');
-    expect(csv).toContain('"dark","EGP","ar","true"');
+    expect(csv).toContain('"dark","EGP","ar","true","true"');
     expect(csv).toContain('"local-household"');
+  });
+
+  it('neutralises a name a spreadsheet would run as a formula', () => {
+    const data = emptyData();
+    data.products.push({
+      id: 'product-1',
+      householdId: 'local-household',
+      name: '=HYPERLINK("http://evil","click")',
+      normalizedNames: ['hyperlink'],
+      categoryId: 'groceries',
+      defaultUnit: 'piece',
+      createdBy: 'local-user',
+      createdAt: now,
+      updatedAt: now,
+      isActive: true,
+      purchaseCount: 0,
+    });
+
+    const csv = buildAllDataCsv(data, 'Ahmed', now);
+    expect(csv).toContain(`"'=HYPERLINK`);
+    expect(csv).not.toContain(',"=HYPERLINK');
   });
 });

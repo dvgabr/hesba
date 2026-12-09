@@ -1,6 +1,5 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
+import { isValidIsoDate } from '@/utils/dates';
 import { DEFAULT_CURRENCY } from '@/constants/config';
 import { mergeSeedProducts } from '@/constants/products';
 import type {
@@ -15,21 +14,33 @@ import type {
   ShoppingList,
   ShoppingListItem,
 } from '@/types';
+import { LOCAL_COLLECTIONS, type LocalCollection } from './collections';
+import { discardLegacyQuarantine, readLegacyStore } from './legacyStore';
+import { SqliteStore, type Rows } from './sqliteStore';
+
+export { LOCAL_COLLECTIONS };
+export type { LocalCollection };
 
 /**
- * The app is device-only. AsyncStorage is the durable store and a module-level
- * cache keeps reads synchronous for watchers.
+ * The app is device-only. SQLite (expo-sqlite) is the durable store and a
+ * module-level cache keeps reads synchronous for watchers.
  *
- * Performance model:
- * - the document is persisted as one key per collection, so an edit only
- *   rewrites the collections it actually changed instead of the whole document;
+ * Performance and safety model:
+ * - every save is one SQLite transaction that writes only the rows that
+ *   changed, so a crash or a full disk leaves the old state or the new one;
+ * - if a save fails, the in-memory state is put back to what is on disk and
+ *   the caller gets the error, so the screen never shows data that is not saved;
  * - every mutation declares which collections it touched, and selector hooks
- *   only invalidate when one of their collections changed, so an item edit no
- *   longer re-renders the expenses charts or the product catalog;
- * - activity history is capped, keeping the document size bounded over time.
+ *   only invalidate when one of their collections changed;
+ * - a mutation that throws part-way is undone in memory, so a refused change
+ *   leaves nothing half-applied;
+ * - activity history is capped, keeping the database size bounded over time.
+ *
+ * Data written by earlier versions lives in AsyncStorage; `legacyStore.ts`
+ * reads it on the first launch and everything is moved into SQLite in one
+ * transaction. The old values are left in place as a safety copy.
  */
-const STORAGE_KEY = 'family-expenses-local-db-v1';
-const SPLIT_VERSION = 2;
+
 export const LOCAL_HOUSEHOLD_ID = 'local-household';
 export const LOCAL_USER_ID = 'local-user';
 
@@ -51,20 +62,6 @@ export interface LocalData {
   seededProducts?: boolean;
 }
 
-/** The collections that are stored and invalidated independently. */
-export const LOCAL_COLLECTIONS = [
-  'categories',
-  'shoppingLists',
-  'items',
-  'products',
-  'purchases',
-  'purchaseIntents',
-  'savings',
-  'dues',
-  'activityLogs',
-] as const;
-
-export type LocalCollection = (typeof LOCAL_COLLECTIONS)[number];
 
 const collectionRevisions: Record<LocalCollection, number> = {
   categories: 0,
@@ -82,19 +79,21 @@ export function getCollectionRevisions(): Readonly<Record<LocalCollection, numbe
   return collectionRevisions;
 }
 
-function collectionKey(collection: LocalCollection): string {
-  return `${STORAGE_KEY}:${collection}`;
+/** What the loader could not read, so the UI can say so instead of guessing. */
+export interface RecoveryState {
+  /** The old pointer key was unreadable and has been set aside. */
+  pointerCorrupt: boolean;
+  /** Collections with a value or row that could not be parsed. Those rows are never overwritten. */
+  quarantined: LocalCollection[];
+  since?: number;
 }
 
-interface StoreMeta {
-  version: 1;
-  seededProducts: boolean;
-  split: typeof SPLIT_VERSION;
+let recovery: RecoveryState = { pointerCorrupt: false, quarantined: [] };
+
+export function getRecoveryState(): RecoveryState {
+  return recovery;
 }
 
-function metaFor(data: LocalData): StoreMeta {
-  return { version: 1, seededProducts: data.seededProducts === true, split: SPLIT_VERSION };
-}
 
 function array<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
@@ -127,7 +126,12 @@ function normalizeData(value: Partial<LocalData>, now: number): LocalData {
   return {
     version: 1,
     categories: normalizeCategories(array<Category>(value.categories), now),
-    shoppingLists: array<ShoppingList>(value.shoppingLists),
+    shoppingLists: array<ShoppingList>(value.shoppingLists).map((list) => ({
+      ...list,
+      // A date that is not a real calendar day is dropped here so no screen has
+      // to defend against it.
+      shoppingDate: isValidIsoDate(list.shoppingDate) ? list.shoppingDate : undefined,
+    })),
     items: array<ShoppingListItem>(value.items),
     products,
     purchases: array<Purchase>(value.purchases),
@@ -139,6 +143,7 @@ function normalizeData(value: Partial<LocalData>, now: number): LocalData {
     })),
     dues: array<Due>(value.dues).map((due) => ({
       ...due,
+      dueDate: isValidIsoDate(due.dueDate) ? due.dueDate : undefined,
       // Older or hand-edited records must still be safe to summarize.
       payments: Array.isArray(due.payments) ? due.payments : [],
     })),
@@ -148,50 +153,97 @@ function normalizeData(value: Partial<LocalData>, now: number): LocalData {
   };
 }
 
-/**
- * Reads the split document. Installs written before the split stored the whole
- * document under one key; those are read once and rewritten in the new format.
- */
-async function readStoredData(): Promise<{ data: Partial<LocalData>; migrate: boolean }> {
-  const raw = await AsyncStorage.getItem(STORAGE_KEY);
-  if (!raw) return { data: {}, migrate: true };
+let store: SqliteStore | null = null;
+let unreadableRows: Partial<Record<LocalCollection, string[]>> = {};
 
-  let parsed: (Partial<LocalData> & { split?: number }) | null = null;
+async function openStore(): Promise<SqliteStore> {
+  store ??= await SqliteStore.open();
+  return store;
+}
+
+function parseRecovery(raw: string | null): RecoveryState {
+  if (!raw) return { pointerCorrupt: false, quarantined: [] };
   try {
-    parsed = JSON.parse(raw) as Partial<LocalData> & { split?: number };
+    const value = JSON.parse(raw) as Partial<RecoveryState>;
+    return {
+      pointerCorrupt: value.pointerCorrupt === true,
+      quarantined: Array.isArray(value.quarantined) ? value.quarantined : [],
+      since: typeof value.since === 'number' ? value.since : undefined,
+    };
   } catch {
-    return { data: {}, migrate: true };
+    return { pointerCorrupt: false, quarantined: [] };
   }
-  if (!parsed) return { data: {}, migrate: true };
+}
 
-  if (parsed.split !== SPLIT_VERSION) return { data: parsed, migrate: true };
+function rowsOf(data: LocalData): Rows {
+  return Object.fromEntries(LOCAL_COLLECTIONS.map((collection) => [collection, data[collection]])) as Rows;
+}
 
-  const values = await Promise.all(
-    LOCAL_COLLECTIONS.map((collection) =>
-      // A single unreadable collection must not prevent the rest from loading.
-      AsyncStorage.getItem(collectionKey(collection)).catch(() => null),
-    ),
-  );
-  const data: Partial<LocalData> = {
-    version: 1,
-    seededProducts: parsed.seededProducts === true,
-  };
-  LOCAL_COLLECTIONS.forEach((collection, index) => {
-    const stored = values[index];
-    if (!stored) return;
-    try {
-      (data as Record<string, unknown>)[collection] = JSON.parse(stored);
-    } catch {
-      // Drop the corrupt collection; the remaining data still loads.
+/** Small facts saved in the same transaction as the rows they describe. */
+function metaWriter(data: LocalData, extraMeta: Record<string, string> = {}) {
+  return async (txn: { runAsync: (sql: string, params: (string | number)[]) => Promise<unknown> }) => {
+    const entries: Record<string, string> = {
+      schema: '1',
+      seededProducts: data.seededProducts === true ? '1' : '0',
+      recovery: JSON.stringify(recovery),
+      ...extraMeta,
+    };
+    for (const [key, value] of Object.entries(entries)) {
+      await txn.runAsync('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [key, value]);
     }
+  };
+}
+
+/**
+ * First launch on SQLite. The old AsyncStorage layouts are read, brought to the
+ * current shape and written in one transaction together with the "migrated"
+ * marker, and the row counts are checked before the transaction commits. If
+ * anything fails, nothing is committed and the next launch starts again from
+ * the untouched old data.
+ */
+async function migrateIntoSqlite(target: SqliteStore): Promise<LocalData> {
+  const legacy = await readLegacyStore();
+  const data = normalizeData(legacy.data, Date.now());
+  recovery = legacy.recovery;
+  const write = metaWriter(data, {
+    migratedFrom: legacy.found ? 'asyncstorage' : 'fresh-install',
+    migratedAt: String(Date.now()),
   });
-  return { data, migrate: false };
+  await target.save(LOCAL_COLLECTIONS, rowsOf(data), async (txn) => {
+    for (const collection of LOCAL_COLLECTIONS) {
+      const row = await txn.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${collection}`);
+      if ((row?.n ?? -1) !== data[collection].length) {
+        throw new Error(`Migration check failed for ${collection}`);
+      }
+    }
+    await write(txn);
+  });
+  unreadableRows = {};
+  return data;
+}
+
+async function loadFromDisk(): Promise<LocalData> {
+  const target = await openStore();
+  if (!(await target.hasSchema())) return migrateIntoSqlite(target);
+
+  const { rows, unreadable } = await target.loadAll();
+  unreadableRows = unreadable;
+  const saved = parseRecovery(await target.getMeta('recovery'));
+  const damaged = LOCAL_COLLECTIONS.filter((collection) => (unreadable[collection]?.length ?? 0) > 0);
+  recovery = {
+    pointerCorrupt: saved.pointerCorrupt,
+    quarantined: [...new Set([...saved.quarantined, ...damaged])],
+    since: saved.since ?? (damaged.length > 0 ? Date.now() : undefined),
+  };
+  const seeded = (await target.getMeta('seededProducts')) === '1';
+  return normalizeData({ version: 1, seededProducts: seeded, ...rows } as Partial<LocalData>, Date.now());
 }
 
 let cache: LocalData | null = null;
 let loading: Promise<LocalData> | null = null;
 let revision = 0;
 const listeners = new Set<(data: LocalData) => void>();
+
 
 /**
  * Monotonic revision for the whole in-memory store. It advances on load and on
@@ -205,13 +257,14 @@ export function getLocalRevision(): number {
 function load(): Promise<LocalData> {
   if (cache) return Promise.resolve(cache);
   if (loading) return loading;
-  loading = readStoredData()
-    .then(({ data, migrate }) => {
-      cache = normalizeData(data, Date.now());
+  loading = loadFromDisk()
+    .then((data) => {
+      cache = data;
       publish(LOCAL_COLLECTIONS);
-      // One-time rewrite so subsequent saves only touch changed collections.
-      if (migrate) void requestPersist(LOCAL_COLLECTIONS).catch(() => {});
-      return cache;
+      // Normalization may have changed rows (backfilled names, dropped bad
+      // dates); write the difference once. A no-op when nothing changed.
+      void requestPersist(LOCAL_COLLECTIONS).catch(() => {});
+      return data;
     })
     .finally(() => {
       loading = null;
@@ -264,14 +317,29 @@ export function watchLocalRows<T>(
   return subscribeLocalData((data) => listener([...select(data)]), onError);
 }
 
+
 /**
- * Writes are coalesced per collection. Several mutations made in the same
- * frame share one serialization pass, and a collection that did not change is
- * not serialized at all. The promise resolves once the batch is durable, so
- * callers can keep reporting a truthful saving state.
+ * Writes are coalesced. Several mutations made in the same frame share one
+ * transaction, and a collection whose rows did not change writes nothing. The
+ * promise resolves once the batch is committed, so callers can keep reporting
+ * a truthful saving state.
+ *
+ * If the transaction fails, nothing was written, and the in-memory state is
+ * reloaded from disk: what the screens show is always what is saved.
  */
 let pendingCollections = new Set<LocalCollection>();
 let savePromise: Promise<void> | null = null;
+
+/** Puts memory back to what is on disk after a failed save. */
+async function rollbackToDisk(failed: readonly LocalCollection[]): Promise<void> {
+  try {
+    cache = await loadFromDisk();
+    publish(LOCAL_COLLECTIONS);
+  } catch {
+    // Disk unreadable too: keep what is in memory and retry on the next save.
+    for (const collection of failed) pendingCollections.add(collection);
+  }
+}
 
 async function runPersist(): Promise<void> {
   while (pendingCollections.size > 0) {
@@ -279,19 +347,12 @@ async function runPersist(): Promise<void> {
     pendingCollections = new Set();
     const data = cache;
     if (!data) return;
-
-    const pairs: [string, string][] = batch.map((collection) => [
-      collectionKey(collection),
-      JSON.stringify(data[collection]),
-    ]);
-    // The pointer key is tiny; writing it last keeps the split auditable.
-    pairs.push([STORAGE_KEY, JSON.stringify(metaFor(data))]);
-
     try {
-      await Promise.all(pairs.map(([key, value]) => AsyncStorage.setItem(key, value)));
+      const target = await openStore();
+      await target.save(batch, rowsOf(data), metaWriter(data));
     } catch (error) {
-      // Keep the batch pending so the next save retries it.
-      for (const collection of batch) pendingCollections.add(collection);
+      pendingCollections = new Set();
+      await rollbackToDisk(batch);
       throw error;
     }
   }
@@ -317,12 +378,31 @@ function requestPersist(collections: readonly LocalCollection[]): Promise<void> 
   return run;
 }
 
+/**
+ * Runs `mutator` against the in-memory store and saves the collections it
+ * declared. If the mutator throws after changing something, those collections
+ * are put back, so a refused change never leaves a half-applied record behind.
+ */
 export async function mutateLocalData<T>(
   mutator: (data: LocalData) => T,
   touched: readonly LocalCollection[] = LOCAL_COLLECTIONS,
 ): Promise<T> {
   const data = await load();
-  const result = mutator(data);
+  const before = touched.map((collection) => JSON.stringify(data[collection]));
+  let result: T;
+  try {
+    result = mutator(data);
+  } catch (error) {
+    const changed: LocalCollection[] = [];
+    touched.forEach((collection, index) => {
+      if (JSON.stringify(data[collection]) !== before[index]) {
+        (data as unknown as Record<string, unknown>)[collection] = JSON.parse(before[index]!);
+        changed.push(collection);
+      }
+    });
+    if (changed.length > 0) publish(changed);
+    throw error;
+  }
   // Publish first: subscribers update immediately, independent of disk speed.
   publish(touched);
   await requestPersist(touched);
@@ -331,13 +411,39 @@ export async function mutateLocalData<T>(
 
 /**
  * Replaces the whole document. Used by backup restore: the new state is
- * normalized, published so every mounted screen re-reads it, then persisted.
+ * normalized, published so every mounted screen re-reads it, then saved in one
+ * transaction. If the save fails the previous data comes back.
  */
 export async function replaceLocalData(next: LocalData): Promise<void> {
-  cache = normalizeData(next, Date.now());
+  await load();
+  const normalized = normalizeData(next, Date.now());
+  // Totals in a backup are a snapshot from whenever it was written. Recompute
+  // them the same way a mutation does, so a restore cannot show stale money.
+  for (const list of normalized.shoppingLists) recalculateListTotals(normalized, list);
+  cache = normalized;
+  // A restore is the user replacing the store on purpose: the quarantine ends.
+  recovery = { pointerCorrupt: false, quarantined: [] };
   publish(LOCAL_COLLECTIONS);
   await requestPersist(LOCAL_COLLECTIONS);
 }
+
+/**
+ * Drops the unreadable rows and the quarantined AsyncStorage copies and lets
+ * those collections be written again. Called from the recovery notice when the
+ * user chooses to start those collections fresh instead of restoring a backup.
+ */
+export async function discardQuarantinedCollections(): Promise<void> {
+  await load();
+  const target = await openStore();
+  for (const collection of LOCAL_COLLECTIONS) {
+    await target.deleteRows(collection, unreadableRows[collection] ?? []);
+  }
+  unreadableRows = {};
+  await discardLegacyQuarantine();
+  recovery = { pointerCorrupt: false, quarantined: [] };
+  await target.setMeta('recovery', JSON.stringify(recovery));
+}
+
 
 export function logActivity(
   data: LocalData,

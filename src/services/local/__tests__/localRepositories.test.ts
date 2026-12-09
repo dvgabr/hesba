@@ -1,3 +1,4 @@
+import { dbCount } from '@/test-utils/sqlite';
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { createProduct, toggleProductFavorite } from '@/features/products/repository';
 import { createPurchaseIntent } from '@/features/purchases/repository';
@@ -10,6 +11,10 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {
     getItem: jest.fn(async (key: string) => mockStore.get(key) ?? null),
+    getAllKeys: jest.fn(async () => [...mockStore.keys()]),
+    multiRemove: jest.fn(async (keys: string[]) => {
+      keys.forEach((key) => mockStore.delete(key));
+    }),
     setItem: jest.fn(async (key: string, value: string) => {
       mockStore.set(key, value);
     }),
@@ -52,7 +57,7 @@ describe('local-only repositories', () => {
     const afterWrite = await readLocalData();
     expect(afterWrite.shoppingLists[0]?.itemCount).toBe(1);
     expect(afterWrite.items[0]?.id).toBe(itemId);
-    expect([...mockStore.keys()]).toContain('family-expenses-local-db-v1');
+    expect(dbCount('shoppingLists') + dbCount('savings')).toBeGreaterThan(0);
 
     const item = afterWrite.items[0]!;
     const values = {
@@ -78,7 +83,9 @@ describe('local-only repositories', () => {
     const product = final.products.find((entry) => entry.id === productId);
     expect(product?.lastKnownPriceMinor).toBe(625);
     expect(product?.purchaseCount).toBe(1);
-    expect(final.purchaseIntents).toHaveLength(2);
+    // The retry is a no-op now: the guards and the idempotency check run before
+    // anything is recorded, so a second attempt leaves no second intent.
+    expect(final.purchaseIntents).toHaveLength(1);
   });
 
   it('persists favorite products across reads', async () => {

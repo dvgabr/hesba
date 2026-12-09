@@ -25,7 +25,7 @@ export async function exportFullBackup(meta: BackupMeta): Promise<string> {
   const file = new File(Paths.document, fileName(now));
   if (file.exists) file.delete();
   file.create();
-  await file.write(JSON.stringify(payload, null, 2));
+  await file.write(JSON.stringify(payload));
 
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(file.uri, {

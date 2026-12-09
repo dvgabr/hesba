@@ -26,17 +26,25 @@ export function toAppError(error: unknown, fallback = 'Something went wrong'): A
   return new AppError(code, message);
 }
 
-export function friendlyError(error: unknown, fallback = 'Something went wrong'): string {
-  const appError = toAppError(error, fallback);
+/** Codes the UI has a translated message for. */
+export type ErrorCode = 'storage/unavailable' | 'purchase/missing';
 
-  switch (appError.code) {
-    case 'storage/unavailable':
-      return 'Device storage is unavailable. Free some space and try again.';
-    case 'purchase/missing':
-      return 'This shopping list item no longer exists.';
-    default:
-      return appError.message || fallback;
-  }
+export type ErrorDictionary = Record<ErrorCode, string>;
+
+/**
+ * Maps a failure to the active language. Repositories throw AppError with an
+ * English message; showing that message in an Arabic screen left the only
+ * error text a user ever sees in the wrong language.
+ */
+export function friendlyError(
+  error: unknown,
+  fallback = 'Something went wrong',
+  dictionary?: ErrorDictionary,
+): string {
+  const appError = toAppError(error, fallback);
+  const translated = dictionary?.[appError.code as ErrorCode];
+  if (translated) return translated;
+  return appError.message || fallback;
 }
 
 /** Backwards-compatible alias used by feature repositories. */

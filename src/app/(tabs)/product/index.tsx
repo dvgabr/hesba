@@ -97,9 +97,9 @@ export default function ProductsScreen() {
   const toggleFavorite = useCallback((product: Product) => {
     if (!householdId) return;
     void toggleProductFavorite(householdId, product.id).catch((error) => {
-      Alert.alert(t.somethingWrong, friendlyError(error, t.saveError));
+      Alert.alert(t.somethingWrong, friendlyError(error, t.saveError, t.errors));
     });
-  }, [householdId, t.saveError, t.somethingWrong]);
+  }, [householdId, t.errors, t.saveError, t.somethingWrong]);
 
   const createProduct = useCallback(() => {
     router.push({ pathname: '/product/create', params: { name: query } });

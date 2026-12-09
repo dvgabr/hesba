@@ -25,6 +25,10 @@ interface ShoppingListItemRowProps {
   onEdit: () => void;
   onRemove: () => void;
   onPurchase?: () => void;
+  /** Undoes a confirmed purchase; only passed while the list is unlocked. */
+  onUndo?: () => void;
+  /** Note saved with the purchase itself (the item's own note is `item.notes`). */
+  purchaseNotes?: string;
 }
 
 export const ShoppingListItemRow = memo(function ShoppingListItemRow({
@@ -36,6 +40,8 @@ export const ShoppingListItemRow = memo(function ShoppingListItemRow({
   onEdit,
   onRemove,
   onPurchase,
+  onUndo,
+  purchaseNotes,
 }: ShoppingListItemRowProps) {
   const t = useStrings();
   const language = useLanguage();
@@ -126,6 +132,11 @@ export const ShoppingListItemRow = memo(function ShoppingListItemRow({
               {formatMoney(totalMinor, currency)}
             </AppText>
           </View>
+          {purchaseNotes ? (
+            <AppText variant="caption" muted className="mt-1" numberOfLines={3} testID={`shopping-item-purchase-notes-${item.id}`}>
+              {`${t.purchaseNotes}: ${purchaseNotes}`}
+            </AppText>
+          ) : null}
           {item.storeName ? (
             <AppText variant="caption" muted className="mt-1" numberOfLines={1}>
               {`${t.storeName}: ${item.storeName}`}
@@ -168,11 +179,30 @@ export const ShoppingListItemRow = memo(function ShoppingListItemRow({
               ) : null}
             </>
           ) : purchased && canPurchase && onPurchase ? (
+            <>
+              <IconButton
+                icon="pencil-outline"
+                label={t.editPurchase}
+                size="sm"
+                onPress={onPurchase}
+              />
+              {onUndo ? (
+                <IconButton
+                  icon="arrow-undo-outline"
+                  label={t.undoPurchase}
+                  tone="danger"
+                  size="sm"
+                  onPress={onUndo}
+                />
+              ) : null}
+            </>
+          ) : item.status === 'unavailable' && onUndo ? (
             <IconButton
-              icon="pencil-outline"
-              label={t.editPurchase}
+              icon="arrow-undo-outline"
+              label={t.undoPurchase}
+              tone="danger"
               size="sm"
-              onPress={onPurchase}
+              onPress={onUndo}
             />
           ) : null}
         </View>

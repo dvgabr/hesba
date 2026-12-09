@@ -1,0 +1,268 @@
+import { useCallback, useEffect, useState } from 'react';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useLocalSearchParams, usePathname } from 'expo-router';
+import { Switch, View } from 'react-native';
+import { useForm, useWatch } from 'react-hook-form';
+
+import {
+  AppText,
+  BackToHomeButton,
+  Card,
+  PrimaryButton,
+  Screen,
+  ScreenHeader,
+  StatePanel,
+  TextField,
+} from '@/components/common';
+import { CategoryPicker, UnitPicker } from '@/components/shopping';
+import { useCategories } from '@/features/categories/useCategories';
+import { updateProduct } from '@/features/products/repository';
+import { useAppTheme } from '@/hooks/useAppTheme';
+import { useLocalQuery } from '@/hooks/useLocalQuery';
+import { useStrings } from '@/hooks/useStrings';
+import { friendlyError } from '@/services/errors';
+import { useSessionStore } from '@/store/session';
+import { fromMinor } from '@/utils/money';
+import { goBackTo } from '@/utils/navigation';
+import { paramValue } from '@/utils/params';
+import {
+  productEditFormSchema,
+  type ProductEditFormInput,
+  type ProductEditFormValues,
+} from '@/utils/validation';
+
+/** Minor units back to the two-decimal text the price field expects. */
+function priceText(minor: number | undefined): string {
+  return minor === undefined ? '' : fromMinor(minor).toFixed(2);
+}
+
+/**
+ * Edits every stored field of a product: both names, the primary name, the
+ * category, the default unit and its custom label, the starting price and the
+ * favorite flag. Purchases and price history are keyed by product id, so they
+ * follow the product through a rename or a recategorisation.
+ */
+export default function EditProductScreen() {
+  const t = useStrings();
+  const pathname = usePathname();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const id = paramValue(params.id);
+  const { palette } = useAppTheme();
+  const householdId = useSessionStore((state) => state.session?.householdId ?? null);
+  const uid = useSessionStore((state) => state.session?.uid ?? '');
+  const { categories } = useCategories(householdId);
+  const { data: product } = useLocalQuery(
+    `product/edit/${id ?? ''}`,
+    (data) => data.products.find((row) => row.id === id) ?? null,
+    ['products'],
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const form = useForm<ProductEditFormInput, unknown, ProductEditFormValues>({
+    resolver: zodResolver(productEditFormSchema),
+    defaultValues: {
+      name: '',
+      nameEn: '',
+      nameAr: '',
+      categoryId: 'other',
+      defaultUnit: 'piece',
+      customUnit: '',
+      lastKnownPrice: '',
+      isFavorite: false,
+      notes: '',
+    },
+  });
+
+  // The product arrives after the first render; fill the form once it does.
+  useEffect(() => {
+    if (!product) return;
+    form.reset({
+      name: product.name,
+      nameEn: product.nameEn ?? '',
+      nameAr: product.nameAr ?? '',
+      categoryId: product.categoryId,
+      defaultUnit: product.defaultUnit,
+      customUnit: product.customUnit ?? '',
+      lastKnownPrice: priceText(product.lastKnownPriceMinor),
+      isFavorite: product.isFavorite === true,
+      notes: product.notes ?? '',
+    });
+  }, [product, form]);
+
+  const name = useWatch({ control: form.control, name: 'name' }) ?? '';
+  const nameEn = useWatch({ control: form.control, name: 'nameEn' }) ?? '';
+  const nameAr = useWatch({ control: form.control, name: 'nameAr' }) ?? '';
+  const categoryId = useWatch({ control: form.control, name: 'categoryId' }) ?? 'other';
+  const defaultUnit = useWatch({ control: form.control, name: 'defaultUnit' }) ?? 'piece';
+  const customUnit = useWatch({ control: form.control, name: 'customUnit' }) ?? '';
+  const lastKnownPrice = useWatch({ control: form.control, name: 'lastKnownPrice' }) ?? '';
+  const isFavorite = useWatch({ control: form.control, name: 'isFavorite' }) ?? false;
+  const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
+
+  const selectCategory = useCallback((value: string) => form.setValue('categoryId', value), [form]);
+  const selectDefaultUnit = useCallback(
+    (value: ProductEditFormValues['defaultUnit']) => form.setValue('defaultUnit', value),
+    [form],
+  );
+
+  const close = () =>
+    goBackTo(
+      id ? { pathname: '/product/[id]', params: { id } } : '/(tabs)/product',
+      { from: pathname },
+    );
+
+  const submit = async (values: ProductEditFormValues) => {
+    if (!householdId || !uid || !id) {
+      setError(t.setupRequired);
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await updateProduct(householdId, uid, id, values);
+      close();
+    } catch (cause) {
+      setError(friendlyError(cause, t.saveError, t.errors));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!householdId) {
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="error" title={t.somethingWrong} message={t.setupRequired} />
+      </Screen>
+    );
+  }
+
+  if (!product) {
+    return (
+      <Screen>
+        <BackToHomeButton />
+        <StatePanel kind="error" title={t.somethingWrong} message={t.noProducts} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen testID="edit-product-screen">
+      <BackToHomeButton />
+      <ScreenHeader title={t.editProduct} subtitle={product.name} eyebrow={t.products} />
+
+      <Card className="mb-4">
+        <TextField
+          label={t.productName}
+          value={name}
+          onChangeText={(value) => form.setValue('name', value)}
+          onBlur={() => void form.trigger('name')}
+          error={form.formState.errors.name?.message}
+          icon="basket-outline"
+          testID="product-name-input"
+        />
+        <TextField
+          label={`${t.productNameEn} (${t.optional})`}
+          value={nameEn}
+          onChangeText={(value) => form.setValue('nameEn', value)}
+          direction="ltr"
+          autoCapitalize="words"
+          testID="product-name-en-input"
+        />
+        <TextField
+          label={`${t.productNameAr} (${t.optional})`}
+          value={nameAr}
+          onChangeText={(value) => form.setValue('nameAr', value)}
+          direction="rtl"
+          containerClassName="mb-0"
+          testID="product-name-ar-input"
+        />
+      </Card>
+
+      <Card className="mb-4">
+        <AppText variant="caption" className="mb-3 font-medium">
+          {t.category}
+        </AppText>
+        <CategoryPicker categories={categories} value={categoryId} onChange={selectCategory} />
+      </Card>
+
+      <Card className="mb-4">
+        <AppText variant="caption" className="mb-2 font-medium">
+          {t.defaultUnit}
+        </AppText>
+        <UnitPicker value={defaultUnit} onChange={selectDefaultUnit} />
+        {defaultUnit === 'other' ? (
+          <View className="mt-4">
+            <TextField
+              label={t.customUnit}
+              value={customUnit}
+              onChangeText={(value) => form.setValue('customUnit', value)}
+              onBlur={() => void form.trigger('customUnit')}
+              error={form.formState.errors.customUnit?.message}
+              containerClassName="mb-0"
+              testID="product-custom-unit-input"
+            />
+          </View>
+        ) : null}
+      </Card>
+
+      <Card className="mb-4">
+        <TextField
+          label={`${t.lastKnownPrice} (${t.optional})`}
+          value={lastKnownPrice}
+          onChangeText={(value) => form.setValue('lastKnownPrice', value)}
+          onBlur={() => void form.trigger('lastKnownPrice')}
+          error={form.formState.errors.lastKnownPrice?.message}
+          hint={t.lastKnownPriceHint}
+          keyboardType="decimal-pad"
+          direction="ltr"
+          testID="product-price-input"
+        />
+        <View className="flex-row items-center justify-between gap-3">
+          <AppText variant="caption" className="font-medium">
+            {t.favoriteProduct}
+          </AppText>
+          <Switch
+            value={isFavorite}
+            onValueChange={(value) => form.setValue('isFavorite', value)}
+            trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+            thumbColor={isFavorite ? palette.primary : palette.surface}
+            accessibilityLabel={t.favoriteProduct}
+            testID="product-favorite-switch"
+          />
+        </View>
+      </Card>
+
+      <Card className="mb-4">
+        <TextField
+          label={`${t.productNotes} (${t.optional})`}
+          value={notes}
+          onChangeText={(value) => form.setValue('notes', value)}
+          onBlur={() => void form.trigger('notes')}
+          error={form.formState.errors.notes?.message}
+          multiline
+          containerClassName="mb-0"
+          testID="product-notes-input"
+        />
+      </Card>
+
+      {error ? (
+        <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
+      ) : null}
+
+      <PrimaryButton
+        label={t.save}
+        icon="checkmark"
+        size="lg"
+        loading={submitting}
+        onPress={form.handleSubmit(submit)}
+        testID="save-product-button"
+      />
+      <View className="mt-3">
+        <PrimaryButton label={t.cancel} variant="secondary" onPress={close} testID="cancel-product-edit" />
+      </View>
+    </Screen>
+  );
+}

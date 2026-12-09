@@ -290,13 +290,21 @@ export function useVoiceInput({ onTranscript }: UseVoiceInputOptions) {
       setPermission('granted');
     }
 
+    const startOptions = {
+      lang: VOICE_LOCALE,
+      interimResults: true,
+      continuous: false,
+      maxAlternatives: 1,
+    };
     try {
-      module.start({
-        lang: VOICE_LOCALE,
-        interimResults: true,
-        continuous: false,
-        maxAlternatives: 1,
-      });
+      try {
+        // Ask for on-device recognition first: the privacy screen says nothing
+        // is uploaded, and the platform service does upload the audio.
+        module.start({ ...startOptions, requiresOnDeviceRecognition: true });
+      } catch {
+        // Not every device ships an on-device model; fall back to the engine.
+        module.start(startOptions);
+      }
       // Some engines accept `start()` and then stay silent forever (for
       // example when the call is not tied to a real user gesture). Fail with
       // an actionable message instead of leaving the button looking idle.

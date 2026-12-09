@@ -26,6 +26,20 @@ export function canEditPurchase(
     && (itemStatus === 'purchased' || itemStatus === 'partially_purchased');
 }
 
+/**
+ * A confirmed item can be undone while its list is unlocked. This covers a
+ * purchase and a "not available" mark; a locked list has to be reopened first.
+ */
+export function canUndoPurchase(
+  role: UserRole | null,
+  listStatus: ListStatus,
+  itemStatus: ItemStatus,
+): boolean {
+  return role === 'admin'
+    && (listStatus === 'draft' || listStatus === 'active')
+    && (itemStatus === 'purchased' || itemStatus === 'partially_purchased' || itemStatus === 'unavailable');
+}
+
 export function assertCanFinalizePurchase(
   role: UserRole | null,
   listStatus: ListStatus,

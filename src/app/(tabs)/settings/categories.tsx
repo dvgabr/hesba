@@ -96,7 +96,7 @@ export default function CategoriesScreen() {
       setForm(null);
       Alert.alert(t.categories, t.saved);
     } catch (error) {
-      Alert.alert(t.saveError, friendlyError(error, t.saveError));
+      Alert.alert(t.saveError, friendlyError(error, t.saveError, t.errors));
     } finally {
       setSaving(false);
     }
@@ -106,7 +106,7 @@ export default function CategoriesScreen() {
     try {
       await deleteCategory(category.id);
     } catch (error) {
-      Alert.alert(t.deleteCategory, friendlyError(error, t.categoryInUse));
+      Alert.alert(t.deleteCategory, friendlyError(error, t.categoryInUse, t.errors));
     }
   };
 

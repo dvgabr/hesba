@@ -82,7 +82,15 @@ function PurchaseForm({
   const [error, setError] = useState<string | null>(null);
   const editing = Boolean(existingPurchase);
 
-  const lastUnitPriceMinor = existingPurchase?.unitPriceMinor ?? product?.lastKnownPriceMinor;
+  // The price typed while planning is the best guess for the unit price, and it
+  // used to stop at the list row and never reach this form.
+  const expectedTotalMinor = editing ? undefined : item.expectedPriceMinor;
+  const expectedUnitPriceMinor =
+    expectedTotalMinor !== undefined && item.quantity > 0
+      ? Math.round(expectedTotalMinor / item.quantity)
+      : undefined;
+  const lastUnitPriceMinor =
+    existingPurchase?.unitPriceMinor ?? product?.lastKnownPriceMinor ?? expectedUnitPriceMinor;
   const defaultQuantity = editing ? existingPurchase?.quantity ?? item.quantity : item.quantity;
 
   const form = useForm<PurchaseFormInput, unknown, PurchaseFormValues>({
@@ -264,6 +272,14 @@ function PurchaseForm({
             {formatMoney(totalMinor, currency)}
           </AppText>
         </View>
+        {expectedTotalMinor !== undefined && totalMinor !== expectedTotalMinor ? (
+          <View className="mt-2 flex-row items-center justify-between gap-3">
+            <AppText variant="caption" muted>{t.expectedTotal}</AppText>
+            <AppText variant="caption" className="shrink-0">
+              {formatMoney(expectedTotalMinor, currency)}
+            </AppText>
+          </View>
+        ) : null}
       </Card>
 
       <TextField

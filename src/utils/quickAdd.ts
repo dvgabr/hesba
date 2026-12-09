@@ -1,6 +1,7 @@
 import type { QuantityUnit } from '@/types';
 import { categoryKeyVariants, defaultCategoryKeyIndex } from './categoryMatch';
 import { normalizeText } from './search';
+import { parseMoneyInput } from './input';
 
 /**
  * Free-text purchase parser for the Quick add screen.
@@ -1071,8 +1072,15 @@ function parseLine(
   let roundedPrice: number | undefined;
   if (price !== undefined) {
     if (!Number.isFinite(price) || price <= 0) return 'price';
-    roundedPrice = Math.round(price * 100);
-    if (roundedPrice <= 0) return 'price';
+    // Build the minor value from the typed digits with the same parser every
+    // form uses, so 12.345 cannot round one way here and another way on the
+    // purchase screen, and a third decimal is refused in both.
+    const priceSpan = priceSpans.at(-1);
+    const priceSlice = priceSpan ? text.slice(priceSpan.start, priceSpan.end) : '';
+    const priceDigits = /(\d+(?:[.,]\d+)?)/.exec(priceSlice)?.[1];
+    const minor = parseMoneyInput((priceDigits ?? String(price)).replace(',', '.'));
+    if (minor === undefined) return 'price';
+    roundedPrice = minor;
   }
 
   const warnings: QuickAddWarningCode[] = [];

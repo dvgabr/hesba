@@ -3,6 +3,7 @@ import {
   itemFormSchema,
   listFormSchema,
   moneyInputSchema,
+  productEditFormSchema,
   productFormSchema,
   purchaseFormSchema,
   quantitySchema,
@@ -179,5 +180,75 @@ describe('validation schemas', () => {
       name: 'Pounds',
       amount: '100',
     }).success).toBe(false);
+  });
+});
+
+describe('product edit form', () => {
+  const base = {
+    name: 'Rice',
+    nameEn: '',
+    nameAr: '',
+    categoryId: 'groceries',
+    defaultUnit: 'kg' as const,
+    customUnit: '',
+    lastKnownPrice: '',
+    isFavorite: false,
+  };
+
+  it('accepts every field the product model stores', () => {
+    const result = productEditFormSchema.safeParse({
+      ...base,
+      nameEn: 'Rice',
+      nameAr: 'رز',
+      lastKnownPrice: '٥٠',
+      isFavorite: true,
+    });
+    expect(result.success).toBe(true);
+    expect(result.data).toMatchObject({
+      name: 'Rice',
+      nameEn: 'Rice',
+      nameAr: 'رز',
+      categoryId: 'groceries',
+      defaultUnit: 'kg',
+      // Arabic-Indic digits reach the same minor units as ASCII ones.
+      lastKnownPrice: 5000,
+      isFavorite: true,
+    });
+  });
+
+  it('keeps the price optional and drops an empty custom unit', () => {
+    const result = productEditFormSchema.safeParse({ ...base, lastKnownPrice: '' });
+    expect(result.success).toBe(true);
+    expect(result.data?.lastKnownPrice).toBeUndefined();
+    expect(result.data?.customUnit).toBeUndefined();
+  });
+
+  it('rejects a product with no usable name', () => {
+    expect(productEditFormSchema.safeParse({ ...base, name: '' }).success).toBe(false);
+    expect(productEditFormSchema.safeParse({ ...base, name: 'R' }).success).toBe(false);
+  });
+
+  it('rejects a malformed price', () => {
+    expect(productEditFormSchema.safeParse({ ...base, lastKnownPrice: '12.345' }).success).toBe(
+      false,
+    );
+    expect(productEditFormSchema.safeParse({ ...base, lastKnownPrice: 'abc' }).success).toBe(false);
+  });
+});
+
+describe('product notes', () => {
+  const base = {
+    name: 'Rice', nameEn: '', nameAr: '', categoryId: 'groceries', defaultUnit: 'kg',
+    customUnit: '', lastKnownPrice: '', isFavorite: false,
+  };
+
+  it('trims a note and turns a blank one into nothing', () => {
+    expect(productEditFormSchema.parse({ ...base, notes: '  buy the 5 kg bag  ' }).notes).toBe('buy the 5 kg bag');
+    expect(productEditFormSchema.parse({ ...base, notes: '   ' }).notes).toBeUndefined();
+    expect(productEditFormSchema.parse(base).notes).toBeUndefined();
+  });
+
+  it('refuses a note longer than 400 characters', () => {
+    expect(productEditFormSchema.safeParse({ ...base, notes: 'x'.repeat(401) }).success).toBe(false);
   });
 });

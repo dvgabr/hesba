@@ -67,6 +67,9 @@ export const ACTIVITY_ACTIONS = [
   'item_unavailable',
   'purchase_finalized',
   'purchase_corrected',
+  'purchase_undone',
+  'product_deleted',
+  'product_archived',
   'category_changed',
   'category_created',
   'category_updated',
@@ -159,6 +162,8 @@ export interface Product {
   purchaseCount: number;
   /** User-picked favorites shown prominently in the products screen. */
   isFavorite?: boolean;
+  /** Free-text note about the product itself (brand, where it is cheapest, size to buy). */
+  notes?: string;
 }
 
 export interface Purchase {
@@ -303,6 +308,8 @@ export interface AppSettings {
   language: Language;
   /** Privacy mode for the dashboard: hides monetary values on the home screen. */
   hideAmounts: boolean;
+  /** Whether the savings screens may fetch USD and gold rates from public APIs. */
+  liveRates: boolean;
 }
 
 export interface Session {

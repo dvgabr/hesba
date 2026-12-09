@@ -28,6 +28,15 @@ interface Snapshot<T> {
 const snapshots = new Map<string, Snapshot<unknown>>();
 const MAX_SNAPSHOTS = 256;
 
+/**
+ * Two screens can use the same logical key with different collection deps; the
+ * deps are part of the cache key so one cannot overwrite the other's signature
+ * on every render.
+ */
+function cacheKey(key: string, deps?: readonly LocalCollection[]): string {
+  return deps && deps.length > 0 ? `${key}|${[...deps].sort().join(',')}` : key;
+}
+
 function currentSignature(deps?: readonly LocalCollection[]): string {
   const revisions = getCollectionRevisions();
   let signature = '';
@@ -43,7 +52,8 @@ function readSnapshot<T>(
   deps?: readonly LocalCollection[],
 ): Snapshot<T> | null {
   const signature = currentSignature(deps);
-  const cached = snapshots.get(key) as Snapshot<T> | undefined;
+  const cacheId = cacheKey(key, deps);
+  const cached = snapshots.get(cacheId) as Snapshot<T> | undefined;
   if (cached && cached.signature === signature) return cached;
 
   const data = peekLocalData();
@@ -52,8 +62,13 @@ function readSnapshot<T>(
 
   const snapshot: Snapshot<T> = { signature, value: compute(data) };
 
-  if (snapshots.size > MAX_SNAPSHOTS) snapshots.clear();
-  snapshots.set(key, snapshot as Snapshot<unknown>);
+  if (!snapshots.has(cacheId) && snapshots.size >= MAX_SNAPSHOTS) {
+    // Evict the oldest entry instead of throwing the whole cache away: clearing
+    // it re-ran every projection on the next render of every screen.
+    const oldest = snapshots.keys().next().value;
+    if (oldest !== undefined) snapshots.delete(oldest);
+  }
+  snapshots.set(cacheId, snapshot as Snapshot<unknown>);
   return snapshot;
 }
 

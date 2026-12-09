@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { TextInput, View, type TextInputProps } from 'react-native';
@@ -47,6 +47,10 @@ export function TextField({
   const { palette } = useAppTheme();
   const language = useLanguage();
   const [focused, setFocused] = useState(false);
+  // Ties the message to the input, so the error is announced with the field
+  // instead of appearing as unrelated text under it.
+  const generatedId = useId();
+  const errorId = `${testID ?? generatedId}-error`;
   const writingDirection = direction ?? (language === 'ar' ? 'rtl' : 'ltr');
   const textAlign =
     writingDirection === 'auto' ? undefined : inputTextAlign(writingDirection === 'rtl');
@@ -99,6 +103,8 @@ export function TextField({
           multiline={multiline}
           accessibilityLabel={label}
           accessibilityState={{ disabled: !editable }}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
           className={`flex-1 py-3 text-[15px] ${multiline ? 'min-h-[88px]' : 'min-h-12'}`}
           style={{
             color: palette.text,
@@ -116,7 +122,13 @@ export function TextField({
       {error ? (
         <View className="mt-1.5 flex-row items-start gap-1.5">
           <Ionicons name="alert-circle" size={13} color={palette.danger} style={{ marginTop: 2 }} />
-          <AppText variant="caption" className="flex-1" style={{ color: palette.danger }}>
+          <AppText
+            nativeID={errorId}
+            accessibilityLiveRegion="polite"
+            variant="caption"
+            className="flex-1"
+            style={{ color: palette.danger }}
+          >
             {error}
           </AppText>
         </View>

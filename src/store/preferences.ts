@@ -11,6 +11,7 @@ interface PreferencesState extends AppSettings {
   setLanguage: (language: Language) => void;
   setHideAmounts: (hideAmounts: boolean) => void;
   toggleHideAmounts: () => void;
+  setLiveRates: (liveRates: boolean) => void;
 }
 
 export const usePreferencesStore = create<PreferencesState>()(
@@ -19,12 +20,15 @@ export const usePreferencesStore = create<PreferencesState>()(
       theme: 'light',
       currency: DEFAULT_CURRENCY,
       language: 'en',
-      hideAmounts: true,
+      // The first screen used to hide the number the app exists for.
+      hideAmounts: false,
+      liveRates: true,
       setTheme: (theme) => set({ theme }),
       setCurrency: (currency) => set({ currency }),
       setLanguage: (language) => set({ language }),
       setHideAmounts: (hideAmounts) => set({ hideAmounts }),
       toggleHideAmounts: () => set((state) => ({ hideAmounts: !state.hideAmounts })),
+      setLiveRates: (liveRates) => set({ liveRates }),
     }),
     {
       name: 'family-expenses-preferences',
@@ -34,6 +38,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         currency: state.currency,
         language: state.language,
         hideAmounts: state.hideAmounts,
+        liveRates: state.liveRates,
       }),
       merge: (persisted, current) => {
         const saved = (persisted as Partial<AppSettings> | undefined) ?? {};

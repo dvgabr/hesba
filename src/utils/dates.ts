@@ -1,3 +1,5 @@
+import type { Language } from '@/types';
+
 export interface MonthRange {
   start: number;
   end: number;
@@ -35,21 +37,83 @@ export function monthKeysBack(count: number, from = new Date()): string[] {
   return keys;
 }
 
-const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const TIME_FORMAT = new Intl.DateTimeFormat('en-US', {
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-export function formatDate(timestamp: number | undefined): string {
-  return timestamp === undefined ? '—' : DATE_FORMAT.format(new Date(timestamp));
+/**
+ * Strict YYYY-MM-DD check. `new Date('2026-02-31')` does not fail, it rolls
+ * over to 3 March, so the parts are rebuilt and compared with the input.
+ */
+export function isValidIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const match = ISO_DATE.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const rebuilt = new Date(year, month - 1, day, 12);
+  return (
+    rebuilt.getFullYear() === year && rebuilt.getMonth() === month - 1 && rebuilt.getDate() === day
+  );
 }
 
-export function formatTime(timestamp: number | undefined): string {
-  return timestamp === undefined ? '—' : TIME_FORMAT.format(new Date(timestamp));
+/** Local-noon timestamp for a stored YYYY-MM-DD, or undefined for an unreal day. */
+export function isoDateToTimestamp(value: string | undefined | null): number | undefined {
+  if (!isValidIsoDate(value)) return undefined;
+  const timestamp = new Date(`${value}T12:00:00`).getTime();
+  return Number.isFinite(timestamp) ? timestamp : undefined;
+}
+
+let activeLanguage: Language = 'en';
+
+/**
+ * Dates follow the UI language. The root config provider calls this when the
+ * language changes, so every screen formats without threading a language
+ * argument through a dozen components.
+ */
+export function setDateFormatLanguage(language: Language): void {
+  activeLanguage = language;
+}
+
+const DATE_LOCALE: Record<Language, string> = { en: 'en-US', ar: 'ar-EG' };
+
+const dateFormatters = new Map<Language, Intl.DateTimeFormat>();
+const timeFormatters = new Map<Language, Intl.DateTimeFormat>();
+
+function dateFormatter(language: Language): Intl.DateTimeFormat {
+  const cached = dateFormatters.get(language);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat(DATE_LOCALE[language], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  dateFormatters.set(language, formatter);
+  return formatter;
+}
+
+function timeFormatter(language: Language): Intl.DateTimeFormat {
+  const cached = timeFormatters.get(language);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat(DATE_LOCALE[language], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  timeFormatters.set(language, formatter);
+  return formatter;
+}
+
+/**
+ * A missing or unusable timestamp renders as a placeholder. `Intl.format` on an
+ * invalid Date throws a RangeError, which used to take the whole dues screen
+ * down when one restored record held a bad date.
+ */
+export function formatDate(timestamp: number | undefined, language: Language = activeLanguage): string {
+  if (timestamp === undefined || !Number.isFinite(timestamp)) return '—';
+  return dateFormatter(language).format(new Date(timestamp));
+}
+
+export function formatTime(timestamp: number | undefined, language: Language = activeLanguage): string {
+  if (timestamp === undefined || !Number.isFinite(timestamp)) return '—';
+  return timeFormatter(language).format(new Date(timestamp));
 }

@@ -16,6 +16,11 @@ export interface NormalizedPricePoint extends PricePoint {
   comparable: boolean;
 }
 
+export interface PriceUnitSummary {
+  unit: string;
+  count: number;
+}
+
 export interface PriceStatistics {
   count: number;
   latestMinor?: number;
@@ -25,6 +30,10 @@ export interface PriceStatistics {
   totalSpentMinor: number;
   lastPurchasedAt?: number;
   changePercent?: number;
+  /** The unit the statistics and `points` describe, when there is any data. */
+  unit?: string;
+  /** Every unit this product was bought in, most used first. */
+  units: PriceUnitSummary[];
   points: NormalizedPricePoint[];
 }
 
@@ -67,33 +76,56 @@ export function normalizePricePoint(point: PricePoint): NormalizedPricePoint {
   };
 }
 
-/** Pure aggregation used by product detail and expense dashboards. */
+/**
+ * Pure aggregation used by product detail and expense dashboards.
+ *
+ * Prices are grouped by the unit they are per. Averaging a kilo with a piece
+ * produced a number that described nothing, so the headline statistics describe
+ * the unit the product is most often bought in, and every other unit is
+ * reported separately in `units`.
+ */
 export function calculatePriceStatistics(points: readonly PricePoint[]): PriceStatistics {
   const normalized = [...points]
     .sort((a, b) => a.purchasedAt - b.purchasedAt)
     .map(normalizePricePoint);
 
-  const prices = normalized
-    .map((point) => point.unitPriceMinor)
+  const groups = new Map<string, NormalizedPricePoint[]>();
+  for (const point of normalized) {
+    const bucket = groups.get(point.canonicalUnit);
+    if (bucket) bucket.push(point);
+    else groups.set(point.canonicalUnit, [point]);
+  }
+
+  const units = [...groups.entries()]
+    .map(([unit, group]) => ({ unit, count: group.length }))
+    .sort((a, b) => b.count - a.count || a.unit.localeCompare(b.unit));
+
+  const series = units[0] ? (groups.get(units[0].unit) ?? []) : [];
+  const prices = series
+    .map((point) => point.canonicalUnitPriceMinor ?? point.unitPriceMinor)
     .filter((value): value is number => value !== undefined);
-  const latest = normalized.at(-1);
-  const previous = normalized.at(-2);
+  const latest = series.at(-1);
+  const previous = series.at(-2);
+  const latestPrice = latest?.canonicalUnitPriceMinor ?? latest?.unitPriceMinor;
+  const previousPrice = previous?.canonicalUnitPriceMinor ?? previous?.unitPriceMinor;
 
   return {
     count: normalized.length,
-    latestMinor: latest?.unitPriceMinor,
+    unit: units[0]?.unit,
+    units,
+    latestMinor: latestPrice,
     lowestMinor: prices.length ? Math.min(...prices) : undefined,
     highestMinor: prices.length ? Math.max(...prices) : undefined,
     averageMinor: prices.length
       ? Math.round(prices.reduce((sum, price) => sum + price, 0) / prices.length)
       : undefined,
     totalSpentMinor: normalized.reduce((sum, point) => sum + point.totalPriceMinor, 0),
-    lastPurchasedAt: latest?.purchasedAt,
+    lastPurchasedAt: normalized.at(-1)?.purchasedAt,
     changePercent:
-      latest?.unitPriceMinor !== undefined && previous?.unitPriceMinor !== undefined
-        ? percentChange(latest.unitPriceMinor, previous.unitPriceMinor)
+      latestPrice !== undefined && previousPrice !== undefined
+        ? percentChange(latestPrice, previousPrice)
         : undefined,
-    points: normalized,
+    points: series,
   };
 }
 

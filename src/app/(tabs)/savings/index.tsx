@@ -91,7 +91,7 @@ export default function SavingsScreen() {
     try {
       await deleteSavingsAsset(asset.id);
     } catch (error) {
-      Alert.alert(t.deleteSaving, friendlyError(error, t.somethingWrong));
+      Alert.alert(t.deleteSaving, friendlyError(error, t.somethingWrong, t.errors));
     }
   };
 

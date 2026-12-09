@@ -84,7 +84,7 @@ function data(): LocalData {
   };
 }
 
-const preferences = { theme: 'dark' as const, currency: 'EGP' as const, language: 'ar' as const, hideAmounts: true };
+const preferences = { theme: 'dark' as const, currency: 'EGP' as const, language: 'ar' as const, hideAmounts: true, liveRates: true };
 
 describe('backup', () => {
   it('round-trips the whole database through JSON', () => {
@@ -131,5 +131,23 @@ describe('backup', () => {
       savings: 1,
       dues: 1,
     });
+  });
+});
+
+describe('product notes in a backup', () => {
+  it('round-trips a product note', () => {
+    const source = data();
+    const product = source.products[0] ?? {
+      id: 'p1', householdId: 'local-household', name: 'Rice', normalizedNames: ['rice'],
+      categoryId: 'groceries', defaultUnit: 'kg' as const, createdBy: 'local-user', createdAt: now,
+      updatedAt: now, isActive: true, purchaseCount: 0,
+    };
+    source.products = [{ ...product, notes: 'buy the 5 kg bag' }];
+    const backup = buildBackup(source, {
+      displayName: 'Ahmed',
+      preferences: { theme: 'light', currency: 'EGP', language: 'en', hideAmounts: false, liveRates: true },
+    });
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(backupToLocalData(parsed).products[0]!.notes).toBe('buy the 5 kg bag');
   });
 });

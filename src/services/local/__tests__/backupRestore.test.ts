@@ -1,4 +1,5 @@
 import { readLocalData, replaceLocalData } from '@/services/local/db';
+import { dbCount, dbMeta } from '@/test-utils/sqlite';
 import { backupToLocalData, buildBackup } from '@/utils/backup';
 
 const mockStore = new Map<string, string>();
@@ -7,13 +8,15 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {
     getItem: jest.fn(async (key: string) => mockStore.get(key) ?? null),
+    getAllKeys: jest.fn(async () => [...mockStore.keys()]),
+    multiRemove: jest.fn(async (keys: string[]) => {
+      keys.forEach((key) => mockStore.delete(key));
+    }),
     setItem: jest.fn(async (key: string, value: string) => {
       mockStore.set(key, value);
     }),
   },
 }));
-
-const STORAGE_KEY = 'family-expenses-local-db-v1';
 
 describe('backup restore', () => {
   beforeEach(() => {
@@ -40,7 +43,7 @@ describe('backup restore', () => {
       },
       {
         displayName: 'Ahmed',
-        preferences: { theme: 'dark', currency: 'EGP', language: 'ar', hideAmounts: true },
+        preferences: { theme: 'dark', currency: 'EGP', language: 'ar', hideAmounts: true, liveRates: true },
       },
     );
 
@@ -51,7 +54,9 @@ describe('backup restore', () => {
     expect(restored.seededProducts).toBe(true);
     // Normalization always backfills the default category list.
     expect(restored.categories.length).toBeGreaterThan(0);
-    expect(mockStore.has(STORAGE_KEY)).toBe(true);
-    expect(JSON.parse(mockStore.get(STORAGE_KEY)!)).toMatchObject({ seededProducts: true });
+    // The restore is in the database, not only in memory.
+    expect(dbCount('products')).toBe(0);
+    expect(dbCount('categories')).toBe(restored.categories.length);
+    expect(dbMeta('seededProducts')).toBe('1');
   });
 });

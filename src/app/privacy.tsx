@@ -50,6 +50,9 @@ export default function PrivacyScreen() {
             <AppText variant="caption" muted className="mt-1 text-[12px] leading-5">
               {t.privacyLocalBody}
             </AppText>
+            <AppText className="mt-3">
+              {t.privacyVoiceBody}
+            </AppText>
           </View>
         </View>
         <View className="mx-4 h-px" style={{ backgroundColor: palette.border }} />

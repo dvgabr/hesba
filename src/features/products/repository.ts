@@ -1,15 +1,17 @@
 import type { Product } from '@/types';
-import { toAppError } from '@/services/errors';
+import { AppError, toAppError } from '@/services/errors';
 import {
   LOCAL_HOUSEHOLD_ID,
+  logActivity,
   mutateLocalData,
   readLocalData,
+  recalculateListTotals,
   watchLocalRows,
   type LocalData,
 } from '@/services/local/db';
 import { normalizeText } from '@/utils/search';
 import { createId } from '@/utils/id';
-import type { ProductFormValues } from '@/utils/validation';
+import type { ProductEditFormValues, ProductFormValues } from '@/utils/validation';
 
 const byName = (a: Product, b: Product) => a.name.localeCompare(b.name);
 
@@ -107,7 +109,19 @@ export async function createProduct(
     const names = productNames(values);
     const data = await readLocalData();
     const existing = data.products.find((product) => matchesAnyName(product, names));
-    if (existing) return { productId: existing.id, created: false };
+    if (existing) {
+      // An archived product comes back when the same name is added again.
+      if (!existing.isActive) {
+        await mutateLocalData((live) => {
+          const product = live.products.find((row) => row.id === existing.id);
+          if (product) {
+            product.isActive = true;
+            product.updatedAt = Date.now();
+          }
+        }, ['products']);
+      }
+      return { productId: existing.id, created: false };
+    }
 
     const primaryName = values.name ?? values.nameEn ?? values.nameAr;
     if (!primaryName) throw new Error('A product name is required.');
@@ -137,5 +151,203 @@ export async function createProduct(
     return { productId: id, created: true };
   } catch (error) {
     throw toAppError(error, 'Unable to create the product');
+  }
+}
+
+/**
+ * Edits every stored field of a product.
+ *
+ * Purchases and price history point at the product by id, so a rename or a
+ * recategorisation never orphans them. Pending shopping-list rows are plans
+ * rather than history, so they follow the product's new category.
+ *
+ * If the write fails, the previous values are put back in memory: a half-written
+ * record that only exists on screen is worse than a refused save.
+ */
+export async function updateProduct(
+  _householdId: string,
+  uid: string,
+  productId: string,
+  values: ProductEditFormValues,
+): Promise<{ productId: string }> {
+  const names = productNames(values);
+  const before = await readLocalData();
+  const duplicate = before.products.find(
+    (product) => product.id !== productId && matchesAnyName(product, names),
+  );
+  if (duplicate) {
+    throw new AppError('product/duplicate', `"${duplicate.name}" already exists.`);
+  }
+
+  const previous: { value: Product | null } = { value: null };
+
+  try {
+    await mutateLocalData((data) => {
+      const product = data.products.find((row) => row.id === productId);
+      if (!product) throw new AppError('product/missing', 'This product no longer exists.');
+      const primaryName = values.name ?? values.nameEn ?? values.nameAr;
+      if (!primaryName) throw new AppError('product/name', 'A product name is required.');
+
+      previous.value = { ...product };
+      const now = Date.now();
+      const renamed = product.name !== primaryName;
+      const categoryChanged = product.categoryId !== values.categoryId;
+      // A cleared price falls back to what the newest purchase actually cost,
+      // so the estimate never keeps a number the user just deleted.
+      const latestPurchase = values.lastKnownPrice === undefined
+        ? [...data.purchases]
+            .filter((purchase) => purchase.productId === productId && !purchase.correctionOf)
+            .sort((a, b) => b.purchasedAt - a.purchasedAt)[0]
+        : undefined;
+      const lastKnownPriceMinor =
+        values.lastKnownPrice ?? latestPurchase?.unitPriceMinor;
+
+      Object.assign(product, {
+        name: primaryName,
+        nameEn: values.nameEn,
+        nameAr: values.nameAr,
+        normalizedNames: names,
+        categoryId: values.categoryId,
+        defaultUnit: values.defaultUnit,
+        customUnit: values.defaultUnit === 'other' ? values.customUnit : undefined,
+        lastKnownPriceMinor,
+        isFavorite: values.isFavorite,
+        notes: values.notes,
+        updatedAt: now,
+      });
+
+      if (renamed) {
+        for (const item of data.items) {
+          if (item.productId === productId) item.productNameSnapshot = primaryName;
+        }
+        for (const purchase of data.purchases) {
+          if (purchase.productId === productId) purchase.productNameSnapshot = primaryName;
+        }
+        for (const intent of data.purchaseIntents) {
+          if (intent.productId === productId && intent.status === 'pending') {
+            intent.productNameSnapshot = primaryName;
+          }
+        }
+      }
+
+      if (categoryChanged) {
+        for (const item of data.items) {
+          if (item.productId !== productId) continue;
+          item.categoryId = values.categoryId;
+          item.updatedAt = now;
+          item.updatedBy = uid;
+        }
+        for (const purchase of data.purchases) {
+          if (purchase.productId === productId) purchase.categoryId = values.categoryId;
+        }
+        for (const intent of data.purchaseIntents) {
+          if (intent.productId === productId && intent.status === 'pending') {
+            intent.categoryId = values.categoryId;
+          }
+        }
+      }
+
+      // The default unit and the price both feed the pending estimates.
+      const touchedLists = new Set(
+        data.items.filter((item) => item.productId === productId).map((item) => item.listId),
+      );
+      for (const list of data.shoppingLists) {
+        if (touchedLists.has(list.id)) recalculateListTotals(data, list);
+      }
+    }, ['products', 'items', 'purchases', 'purchaseIntents', 'shoppingLists']);
+    return { productId };
+  } catch (error) {
+    const restore = previous.value;
+    if (restore) {
+      await mutateLocalData((data) => {
+        const product = data.products.find((row) => row.id === productId);
+        if (product) Object.assign(product, restore);
+      }, ['products']).catch(() => undefined);
+    }
+    throw toAppError(error, 'Unable to update the product');
+  }
+}
+
+export interface ProductDependents {
+  /** Purchase records: the spending and price history. */
+  purchases: number;
+  /** List rows already confirmed (bought or marked unavailable). */
+  confirmedRows: number;
+  /** List rows still open; plans, not history. */
+  pendingRows: number;
+}
+
+export function selectProductDependents(data: LocalData, productId: string): ProductDependents {
+  const rows = data.items.filter((item) => item.productId === productId);
+  return {
+    purchases: data.purchases.filter((purchase) => purchase.productId === productId).length,
+    confirmedRows: rows.filter((item) => item.status !== 'pending').length,
+    pendingRows: rows.filter((item) => item.status === 'pending').length,
+  };
+}
+
+/**
+ * Deletes a product that was created by mistake.
+ *
+ * A product with purchases or confirmed list rows is refused: removing it would
+ * orphan or erase spending history, so the caller offers `archiveProduct`
+ * instead. A product that only sits on open list rows is removed together with
+ * those rows (they are plans, not history) and the lists are re-totalled.
+ * Every check runs before the first change, so a refusal changes nothing.
+ */
+export async function deleteProduct(
+  _householdId: string,
+  _uid: string,
+  productId: string,
+): Promise<{ removedRows: number }> {
+  try {
+    return await mutateLocalData((data) => {
+      const product = data.products.find((row) => row.id === productId);
+      if (!product) throw new AppError('product/missing', 'This product no longer exists.');
+      const dependents = selectProductDependents(data, productId);
+      if (dependents.purchases > 0 || dependents.confirmedRows > 0) {
+        throw new AppError(
+          'product/has-history',
+          'This product has purchases or confirmed list rows. Archive it instead.',
+        );
+      }
+
+      const touchedLists = new Set<string>();
+      for (const item of data.items) {
+        if (item.productId === productId) touchedLists.add(item.listId);
+      }
+      data.items = data.items.filter((item) => item.productId !== productId);
+      data.purchaseIntents = data.purchaseIntents.filter((intent) => intent.productId !== productId);
+      data.products = data.products.filter((row) => row.id !== productId);
+      const now = Date.now();
+      for (const list of data.shoppingLists) {
+        if (!touchedLists.has(list.id)) continue;
+        recalculateListTotals(data, list);
+        list.updatedAt = now;
+      }
+      logActivity(data, 'product_deleted', 'product', productId, {
+        name: product.name,
+        removedRows: dependents.pendingRows,
+      });
+      return { removedRows: dependents.pendingRows };
+    }, ['products', 'items', 'purchaseIntents', 'shoppingLists', 'activityLogs']);
+  } catch (error) {
+    throw toAppError(error, 'Unable to delete the product');
+  }
+}
+
+/** Hides a product from search and new lists while keeping every record that uses it. */
+export async function archiveProduct(_householdId: string, productId: string): Promise<void> {
+  try {
+    await mutateLocalData((data) => {
+      const product = data.products.find((row) => row.id === productId);
+      if (!product) throw new AppError('product/missing', 'This product no longer exists.');
+      product.isActive = false;
+      product.isFavorite = false;
+      product.updatedAt = Date.now();
+      logActivity(data, 'product_archived', 'product', productId, { name: product.name });
+    }, ['products', 'activityLogs']);
+  } catch (error) {
+    throw toAppError(error, 'Unable to archive the product');
   }
 }

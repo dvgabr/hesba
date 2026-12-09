@@ -26,6 +26,9 @@ import { ShoppingListItemRow, StatusChip } from '@/components/shopping';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import { useProducts } from '@/features/products/useProducts';
+import { canUndoPurchase } from '@/features/purchases/purchasePolicy';
+import { undoPurchase } from '@/features/purchases/repository';
+import { useListPurchases } from '@/features/purchases/useListPurchases';
 import { useRecentActivity } from '@/features/activity/useRecentActivity';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
 import { deleteListItem, deleteShoppingList, setListStatus } from '@/features/shopping-lists/repository';
@@ -55,6 +58,7 @@ export default function ListDetailScreen() {
   const { list, items, loading, error } = useListDetails(householdId, id);
   const { categories } = useCategories(householdId);
   const { products } = useProducts(householdId);
+  const { purchases: listPurchases } = useListPurchases(id);
   const { entries: activity } = useRecentActivity(householdId, 20);
   const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -72,6 +76,13 @@ export default function ListDetailScreen() {
     () => new Map(products.map((product) => [product.id, product])),
     [products],
   );
+  const purchaseNotesByItem = useMemo(() => {
+    const notes = new Map<string, string>();
+    for (const purchase of listPurchases) {
+      if (purchase.itemId && purchase.notes) notes.set(purchase.itemId, purchase.notes);
+    }
+    return notes;
+  }, [listPurchases]);
   const groups = useMemo(
     () =>
       sortGroupsByProgress(
@@ -134,6 +145,23 @@ export default function ListDetailScreen() {
         onPress: () => {
           void deleteListItem(householdId, id, itemId, uid).catch((cause) =>
             setActionError(friendlyError(cause, t.saveError)),
+          );
+        },
+      },
+    ]);
+  };
+
+  const undoItem = (itemId: string, name: string) => {
+    if (!householdId || !id) return;
+    Alert.alert(t.undoPurchase, `${t.confirmUndoPurchase}\n${name}`, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.undoPurchase,
+        style: 'destructive',
+        onPress: () => {
+          setActionError(null);
+          void undoPurchase(householdId, uid, { listId: id, itemId }).catch((cause) =>
+            setActionError(friendlyError(cause, t.saveError, t.errors)),
           );
         },
       },
@@ -450,6 +478,12 @@ export default function ListDetailScreen() {
                           })
                         }
                         onRemove={() => removeItem(item.id, item.productNameSnapshot)}
+                        purchaseNotes={purchaseNotesByItem.get(item.id)}
+                        onUndo={
+                          canUndoPurchase(role, list.status, item.status)
+                            ? () => undoItem(item.id, item.productNameSnapshot)
+                            : undefined
+                        }
                         onPurchase={() =>
                           router.push({
                             pathname: '/list/purchase',

@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.hesba.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.hesba.app",
@@ -22,7 +23,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -56,7 +58,8 @@
           "microphonePermission": "Allow Hesba to use the microphone for voice quick add.",
           "speechRecognitionPermission": "Allow Hesba to use speech recognition for voice quick add."
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "extra": {
       "router": {

@@ -1,7 +1,7 @@
 import { Suspense, useMemo } from 'react';
 
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import {
   AppText,
@@ -23,6 +23,9 @@ import { categoryName } from '@/features/categories/repository';
 import { useProductPurchases } from '@/features/purchases/useProductPurchases';
 import { productDisplayName } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
+import { archiveProduct, deleteProduct, selectProductDependents } from '@/features/products/repository';
+import { useLocalQuery } from '@/hooks/useLocalQuery';
+import { friendlyError } from '@/services/errors';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { COLORS } from '@/theme';
 import { unitLabel } from '@/constants/units';
@@ -40,6 +43,7 @@ export default function ProductDetailScreen() {
   const id = paramValue(params.id);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const currency = usePreferencesStore((state) => state.currency);
+  const uid = useSessionStore((state) => state.session?.uid ?? '');
   const { products, loading, error } = useProducts(householdId);
   const { categories } = useCategories(householdId);
   const { purchases, loading: purchasesLoading, error: purchasesError } = useProductPurchases(
@@ -54,6 +58,45 @@ export default function ProductDetailScreen() {
   );
   const alternateName = product ? (language === 'ar' ? product.nameEn : product.nameAr) : undefined;
   const money = (minor: number) => formatMoney(minor, currency);
+  const { data: dependents } = useLocalQuery(
+    `product/dependents/${id ?? ''}`,
+    (data) => selectProductDependents(data, id ?? ''),
+    ['products', 'items', 'purchases'],
+  );
+
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/product'));
+  const failed = (cause: unknown) => Alert.alert(t.somethingWrong, friendlyError(cause, t.saveError));
+  const askDelete = () => {
+    if (!id || !householdId || !dependents) return;
+    if (dependents.purchases > 0 || dependents.confirmedRows > 0) {
+      Alert.alert(t.deleteProduct, t.productHasHistory, [
+        { text: t.cancel, style: 'cancel' },
+        {
+          text: t.archiveProduct,
+          onPress: () => {
+            archiveProduct(householdId, id).then(() => {
+              Alert.alert(t.archiveProduct, t.productArchivedHint);
+              leave();
+            }, failed);
+          },
+        },
+      ]);
+      return;
+    }
+    const rows = dependents.pendingRows > 0
+      ? `\n${t.confirmDeleteProductRows.replace('{count}', String(dependents.pendingRows))}`
+      : '';
+    Alert.alert(t.deleteProduct, `${t.confirmDeleteProduct}${rows}`, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.deleteProduct,
+        style: 'destructive',
+        onPress: () => {
+          deleteProduct(householdId, uid, id).then(leave, failed);
+        },
+      },
+    ]);
+  };
 
   const statistics = useMemo(
     () =>
@@ -133,6 +176,27 @@ export default function ProductDetailScreen() {
         eyebrow={t.products}
         action={category ? <CategoryIcon icon={category.icon} color={category.color} size={44} /> : undefined}
       />
+
+      <View className="mb-4">
+        <PrimaryButton
+          label={t.editProduct}
+          icon="create-outline"
+          variant="secondary"
+          onPress={() =>
+            router.push({ pathname: '/product/edit/[id]', params: { id: product.id } })
+          }
+          testID="edit-product-button"
+        />
+        <View className="mt-2">
+          <PrimaryButton
+            label={t.deleteProduct}
+            icon="trash-outline"
+            variant="secondary"
+            onPress={askDelete}
+            testID="delete-product-button"
+          />
+        </View>
+      </View>
       {alternateName && alternateName !== displayName ? (
         <AppText
           variant="caption"
@@ -142,6 +206,15 @@ export default function ProductDetailScreen() {
         >
           {alternateName}
         </AppText>
+      ) : null}
+
+      {product.notes ? (
+        <Card className="mb-4" testID="product-notes">
+          <AppText variant="label" muted className="mb-1">
+            {t.productNotes}
+          </AppText>
+          <AppText variant="caption">{product.notes}</AppText>
+        </Card>
       ) : null}
 
       <View className="mb-4 flex-row gap-2">
@@ -183,6 +256,11 @@ export default function ProductDetailScreen() {
             <Suspense fallback={<ChartFallback height={140} />}>
               <PriceLineChart values={chartValues} testID="product-price-chart" />
             </Suspense>
+            {statistics.unit ? (
+              <AppText variant="caption" muted className="mt-1 text-[11px]">
+                {`${t.priceByUnit} ${unitLabel(product.defaultUnit, product.customUnit, language) === statistics.unit ? unitLabel(product.defaultUnit, product.customUnit, language) : statistics.unit}`}
+              </AppText>
+            ) : null}
             <View className="mt-2 gap-1.5">
               <DetailRow label={t.lowestPrice} value={money(statistics.lowestMinor ?? 0)} />
               <DetailRow label={t.highestPrice} value={money(statistics.highestMinor ?? 0)} />
@@ -196,6 +274,15 @@ export default function ProductDetailScreen() {
                 <DetailRow
                   label={t.priceChange}
                   value={`${statistics.changePercent.toFixed(1)}%`}
+                />
+              ) : null}
+              {statistics.units.length > 1 ? (
+                <DetailRow
+                  label={t.otherUnits}
+                  value={statistics.units
+                    .slice(1)
+                    .map((entry) => `${entry.unit} (${entry.count})`)
+                    .join(', ')}
                 />
               ) : null}
             </View>
@@ -227,6 +314,11 @@ export default function ProductDetailScreen() {
                   </AppText>
                 </View>
               </View>
+              {purchase.notes ? (
+                <AppText variant="caption" muted className="mt-2 text-[12px]">
+                  {purchase.notes}
+                </AppText>
+              ) : null}
               {purchase.correctedAt !== undefined && purchase.previousTotalPriceMinor !== undefined ? (
                 <AppText variant="caption" muted className="mt-2 text-[11px]">
                   {`${t.correctedFrom} ${

@@ -19,9 +19,16 @@ function BarChartComponent({ values, labels, color, height = 120, testID }: BarC
   const { palette } = useAppTheme();
   const bars = barHeights(values, height);
   const barColor = color ?? palette.primary;
+  const description = labels.map((label, index) => `${label} ${values[index] ?? 0}`).join(', ');
 
   return (
-    <View testID={testID} className="my-2">
+    <View
+      testID={testID}
+      className="my-2"
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={description}
+    >
       <View className="flex-row items-end gap-2" style={{ height }}>
         {bars.map((barHeight, index) => (
           <View key={`${labels[index] ?? index}-${index}`} className="flex-1 items-center justify-end">

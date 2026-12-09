@@ -99,7 +99,7 @@ export default function DuesScreen() {
     try {
       await deleteDue(due.id);
     } catch (error) {
-      Alert.alert(t.deleteDue, friendlyError(error, t.somethingWrong));
+      Alert.alert(t.deleteDue, friendlyError(error, t.somethingWrong, t.errors));
     }
   };
 
