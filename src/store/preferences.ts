@@ -48,6 +48,8 @@ export const usePreferencesStore = create<PreferencesState>()(
           currency: saved.currency ?? current.currency,
           language: saved.language ?? current.language,
           hideAmounts: saved.hideAmounts ?? current.hideAmounts,
+          // Turning live rates off is a privacy choice and must survive a restart.
+          liveRates: saved.liveRates ?? current.liveRates,
         };
       },
     },

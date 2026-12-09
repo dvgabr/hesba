@@ -23,6 +23,7 @@ import { LiveRatesPanel } from '@/components/savings/LiveRatesPanel';
 import { deleteSavingsAsset } from '@/features/savings/repository';
 import { useSavings } from '@/features/savings/useSavings';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { useIsagha } from '@/hooks/useIsagha';
 import { useRates } from '@/hooks/useRates';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
@@ -48,8 +49,16 @@ export default function SavingsScreen() {
   const currency = usePreferencesStore((state) => state.currency);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const { assets, loading } = useSavings(householdId);
-  const { rates, loading: ratesLoading, refresh: refreshRates } = useRates();
+  const { rates, loading: ratesLoading, enabled: ratesEnabled, refresh: refreshRates } = useRates();
+  const { refresh: refreshMarket } = useIsagha();
   const [filter, setFilter] = useState<Filter>('all');
+
+  // One control refreshes both feeds: the spot/FX snapshot and the local
+  // Egyptian market prices shown in the panel.
+  const refreshAllRates = () => {
+    refreshRates();
+    refreshMarket();
+  };
 
   // Gold and foreign currency are re-priced from today's rates so the headline
   // is a live valuation rather than the value recorded when the row was saved.
@@ -253,7 +262,7 @@ export default function SavingsScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t.refreshRates}
-        onPress={refreshRates}
+        onPress={refreshAllRates}
         className="mb-5 flex-row items-center gap-2 rounded-xl border px-3 py-2 active:opacity-70"
         style={{ borderColor: palette.border, backgroundColor: palette.surface }}
         testID="savings-rates"
@@ -263,9 +272,11 @@ export default function SavingsScreen() {
           <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
             {rates
               ? `${t.ratesUpdated} ${formatTime(rates.fetchedAt)}`
-              : ratesLoading
-                ? t.loadingRates
-                : t.ratesUnavailable}
+              : !ratesEnabled
+                ? t.liveRatesSettingShort
+                : ratesLoading
+                  ? t.loadingRates
+                  : t.ratesUnavailable}
           </AppText>
           <AppText variant="caption" muted className="text-[10px]" numberOfLines={1}>
             {t.ratesHint}

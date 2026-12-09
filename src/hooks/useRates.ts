@@ -24,13 +24,16 @@ export function useRates() {
   }, [liveRates]);
 
   const refresh = useCallback(() => {
+    // Pressing refresh must not override the user's privacy choice.
+    if (!liveRates) return;
     void refreshRates(true);
-  }, []);
+  }, [liveRates]);
 
   return {
     rates: snapshot.rates,
     loading: snapshot.status === 'loading',
     error: snapshot.error,
+    enabled: liveRates,
     refresh,
   };
 }

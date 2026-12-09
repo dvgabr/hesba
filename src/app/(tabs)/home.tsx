@@ -63,7 +63,7 @@ function QuickActionTile({ action }: { action: QuickAction }) {
       style={{ borderColor: `${action.tint}33`, backgroundColor: `${action.tint}0A` }}
     >
       <IconBadge icon={action.icon} color={action.tint} size="md" />
-      <AppText variant="caption" className="w-full text-center text-[11px] font-medium" numberOfLines={1}>
+      <AppText variant="caption" className=" text-center text-[11px] font-medium" numberOfLines={1}>
         {action.label}
       </AppText>
     </Pressable>
