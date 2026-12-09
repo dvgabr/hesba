@@ -31,28 +31,32 @@ function singularize(value: string): string {
   return value;
 }
 
-/** Edit distance with a small cap so very different names skip the matrix. */
-function editDistance(a: string, b: string, max = 1): number {
-  if (Math.abs(a.length - b.length) > max) return max + 1;
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      current.push(
-        Math.min(
-          (previous[j] ?? 0) + 1,
-          (current[j - 1] ?? 0) + 1,
-          (previous[j - 1] ?? 0) + cost,
-        ),
-      );
-    }
-    previous = current;
+function tailEquals(a: string, ai: number, b: string, bi: number): boolean {
+  if (a.length - ai !== b.length - bi) return false;
+  for (; ai < a.length; ai += 1, bi += 1) {
+    if (a.charCodeAt(ai) !== b.charCodeAt(bi)) return false;
   }
-  return previous[b.length] ?? max + 1;
+  return true;
 }
 
-const TYPO_CANDIDATE = /^[a-z0-9 ]{5,}$/;
+/**
+ * True when `a` and `b` differ by at most one insertion, deletion or
+ * substitution (Levenshtein distance <= 1). Linear time and allocation-free, so
+ * scanning a large catalogue for a typo stays cheap; the full edit-distance
+ * matrix it replaces was the slowest part of matching an unknown name.
+ */
+function withinOneEdit(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  const shortest = Math.min(a.length, b.length);
+  let i = 0;
+  while (i < shortest && a.charCodeAt(i) === b.charCodeAt(i)) i += 1;
+  if (i === a.length && i === b.length) return true;
+  if (a.length === b.length) return tailEquals(a, i + 1, b, i + 1); // substitution
+  return a.length > b.length ? tailEquals(a, i + 1, b, i) : tailEquals(a, i, b, i + 1);
+}
+
+// Latin and Arabic names (already folded by normalizeText) of 5+ characters.
+const TYPO_CANDIDATE = /^[a-z0-9\u0621-\u064A ]{5,}$/;
 
 /**
  * A lookup index over the catalog, built once per batch instead of re-scanning
@@ -90,7 +94,7 @@ export function createProductMatcher(products: readonly Product[]): ProductMatch
     let match: Product | undefined;
     for (const entry of typoEntries) {
       if (entry.product === match) continue;
-      if (editDistance(folded, entry.candidate) > 1) continue;
+      if (!withinOneEdit(folded, entry.candidate)) continue;
       // A second, different product this close means the typo is ambiguous.
       if (match) return undefined;
       match = entry.product;
@@ -133,7 +137,7 @@ export interface ProductSuggestion {
  * contains it; ties go to the product bought most often. It is the same folding
  * the parser uses, so "طماطم" finds "الطماطم" and "Tomatoes" finds "Tomato".
  */
-export function suggestProducts(
+export function suggestProductsForText(
   products: readonly Product[],
   query: string,
   limit = 3,

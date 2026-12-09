@@ -1,7 +1,7 @@
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
 import type { Category, Product } from '@/types';
 import { parseQuickAdd } from '@/utils/quickAdd';
-import { resolveQuickAddEntries, suggestProducts, suggestionDraft } from '../matching';
+import { resolveQuickAddEntries, suggestProductsForText, suggestionDraft } from '../matching';
 
 const products: Product[] = [
   {
@@ -116,7 +116,7 @@ describe('resolveQuickAddEntries', () => {
   });
 });
 
-describe('suggestProducts', () => {
+describe('suggestProductsForText', () => {
   const catalogue: Product[] = [
     ...products,
     {
@@ -151,19 +151,19 @@ describe('suggestProducts', () => {
   ];
 
   it('folds the Arabic spelling and ranks an exact name first', () => {
-    const suggestions = suggestProducts(catalogue, 'الطماطم');
+    const suggestions = suggestProductsForText(catalogue, 'الطماطم');
 
     expect(suggestions[0]?.id).toBe('seed-tomato');
   });
 
   it('carries the last price paid and the default unit', () => {
-    const [suggestion] = suggestProducts(catalogue, 'ميا');
+    const [suggestion] = suggestProductsForText(catalogue, 'ميا');
 
     expect(suggestion).toMatchObject({ id: 'seed-water', unit: 'bottle', lastPriceMinor: 500 });
   });
 
   it('says nothing for a single letter', () => {
-    expect(suggestProducts(catalogue, 'ط')).toEqual([]);
+    expect(suggestProductsForText(catalogue, 'ط')).toEqual([]);
   });
 
   it('keeps the typed quantity when a suggestion is accepted', () => {

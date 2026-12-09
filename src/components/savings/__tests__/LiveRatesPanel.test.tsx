@@ -27,6 +27,21 @@ jest.mock('@/services/remote/isagha', () => {
     fetchedAt: new Date('2026-12-09T06:35:45.000Z').getTime(),
     rows: [
       {
+        unit: '18',
+        name: 'عيار 18',
+        type: 'gram',
+        karat: 18,
+        currency: 'EGP',
+        sell: 5091.5,
+        sellGap: 199.75,
+        sellGapDirection: 'positive',
+        buy: 5044.25,
+        buyGap: 162,
+        buyGapDirection: 'positive',
+        change: -4.3,
+        changePercent: -0.08,
+      },
+      {
         unit: '21',
         name: 'عيار 21',
         type: 'gram',
@@ -116,6 +131,15 @@ describe('LiveRatesPanel', () => {
     expect(view.getByText('Gap EGP 189.25')).toBeTruthy();
     expect(view.getAllByText('-0.08%')).toHaveLength(2);
 
+    // Sell / Buy are labelled once in a header, not repeated inside every row.
+    expect(view.getByTestId('market-header')).toBeTruthy();
+    expect(view.getAllByText('Sell')).toHaveLength(1);
+    expect(view.getAllByText('Buy')).toHaveLength(1);
+
+    // 14, 18 and 22 are published by the market but not shown here.
+    expect(view.queryByTestId('market-row-18')).toBeNull();
+    expect(view.queryByTestId('market-row-14')).toBeNull();
+    expect(view.queryByTestId('market-row-22')).toBeNull();
     expect(view.getByTestId('market-row-pound')).toBeTruthy();
     expect(view.getByTestId('gold-market-card')).toBeTruthy();
     expect(view.getByTestId('gold-market-refresh')).toBeTruthy();

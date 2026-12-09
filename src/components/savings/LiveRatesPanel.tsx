@@ -14,7 +14,7 @@ import { useStrings } from '@/hooks/useStrings';
 import { usePreferencesStore } from '@/store/preferences';
 import { COLORS } from '@/theme';
 import { CURRENCIES, type CurrencyCode } from '@/types';
-import type { IsaghaPrice } from '@/utils/isagha';
+import { isaghaVisibleRows, type IsaghaPrice } from '@/utils/isagha';
 import { formatTime } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { convertMinor, goldGramPriceMinor } from '@/utils/rates';
@@ -110,23 +110,24 @@ function MarketPrice({
         ? palette.success
         : palette.textMuted;
 
+  const price = value === null ? '—' : formatMoney(Math.round(value * 100), currency);
+
   return (
     <View
+      accessible
+      accessibilityLabel={`${label}: ${price}`}
       className="min-w-0 flex-1 rounded-lg px-2 py-1.5"
       style={{ backgroundColor: palette.surfaceMuted }}
     >
-      <AppText variant="caption" muted className="text-[10px]">
-        {label}
-      </AppText>
       <AppText
         variant="body"
-        className="mt-0.5 text-[13px] font-semibold"
+        className="text-[13px] font-semibold"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
         style={{ writingDirection: 'ltr' }}
       >
-        {value === null ? '—' : formatMoney(Math.round(value * 100), currency)}
+        {price}
       </AppText>
       {gap === null ? (
         <AppText variant="caption" muted className="mt-0.5 text-[10px]">
@@ -242,6 +243,8 @@ export function LiveRatesPanel() {
     refresh: refreshMarket,
   } = useIsagha();
   const [expanded, setExpanded] = useState(false);
+  // Rows the market publishes but this screen does not show (see the helper).
+  const marketRows = isaghaVisibleRows(market);
 
   const currencyRows = CURRENCIES.filter((code) => code !== currency).map((code) => ({
     code: code as CurrencyCode,
@@ -344,10 +347,26 @@ export function LiveRatesPanel() {
               </View>
             }
           >
-            {market ? (
-              market.rows.map((row, index) => (
-                <MarketRow key={row.unit} row={row} first={index === 0} />
-              ))
+            {marketRows.length > 0 ? (
+              <>
+                {/* One header for the whole table: every row repeats the two
+                    prices, so the labels belong to the columns, not the cells. */}
+                <View testID="market-header" className="flex-row gap-1.5 pb-1">
+                  <View className="min-w-0 flex-1 px-2">
+                    <AppText variant="caption" muted className="text-[10px] font-medium">
+                      {t.sellPrice}
+                    </AppText>
+                  </View>
+                  <View className="min-w-0 flex-1 px-2">
+                    <AppText variant="caption" muted className="text-[10px] font-medium">
+                      {t.buyPrice}
+                    </AppText>
+                  </View>
+                </View>
+                {marketRows.map((row, index) => (
+                  <MarketRow key={row.unit} row={row} first={index === 0} />
+                ))}
+              </>
             ) : (
               <AppText variant="caption" muted>
                 {!marketEnabled

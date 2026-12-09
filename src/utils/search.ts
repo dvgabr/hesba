@@ -56,6 +56,13 @@ export function createQueryMatcher(query: string): (terms: readonly string[]) =>
     terms.some((term) => term.includes(normalizedQuery) || parts.every((part) => term.includes(part)));
 }
 
+/**
+ * One shared collator: `localeCompare` builds locale data on every call, which
+ * is slow on device when sorting a list. Same ordering, created once.
+ */
+const collator = typeof Intl !== 'undefined' && typeof Intl.Collator === 'function' ? new Intl.Collator() : null;
+export const compareText = (a: string, b: string): number => (collator ? collator.compare(a, b) : a.localeCompare(b));
+
 export function matchesQuery(terms: readonly string[], query: string): boolean {
   return createQueryMatcher(query)(terms);
 }

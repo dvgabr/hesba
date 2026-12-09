@@ -1,4 +1,5 @@
 import type { Due, DueCategory, DueType } from '@/types';
+import { compareText } from '@/utils/search';
 
 export type DueStatus = 'unpaid' | 'partial' | 'paid';
 export type DueStatusFilter = DueStatus | 'all' | 'overdue';
@@ -167,6 +168,6 @@ export function groupDuesByPerson(dues: readonly Due[], now = Date.now()): Perso
     if (Math.abs(b.netMinor) !== Math.abs(a.netMinor)) {
       return Math.abs(b.netMinor) - Math.abs(a.netMinor);
     }
-    return a.person.localeCompare(b.person);
+    return compareText(a.person, b.person);
   });
 }

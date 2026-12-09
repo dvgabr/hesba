@@ -1,12 +1,7 @@
 import type { Language, Product } from '@/types';
-import { createQueryMatcher, normalizeText, productSearchTerms, searchProducts } from '@/utils/search';
+import { compareText, createQueryMatcher, normalizeText, productSearchTerms, searchProducts } from '@/utils/search';
 
-/**
- * One shared collator: `localeCompare` builds locale data on every call, which
- * is slow on device when sorting a catalog. Same ordering, created once.
- */
-const collator = typeof Intl !== 'undefined' && typeof Intl.Collator === 'function' ? new Intl.Collator() : null;
-export const compareText = (a: string, b: string): number => (collator ? collator.compare(a, b) : a.localeCompare(b));
+export { compareText };
 
 export function findDuplicateProduct(products: readonly Product[], name: string): Product | undefined {
   const normalized = normalizeText(name);

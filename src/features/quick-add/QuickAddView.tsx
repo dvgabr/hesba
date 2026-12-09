@@ -25,7 +25,7 @@ import { categoryName } from '@/features/categories/repository';
 import { useCategories } from '@/features/categories/useCategories';
 import {
   resolveQuickAddEntries,
-  suggestProducts,
+  suggestProductsForText,
   suggestionDraft,
   type ProductSuggestion,
 } from '@/features/quick-add/matching';
@@ -99,14 +99,7 @@ interface QuickAddDraftState {
   categoryName: string;
 }
 
-interface StructuredDraftState {
-  name: string;
-  note: string;
-  quantity: string;
-  unit: QuantityUnit;
-  price: string;
-  categoryName: string;
-}
+type StructuredDraftState = QuickAddDraftState;
 
 const EMPTY_STRUCTURED_DRAFT: StructuredDraftState = {
   name: '',
@@ -216,7 +209,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     if (mode !== 'natural' || !lastEntry) return [];
     const target = normalizeText(lastEntry.name);
     if (target.length < 2) return [];
-    return suggestProducts(products, lastEntry.name, 4)
+    return suggestProductsForText(products, lastEntry.name, 4)
       .filter((suggestion) => normalizeText(suggestion.name) !== target)
       .slice(0, 3);
   }, [lastEntry, mode, products]);

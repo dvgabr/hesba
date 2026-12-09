@@ -39,6 +39,7 @@ function distance(a: string, b: string, max = 1): number {
   }
   return previous[b.length] ?? max + 1;
 }
+const TYPO = /^[a-z0-9\u0621-\u064A ]{5,}$/;
 function referenceFind(products: readonly Product[], name: string): Product | undefined {
   const target = normalizeText(name);
   if (!target) return undefined;
@@ -47,11 +48,11 @@ function referenceFind(products: readonly Product[], name: string): Product | un
   const folded = singularize(target);
   const plural = products.find((product) => terms(product).some((term) => singularize(term) === folded));
   if (plural) return plural;
-  if (!/^[a-z0-9 ]{5,}$/.test(folded)) return undefined;
+  if (!TYPO.test(folded)) return undefined;
   const candidates = products.filter((product) =>
     terms(product).some((term) => {
       const candidate = singularize(term);
-      return /^[a-z0-9 ]{5,}$/.test(candidate) && distance(folded, candidate) <= 1;
+      return TYPO.test(candidate) && distance(folded, candidate) <= 1;
     }),
   );
   return candidates.length === 1 ? candidates[0] : undefined;
@@ -108,6 +109,49 @@ describe('indexed product matcher', () => {
     const catalogWithTwins = [product('a', 'Green Beens'), product('b', 'Green Beams')];
     expect(findMatchingProduct(catalogWithTwins, 'green beans')).toBeUndefined();
     expect(referenceFind(catalogWithTwins, 'green beans')).toBeUndefined();
+  });
+
+  it('tolerates a one-letter typo in Arabic names, but not when two products are that close', () => {
+    const arabic = [product('a1', 'سكر ابيض'), product('a2', 'معكرونه')];
+    expect(findMatchingProduct(arabic, 'سكر ابيظ')?.id).toBe('a1');
+    expect(findMatchingProduct(arabic, 'معكرونة')?.id).toBe('a2');
+    const twins = [product('t1', 'سكر ابيض'), product('t2', 'سكر ابيط')];
+    expect(findMatchingProduct(twins, 'سكر ابيظ')).toBeUndefined();
+    // Too short to guess safely.
+    expect(findMatchingProduct([product('s1', 'ملح')], 'ملج')).toBeUndefined();
+  });
+
+  it('agrees with the reference on randomized one-edit mutations (seeded)', () => {
+    let seed = 12345;
+    const rand = (n: number) => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed % n;
+    };
+    const alphabet = 'abc';
+    const word = () => Array.from({ length: 5 + rand(3) }, () => alphabet[rand(alphabet.length)]).join('');
+    const items = Array.from({ length: 40 }, (_, i) => product(`r${i}`, word()));
+    const mutate = (value: string) => {
+      const at = rand(value.length);
+      switch (rand(4)) {
+        case 0: return value.slice(0, at) + value.slice(at + 1);
+        case 1: return value.slice(0, at) + alphabet[rand(3)] + value.slice(at);
+        case 2: return value.slice(0, at) + alphabet[rand(3)] + value.slice(at + 1);
+        default: return value;
+      }
+    };
+    for (let i = 0; i < 1500; i += 1) {
+      const probe = mutate(items[rand(items.length)]!.name);
+      expect(findMatchingProduct(items, probe)?.id).toBe(referenceFind(items, probe)?.id);
+    }
+  });
+
+  it('stays fast on a large catalogue (generous budget, catches O(n^2) regressions)', () => {
+    const big = Array.from({ length: 3000 }, (_, i) => product(`b${i}`, `Product ${i} item`));
+    const names = Array.from({ length: 20 }, (_, i) => `produkt ${i * 7} item`);
+    const startedAt = Date.now();
+    const matcher = createProductMatcher(big);
+    for (const name of names) matcher.find(name);
+    expect(Date.now() - startedAt).toBeLessThan(750);
   });
 
   it('sees products added mid-batch, like the original per-line lookup did', () => {

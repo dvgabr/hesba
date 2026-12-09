@@ -1,5 +1,6 @@
 import type { QuantityUnit } from '@/types';
 import { fromMinor, percentChange, unitPriceMinor } from './money';
+import { compareText } from '@/utils/search';
 
 export interface PricePoint {
   purchasedAt: number;
@@ -98,7 +99,7 @@ export function calculatePriceStatistics(points: readonly PricePoint[]): PriceSt
 
   const units = [...groups.entries()]
     .map(([unit, group]) => ({ unit, count: group.length }))
-    .sort((a, b) => b.count - a.count || a.unit.localeCompare(b.unit));
+    .sort((a, b) => b.count - a.count || compareText(a.unit, b.unit));
 
   const series = units[0] ? (groups.get(units[0].unit) ?? []) : [];
   const prices = series
@@ -161,7 +162,7 @@ export function aggregateByMonth<T extends { purchasedAt: number; totalPriceMino
     buckets.set(key, bucket);
   }
   return [...buckets.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareText(a, b))
     .map(([key, bucket]) => ({
       key,
       totalMinor: bucket.totalMinor,

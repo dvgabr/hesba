@@ -10,6 +10,7 @@ import {
 } from '@/services/local/db';
 import { createId } from '@/utils/id';
 import { categoryFormSchema, firstValidationMessage } from '@/utils/validation';
+import { compareText } from '@/utils/search';
 
 export interface CategoryInput {
   name: string;
@@ -26,7 +27,7 @@ export function watchCategories(
 ): () => void {
   return watchLocalRows(
     (data) => data.categories,
-    (categories) => listener([...categories].sort((a, b) => a.name.localeCompare(b.name))),
+    (categories) => listener([...categories].sort((a, b) => compareText(a.name, b.name))),
     onError,
   );
 }
@@ -37,7 +38,7 @@ export function visibleCategories(categories: readonly Category[], householdId: 
   const source = categories.length > 0
     ? categories.filter((category) => category.isActive)
     : DEFAULT_CATEGORIES.map((category) => toCategory(category, householdId || LOCAL_HOUSEHOLD_ID, now));
-  return [...source].sort((a, b) => a.name.localeCompare(b.name));
+  return [...source].sort((a, b) => compareText(a.name, b.name));
 }
 
 /** Cached variant used by category consumers via `useLocalQuery`. */

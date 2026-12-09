@@ -4,6 +4,7 @@ import {
   isaghaGoldPound,
   isaghaGramPrice,
   isaghaOunce,
+  isaghaVisibleRows,
   parseIsaghaCache,
   parseIsaghaPrices,
   parseMarketNumber,
@@ -109,6 +110,40 @@ describe('iSagha price parser', () => {
     expect(isaghaGoldPound(snapshot)?.buy).toBe(47080);
     expect(isaghaOunce(snapshot)?.sell).toBe(3753.34);
     expect(isaghaGramPrice(null, 21)).toBeNull();
+  });
+
+  it('keeps 14, 18 and 22 out of the panel but in the snapshot', () => {
+    const snapshot = parseIsaghaPrices(TABLE_HTML);
+    if (!snapshot) throw new Error('fixture did not parse');
+
+    const karat = (value: number) => ({
+      unit: String(value),
+      name: `عيار ${value}`,
+      type: 'gram' as const,
+      karat: value,
+      currency: 'EGP' as const,
+      sell: 5000,
+      sellGap: 100,
+      sellGapDirection: 'positive' as const,
+      buy: 4900,
+      buyGap: 80,
+      buyGapDirection: 'positive' as const,
+      change: 0,
+      changePercent: -0.08,
+    });
+    const withAllKarats = { ...snapshot, rows: [14, 18, 21, 22, 24].map(karat) };
+
+    // The parser stays faithful to the page: all five karats are kept.
+    expect(withAllKarats.rows).toHaveLength(5);
+    expect(isaghaVisibleRows(withAllKarats).map((row) => row.karat)).toEqual([21, 24]);
+    expect(isaghaVisibleRows(withAllKarats)).toHaveLength(2);
+    // The pound and the ounce are never filtered out.
+    expect(isaghaVisibleRows(snapshot).map((row) => row.unit)).toEqual([
+      '21',
+      'pound',
+      'ounce',
+    ]);
+    expect(isaghaVisibleRows(null)).toEqual([]);
   });
 
   it('accepts a valid cache entry and rejects corrupted ones', () => {

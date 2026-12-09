@@ -472,17 +472,30 @@ export function recalculateListTotals(
   list: ShoppingList,
   products: readonly Product[] = data.products,
 ): void {
-  const items = data.items.filter((item) => item.listId === list.id);
-  const productById = new Map(products.map((product) => [product.id, product]));
-  list.itemCount = items.length;
-  list.purchasedCount = items.filter((item) => item.status === 'purchased' || item.status === 'partially_purchased').length;
-  list.actualTotalMinor = items.reduce((total, item) => total + (item.actualPriceMinor ?? 0), 0);
-  list.estimatedTotalMinor = items.reduce((total, item) => {
-    if (item.status !== 'pending') return total;
-    if (typeof item.expectedPriceMinor === 'number') return total + item.expectedPriceMinor;
-    if (!item.productId) return total;
-    const product = productById.get(item.productId);
-    const unitPrice = product?.lastKnownPriceMinor ?? 0;
-    return total + Math.round(unitPrice * item.quantity);
-  }, 0);
+  // One pass over the items, and the product lookup is only built if a pending
+  // item actually needs a catalogue price (most lists never do).
+  let productById: Map<string, Product> | null = null;
+  let itemCount = 0;
+  let purchasedCount = 0;
+  let actualTotalMinor = 0;
+  let estimatedTotalMinor = 0;
+  for (const item of data.items) {
+    if (item.listId !== list.id) continue;
+    itemCount += 1;
+    if (item.status === 'purchased' || item.status === 'partially_purchased') purchasedCount += 1;
+    actualTotalMinor += item.actualPriceMinor ?? 0;
+    if (item.status !== 'pending') continue;
+    if (typeof item.expectedPriceMinor === 'number') {
+      estimatedTotalMinor += item.expectedPriceMinor;
+      continue;
+    }
+    if (!item.productId) continue;
+    productById ??= new Map(products.map((product) => [product.id, product]));
+    const unitPrice = productById.get(item.productId)?.lastKnownPriceMinor ?? 0;
+    estimatedTotalMinor += Math.round(unitPrice * item.quantity);
+  }
+  list.itemCount = itemCount;
+  list.purchasedCount = purchasedCount;
+  list.actualTotalMinor = actualTotalMinor;
+  list.estimatedTotalMinor = estimatedTotalMinor;
 }

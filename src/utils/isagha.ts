@@ -278,6 +278,27 @@ export function isaghaGramPrice(
   return Number.isFinite(scaled) && scaled > 0 ? scaled : null;
 }
 
+/**
+ * Karats the savings panel leaves out. iSagha quotes 14, 18 and 22 as well, but
+ * 21 and 24 are the local benchmarks used for valuation; the parser still keeps
+ * every published row so the data stays complete.
+ */
+export const ISAGHA_HIDDEN_KARATS: readonly number[] = [14, 18, 22];
+
+/** Rows the panel displays: all of them except the filtered karats. */
+export function isaghaVisibleRows(
+  snapshot: IsaghaSnapshot | null | undefined,
+): IsaghaPrice[] {
+  return (snapshot?.rows ?? []).filter(
+    (row) =>
+      !(
+        row.type === 'gram' &&
+        row.karat !== null &&
+        ISAGHA_HIDDEN_KARATS.includes(row.karat)
+      ),
+  );
+}
+
 /** Gold pound in EGP, when the market publishes it. */
 export function isaghaGoldPound(snapshot: IsaghaSnapshot | null | undefined): IsaghaPrice | null {
   return snapshot?.rows.find((row) => row.type === 'coin' && row.currency === 'EGP') ?? null;

@@ -66,7 +66,9 @@ export default function SelectProductScreen() {
     [listId],
   );
 
-  const header = useMemo(
+  // The search box changes on every keystroke. Everything under it must not be
+  // rebuilt with it, so the live `query` only feeds this small block.
+  const searchBlock = useMemo(
     () => (
       <View>
         <BackToHomeButton returnTo={returnTo ?? undefined} />
@@ -97,6 +99,14 @@ export default function SelectProductScreen() {
           }
         />
 
+      </View>
+    ),
+    [query, returnTo, t],
+  );
+
+  const listControls = useMemo(
+    () => (
+      <View>
         {trimmed && !duplicate ? (
           <View className="mb-5">
             <PrimaryButton
@@ -160,12 +170,17 @@ export default function SelectProductScreen() {
       listId,
       matched.length,
       openAddItem,
-      query,
-      returnTo,
       suggestions,
       t,
       trimmed,
     ],
+  );
+
+  const header = (
+    <View>
+      {searchBlock}
+      {listControls}
+    </View>
   );
 
   if (!householdId || !listId) {

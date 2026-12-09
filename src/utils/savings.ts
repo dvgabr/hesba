@@ -1,6 +1,7 @@
 import { DEFAULT_CURRENCY } from '@/constants/config';
 import { CURRENCIES, type CurrencyCode, type SavingsAsset, type SavingsKind } from '@/types';
 import { convertMinor, goldGramPriceMinor, type GoldRates } from './rates';
+import { compareText } from '@/utils/search';
 
 /** Value of a gold record: weight × price per gram of the recorded karat. */
 export function goldValueMinor(grams: number, pricePerGramMinor: number): number {
@@ -259,7 +260,7 @@ export function savingsTotals(
 export function sortSavings(assets: readonly SavingsAsset[]): SavingsAsset[] {
   return [...assets].sort((a, b) => {
     if (b.updatedAt !== a.updatedAt) return b.updatedAt - a.updatedAt;
-    return a.name.localeCompare(b.name);
+    return compareText(a.name, b.name);
   });
 }
 
