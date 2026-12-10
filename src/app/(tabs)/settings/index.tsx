@@ -55,9 +55,15 @@ export default function SettingsScreen() {
   const liveRates = usePreferencesStore((state) => state.liveRates);
   const widgetShowSavings = usePreferencesStore((state) => state.widgetShowSavings);
   const widgetShowZakat = usePreferencesStore((state) => state.widgetShowZakat);
+  const homeShowTrend = usePreferencesStore((state) => state.homeShowTrend);
+  const homeShowCategory = usePreferencesStore((state) => state.homeShowCategory);
+  const homeShowDues = usePreferencesStore((state) => state.homeShowDues);
   const setLiveRates = usePreferencesStore((state) => state.setLiveRates);
   const setWidgetShowSavings = usePreferencesStore((state) => state.setWidgetShowSavings);
   const setWidgetShowZakat = usePreferencesStore((state) => state.setWidgetShowZakat);
+  const setHomeShowTrend = usePreferencesStore((state) => state.setHomeShowTrend);
+  const setHomeShowCategory = usePreferencesStore((state) => state.setHomeShowCategory);
+  const setHomeShowDues = usePreferencesStore((state) => state.setHomeShowDues);
   const setTheme = usePreferencesStore((state) => state.setTheme);
   const setHideAmounts = usePreferencesStore((state) => state.setHideAmounts);
   const setCurrency = usePreferencesStore((state) => state.setCurrency);
@@ -121,6 +127,9 @@ export default function SettingsScreen() {
         liveRates,
         widgetShowSavings,
         widgetShowZakat,
+        homeShowTrend,
+        homeShowCategory,
+        homeShowDues,
       });
       Alert.alert(t.exportCsv, t.exportSuccess);
     } catch (error) {
@@ -143,6 +152,9 @@ export default function SettingsScreen() {
           liveRates,
           widgetShowSavings,
           widgetShowZakat,
+          homeShowTrend,
+          homeShowCategory,
+          homeShowDues,
         },
       });
       Alert.alert(t.fullBackup, t.backupExportSuccess);
@@ -163,6 +175,9 @@ export default function SettingsScreen() {
       setHideAmounts(backup.preferences.hideAmounts);
       setWidgetShowSavings(backup.preferences.widgetShowSavings);
       setWidgetShowZakat(backup.preferences.widgetShowZakat);
+      setHomeShowTrend(backup.preferences.homeShowTrend);
+      setHomeShowCategory(backup.preferences.homeShowCategory);
+      setHomeShowDues(backup.preferences.homeShowDues);
       const restoredName = backup.profile.displayName.trim();
       if (restoredName) {
         await setDisplayName(restoredName);
@@ -391,6 +406,71 @@ export default function SettingsScreen() {
             />
           }
           testID="hide-amounts-row"
+        />
+      </Card>
+
+      <AppText variant="label" muted className="mb-2 ms-1">
+        {t.homeSection}
+      </AppText>
+      <Card className="mb-4" padded={false} tint={COLORS.teal}>
+        <ListRow
+          icon="trending-up-outline"
+          tint={COLORS.indigo}
+          title={t.homeTrend}
+          subtitle={t.homeTrendHint}
+          onPress={() => setHomeShowTrend(!homeShowTrend)}
+          showChevron={false}
+          right={
+            <Switch
+              value={homeShowTrend}
+              onValueChange={setHomeShowTrend}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={homeShowTrend ? palette.primary : palette.surface}
+              accessibilityLabel={t.homeTrend}
+              testID="home-trend-toggle"
+            />
+          }
+          testID="home-trend-row"
+        />
+        <ListRow
+          icon="pie-chart-outline"
+          tint={COLORS.emerald}
+          title={t.homeCategory}
+          subtitle={t.homeCategoryHint}
+          onPress={() => setHomeShowCategory(!homeShowCategory)}
+          showChevron={false}
+          divided
+          right={
+            <Switch
+              value={homeShowCategory}
+              onValueChange={setHomeShowCategory}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={homeShowCategory ? palette.primary : palette.surface}
+              accessibilityLabel={t.homeCategory}
+              testID="home-category-toggle"
+            />
+          }
+          testID="home-category-row"
+        />
+        <ListRow
+          icon="calendar-outline"
+          tint={COLORS.amber}
+          title={t.homeDues}
+          subtitle={t.homeDuesHint}
+          onPress={() => setHomeShowDues(!homeShowDues)}
+          showChevron={false}
+          divided
+          right={
+            <Switch
+              value={homeShowDues}
+              onValueChange={setHomeShowDues}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={homeShowDues ? palette.primary : palette.surface}
+              accessibilityLabel={t.homeDues}
+              testID="home-dues-toggle"
+            />
+          }
+          testID="home-dues-row"
         />
       </Card>
 

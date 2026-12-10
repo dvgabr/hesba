@@ -90,6 +90,9 @@ export default function HomeScreen() {
   const currency = usePreferencesStore((state) => state.currency);
   const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
   const toggleHideAmounts = usePreferencesStore((state) => state.toggleHideAmounts);
+  const homeShowTrend = usePreferencesStore((state) => state.homeShowTrend);
+  const homeShowCategory = usePreferencesStore((state) => state.homeShowCategory);
+  const homeShowDues = usePreferencesStore((state) => state.homeShowDues);
   const householdId = session?.householdId ?? null;
 
   // A session left open across midnight on the 1st kept showing the previous
@@ -376,14 +379,21 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <HomeSpendingTrend points={trendPoints} onViewAll={() => router.push('/(tabs)/expenses')} />
+      {homeShowTrend ? (
+        <HomeSpendingTrend
+          points={trendPoints}
+          onViewAll={() => router.push('/(tabs)/expenses')}
+        />
+      ) : null}
 
-      <HomeCategoryWidget
-        rows={categoryRows}
-        totalMinor={monthTotal}
-        otherMinor={otherCategoryMinor}
-        onViewAll={() => router.push('/(tabs)/expenses')}
-      />
+      {homeShowCategory ? (
+        <HomeCategoryWidget
+          rows={categoryRows}
+          totalMinor={monthTotal}
+          otherMinor={otherCategoryMinor}
+          onViewAll={() => router.push('/(tabs)/expenses')}
+        />
+      ) : null}
 
       <Card
         className="mb-3"
@@ -460,11 +470,13 @@ export default function HomeScreen() {
         </View>
       </Card>
 
-      <HomeDuesWidget
-        dues={dues}
-        onOpenDue={openDue}
-        onViewAll={() => router.push('/(tabs)/dues')}
-      />
+      {homeShowDues ? (
+        <HomeDuesWidget
+          dues={dues}
+          onOpenDue={openDue}
+          onViewAll={() => router.push('/(tabs)/dues')}
+        />
+      ) : null}
 
       <SectionHeader
         title={t.activeLists}

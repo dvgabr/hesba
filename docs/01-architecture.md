@@ -66,3 +66,12 @@ localization helpers; it only renders the JSON snapshot it is given.
   optional sections are printed; `hideAmounts` masks every amount.
 - Widgets need a development or production build (`npx expo prebuild` then
   `expo run:*` / `eas build`); Expo Go has no widget runtime.
+
+## Dashboard sections
+
+The home screen renders every section by default. Three preferences in the same
+store — `homeShowTrend`, `homeShowCategory`, `homeShowDues` — hide the spending
+trend chart, the category breakdown and the upcoming-dues list without touching
+any data, and the Settings screen exposes them under **Home screen**. They are
+saved with the other preferences and carried in JSON backups; backups written
+before the switches existed restore with every section visible.

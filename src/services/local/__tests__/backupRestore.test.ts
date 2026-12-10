@@ -52,6 +52,9 @@ describe('backup restore', () => {
           liveRates: true,
           widgetShowSavings: true,
           widgetShowZakat: true,
+          homeShowTrend: true,
+          homeShowCategory: true,
+          homeShowDues: true,
         },
       },
     );

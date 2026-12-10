@@ -393,6 +393,10 @@ export const backupPreferencesSchema = z.object({
   // Widget sections default to visible so older backups keep the full summary.
   widgetShowSavings: z.boolean().default(true),
   widgetShowZakat: z.boolean().default(true),
+  // Dashboard sections default to visible for the same reason.
+  homeShowTrend: z.boolean().default(true),
+  homeShowCategory: z.boolean().default(true),
+  homeShowDues: z.boolean().default(true),
 });
 
 export const backupSchema = z.object({

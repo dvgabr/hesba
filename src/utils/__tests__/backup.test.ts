@@ -93,6 +93,9 @@ const preferences = {
   liveRates: true,
   widgetShowSavings: true,
   widgetShowZakat: false,
+  homeShowTrend: true,
+  homeShowCategory: false,
+  homeShowDues: true,
 };
 
 describe('backup', () => {
@@ -115,11 +118,26 @@ describe('backup', () => {
     const legacyPreferences: Record<string, unknown> = { ...payload.preferences };
     delete legacyPreferences.widgetShowSavings;
     delete legacyPreferences.widgetShowZakat;
+    delete legacyPreferences.homeShowTrend;
+    delete legacyPreferences.homeShowCategory;
+    delete legacyPreferences.homeShowDues;
 
     const restored = parseBackup(JSON.stringify({ ...payload, preferences: legacyPreferences }));
 
     expect(restored.preferences.widgetShowSavings).toBe(true);
     expect(restored.preferences.widgetShowZakat).toBe(true);
+    expect(restored.preferences.homeShowTrend).toBe(true);
+    expect(restored.preferences.homeShowCategory).toBe(true);
+    expect(restored.preferences.homeShowDues).toBe(true);
+  });
+
+  it('round-trips the dashboard section switches', () => {
+    const payload = buildBackup(data(), { displayName: 'Ahmed', preferences }, now);
+    const restored = parseBackup(JSON.stringify(payload));
+
+    expect(restored.preferences.homeShowTrend).toBe(true);
+    expect(restored.preferences.homeShowCategory).toBe(false);
+    expect(restored.preferences.homeShowDues).toBe(true);
   });
 
   it('normalizes a restored backup without merging the seed catalog', () => {
@@ -176,6 +194,9 @@ describe('product notes in a backup', () => {
         liveRates: true,
         widgetShowSavings: true,
         widgetShowZakat: true,
+        homeShowTrend: true,
+        homeShowCategory: true,
+        homeShowDues: true,
       },
     });
     const parsed = parseBackup(JSON.stringify(backup));

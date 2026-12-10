@@ -314,6 +314,12 @@ export interface AppSettings {
   widgetShowSavings: boolean;
   /** Whether the device home-screen widget prints the remaining Zakat. */
   widgetShowZakat: boolean;
+  /** Home dashboard: the six-month spending chart. */
+  homeShowTrend: boolean;
+  /** Home dashboard: this month's spending per category. */
+  homeShowCategory: boolean;
+  /** Home dashboard: upcoming unpaid dues. */
+  homeShowDues: boolean;
 }
 
 export interface Session {

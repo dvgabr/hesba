@@ -68,6 +68,46 @@ describe('preferences store', () => {
     expect(usePreferencesStore.getState().widgetShowZakat).toBe(true);
   });
 
+  it('shows the dashboard sections by default and toggles them independently', () => {
+    expect(usePreferencesStore.getState().homeShowTrend).toBe(true);
+    expect(usePreferencesStore.getState().homeShowCategory).toBe(true);
+    expect(usePreferencesStore.getState().homeShowDues).toBe(true);
+
+    usePreferencesStore.getState().setHomeShowTrend(false);
+    expect(usePreferencesStore.getState().homeShowTrend).toBe(false);
+    expect(usePreferencesStore.getState().homeShowCategory).toBe(true);
+
+    usePreferencesStore.getState().setHomeShowCategory(false);
+    usePreferencesStore.getState().setHomeShowDues(false);
+    expect(usePreferencesStore.getState().homeShowCategory).toBe(false);
+    expect(usePreferencesStore.getState().homeShowDues).toBe(false);
+
+    usePreferencesStore.getState().setHomeShowTrend(true);
+    usePreferencesStore.getState().setHomeShowCategory(true);
+    usePreferencesStore.getState().setHomeShowDues(true);
+  });
+
+  it('keeps dashboard sections visible when a saved preference predates them', async () => {
+    usePreferencesStore.setState({
+      homeShowTrend: true,
+      homeShowCategory: true,
+      homeShowDues: true,
+    });
+    mockStore.set(
+      'family-expenses-preferences',
+      JSON.stringify({
+        state: { hideAmounts: false, liveRates: true, homeShowDues: false },
+        version: 0,
+      }),
+    );
+
+    await usePreferencesStore.persist.rehydrate();
+
+    expect(usePreferencesStore.getState().homeShowDues).toBe(false);
+    expect(usePreferencesStore.getState().homeShowTrend).toBe(true);
+    expect(usePreferencesStore.getState().homeShowCategory).toBe(true);
+  });
+
   it('restores a saved hide-amounts preference during hydration', async () => {
     usePreferencesStore.getState().setHideAmounts(false);
     mockStore.set(

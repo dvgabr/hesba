@@ -35,7 +35,12 @@ Verification levels:
    `hideAmounts` masks every figure. Remove the `android/` and `ios/` folders and
    run `npx expo prebuild --clean` once so the widget target and app group are
    generated.
+8. **Dashboard section switches:** preference tests cover the defaults, the
+   independent toggles and hydration of an older saved state; backup tests cover
+   the round trip and the visible-by-default fallback for backups written before
+   `homeShowTrend` / `homeShowCategory` / `homeShowDues` existed. The three
+   sections themselves are plain conditionals in `home.tsx`.
 
-Current recorded result: 59 suites / 424 tests passing, plus typecheck and lint
+Current recorded result: 59 suites / 427 tests passing, plus typecheck and lint
 passing. Real-device CSV sharing, restart persistence, native voice recognition
 and the native widget are not yet recorded as passing.

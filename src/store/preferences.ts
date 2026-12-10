@@ -14,6 +14,9 @@ interface PreferencesState extends AppSettings {
   setLiveRates: (liveRates: boolean) => void;
   setWidgetShowSavings: (show: boolean) => void;
   setWidgetShowZakat: (show: boolean) => void;
+  setHomeShowTrend: (show: boolean) => void;
+  setHomeShowCategory: (show: boolean) => void;
+  setHomeShowDues: (show: boolean) => void;
 }
 
 export const usePreferencesStore = create<PreferencesState>()(
@@ -29,6 +32,11 @@ export const usePreferencesStore = create<PreferencesState>()(
       // Settings still gets the complete summary.
       widgetShowSavings: true,
       widgetShowZakat: true,
+      // Dashboard sections are opt-out too, so the home screen keeps its
+      // original layout until the user hides something.
+      homeShowTrend: true,
+      homeShowCategory: true,
+      homeShowDues: true,
       setTheme: (theme) => set({ theme }),
       setCurrency: (currency) => set({ currency }),
       setLanguage: (language) => set({ language }),
@@ -37,6 +45,9 @@ export const usePreferencesStore = create<PreferencesState>()(
       setLiveRates: (liveRates) => set({ liveRates }),
       setWidgetShowSavings: (widgetShowSavings) => set({ widgetShowSavings }),
       setWidgetShowZakat: (widgetShowZakat) => set({ widgetShowZakat }),
+      setHomeShowTrend: (homeShowTrend) => set({ homeShowTrend }),
+      setHomeShowCategory: (homeShowCategory) => set({ homeShowCategory }),
+      setHomeShowDues: (homeShowDues) => set({ homeShowDues }),
     }),
     {
       name: 'family-expenses-preferences',
@@ -49,6 +60,9 @@ export const usePreferencesStore = create<PreferencesState>()(
         liveRates: state.liveRates,
         widgetShowSavings: state.widgetShowSavings,
         widgetShowZakat: state.widgetShowZakat,
+        homeShowTrend: state.homeShowTrend,
+        homeShowCategory: state.homeShowCategory,
+        homeShowDues: state.homeShowDues,
       }),
       merge: (persisted, current) => {
         const saved = (persisted as Partial<AppSettings> | undefined) ?? {};
@@ -63,6 +77,9 @@ export const usePreferencesStore = create<PreferencesState>()(
           // Older installs never stored these, so both sections stay visible.
           widgetShowSavings: saved.widgetShowSavings ?? current.widgetShowSavings,
           widgetShowZakat: saved.widgetShowZakat ?? current.widgetShowZakat,
+          homeShowTrend: saved.homeShowTrend ?? current.homeShowTrend,
+          homeShowCategory: saved.homeShowCategory ?? current.homeShowCategory,
+          homeShowDues: saved.homeShowDues ?? current.homeShowDues,
         };
       },
     },
