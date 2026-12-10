@@ -59,29 +59,7 @@
           "speechRecognitionPermission": "Allow Hesba to use speech recognition for voice quick add."
         }
       ],
-      "expo-sqlite",
-      [
-        "expo-widgets",
-        {
-          "enableAndroid": true,
-          "widgets": [
-            {
-              "name": "HesbaWidget",
-              "displayName": "Monthly summary",
-              "description": "This month's spending, plus your savings and Zakat.",
-              "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
-                "initialLayout": "./src/widgets/HesbaWidget.ios.tsx"
-              },
-              "android": {
-                "targetCellWidth": 4,
-                "targetCellHeight": 2,
-                "initialLayout": "./src/widgets/HesbaWidget.android.tsx"
-              }
-            }
-          ]
-        }
-      ]
+      "expo-sqlite"
     ],
     "extra": {
       "router": {

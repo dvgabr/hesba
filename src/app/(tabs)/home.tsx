@@ -22,7 +22,6 @@ import { ShoppingListCard } from '@/components/shopping';
 import { HomeCategoryWidget, HomeDuesWidget, HomeSpendingTrend } from '@/components/home';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
-import { useHomeWidget } from '@/features/widgets/useHomeWidget';
 import { useDues } from '@/features/dues/useDues';
 import { productDisplayName, suggestProducts } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
@@ -158,14 +157,6 @@ export default function HomeScreen() {
   );
   const monthTotal = sumMinor(purchases.map((purchase) => purchase.totalPriceMinor));
   const previousTotal = sumMinor(previousPurchases.map((purchase) => purchase.totalPriceMinor));
-  // Keep the device home-screen widget in step with the dashboard; the two
-  // Settings switches only decide which sections it prints.
-  useHomeWidget({
-    now,
-    spendingMinor: monthTotal,
-    savingsMinor: savings.totalMinor,
-    zakatMinor: zakat.currentCycle?.remainingMinor ?? zakat.breakdown.totalZakatDueMinor,
-  });
   const change = percentChange(monthTotal, previousTotal);
   const changeColor =
     change === undefined || change === 0

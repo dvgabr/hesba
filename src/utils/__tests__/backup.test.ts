@@ -91,8 +91,6 @@ const preferences = {
   language: 'ar' as const,
   hideAmounts: true,
   liveRates: true,
-  widgetShowSavings: true,
-  widgetShowZakat: false,
   homeShowTrend: true,
   homeShowCategory: false,
   homeShowDues: true,
@@ -107,25 +105,20 @@ describe('backup', () => {
     expect(restored.version).toBe(BACKUP_VERSION);
     expect(restored.profile.displayName).toBe('Ahmed');
     expect(restored.preferences.language).toBe('ar');
-    expect(restored.preferences.widgetShowZakat).toBe(false);
     expect(restored.data.shoppingLists).toHaveLength(1);
     expect(restored.data.savings[0]?.grams).toBe(5);
     expect(restored.data.dues[0]?.payments).toHaveLength(1);
   });
 
-  it('keeps the widget sections visible for backups written before them', () => {
+  it('keeps the dashboard sections visible for backups written before them', () => {
     const payload = buildBackup(data(), { displayName: 'Ahmed', preferences }, now);
     const legacyPreferences: Record<string, unknown> = { ...payload.preferences };
-    delete legacyPreferences.widgetShowSavings;
-    delete legacyPreferences.widgetShowZakat;
     delete legacyPreferences.homeShowTrend;
     delete legacyPreferences.homeShowCategory;
     delete legacyPreferences.homeShowDues;
 
     const restored = parseBackup(JSON.stringify({ ...payload, preferences: legacyPreferences }));
 
-    expect(restored.preferences.widgetShowSavings).toBe(true);
-    expect(restored.preferences.widgetShowZakat).toBe(true);
     expect(restored.preferences.homeShowTrend).toBe(true);
     expect(restored.preferences.homeShowCategory).toBe(true);
     expect(restored.preferences.homeShowDues).toBe(true);
@@ -192,8 +185,6 @@ describe('product notes in a backup', () => {
         language: 'en',
         hideAmounts: false,
         liveRates: true,
-        widgetShowSavings: true,
-        widgetShowZakat: true,
         homeShowTrend: true,
         homeShowCategory: true,
         homeShowDues: true,

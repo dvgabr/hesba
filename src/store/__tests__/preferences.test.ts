@@ -37,37 +37,6 @@ describe('preferences store', () => {
     expect(usePreferencesStore.getState().hideAmounts).toBe(false);
   });
 
-  it('shows both widget sections by default and toggles them independently', () => {
-    expect(usePreferencesStore.getState().widgetShowSavings).toBe(true);
-    expect(usePreferencesStore.getState().widgetShowZakat).toBe(true);
-
-    usePreferencesStore.getState().setWidgetShowSavings(false);
-    expect(usePreferencesStore.getState().widgetShowSavings).toBe(false);
-    expect(usePreferencesStore.getState().widgetShowZakat).toBe(true);
-
-    usePreferencesStore.getState().setWidgetShowZakat(false);
-    expect(usePreferencesStore.getState().widgetShowZakat).toBe(false);
-
-    usePreferencesStore.getState().setWidgetShowSavings(true);
-    usePreferencesStore.getState().setWidgetShowZakat(true);
-  });
-
-  it('keeps widget sections visible when a saved preference predates them', async () => {
-    usePreferencesStore.setState({ widgetShowSavings: true, widgetShowZakat: true });
-    mockStore.set(
-      'family-expenses-preferences',
-      JSON.stringify({
-        state: { hideAmounts: false, liveRates: true, widgetShowSavings: false },
-        version: 0,
-      }),
-    );
-
-    await usePreferencesStore.persist.rehydrate();
-
-    expect(usePreferencesStore.getState().widgetShowSavings).toBe(false);
-    expect(usePreferencesStore.getState().widgetShowZakat).toBe(true);
-  });
-
   it('shows the dashboard sections by default and toggles them independently', () => {
     expect(usePreferencesStore.getState().homeShowTrend).toBe(true);
     expect(usePreferencesStore.getState().homeShowCategory).toBe(true);

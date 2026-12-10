@@ -27,20 +27,12 @@ Verification levels:
    (the panel must offer **Open settings**) and recovery after enabling the
    permission. Browser support uses the Web Speech API; the blocked-browser
    message was verified with `navigator.permissions` stubbed to `denied`.
-7. **Home screen widget:** `buildHomeWidgetProps` is unit tested for currency
-   formatting, hidden amounts and disabled sections. The native widget itself
-   (`expo-widgets`) only exists in a development or production build: add it from
-   the device widget gallery, then check that changing spending, savings, Zakat,
-   the currency, the language and both Settings switches refreshes it, and that
-   `hideAmounts` masks every figure. Remove the `android/` and `ios/` folders and
-   run `npx expo prebuild --clean` once so the widget target and app group are
-   generated.
-8. **Dashboard section switches:** preference tests cover the defaults, the
+7. **Dashboard section switches:** preference tests cover the defaults, the
    independent toggles and hydration of an older saved state; backup tests cover
    the round trip and the visible-by-default fallback for backups written before
    `homeShowTrend` / `homeShowCategory` / `homeShowDues` existed. The three
    sections themselves are plain conditionals in `home.tsx`.
 
-Current recorded result: 59 suites / 427 tests passing, plus typecheck and lint
-passing. Real-device CSV sharing, restart persistence, native voice recognition
-and the native widget are not yet recorded as passing.
+Current recorded result: 58 suites / 421 tests passing, plus typecheck and lint
+passing. Real-device CSV sharing, restart persistence and native voice
+recognition are not yet recorded as passing.

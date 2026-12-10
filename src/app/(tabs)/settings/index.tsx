@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Platform, Switch, View } from 'react-native';
+import { ActivityIndicator, Alert, Switch, View } from 'react-native';
 
 import {
   AppText,
@@ -53,14 +53,10 @@ export default function SettingsScreen() {
   const language = usePreferencesStore((state) => state.language);
   const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
   const liveRates = usePreferencesStore((state) => state.liveRates);
-  const widgetShowSavings = usePreferencesStore((state) => state.widgetShowSavings);
-  const widgetShowZakat = usePreferencesStore((state) => state.widgetShowZakat);
   const homeShowTrend = usePreferencesStore((state) => state.homeShowTrend);
   const homeShowCategory = usePreferencesStore((state) => state.homeShowCategory);
   const homeShowDues = usePreferencesStore((state) => state.homeShowDues);
   const setLiveRates = usePreferencesStore((state) => state.setLiveRates);
-  const setWidgetShowSavings = usePreferencesStore((state) => state.setWidgetShowSavings);
-  const setWidgetShowZakat = usePreferencesStore((state) => state.setWidgetShowZakat);
   const setHomeShowTrend = usePreferencesStore((state) => state.setHomeShowTrend);
   const setHomeShowCategory = usePreferencesStore((state) => state.setHomeShowCategory);
   const setHomeShowDues = usePreferencesStore((state) => state.setHomeShowDues);
@@ -125,8 +121,6 @@ export default function SettingsScreen() {
         language,
         hideAmounts,
         liveRates,
-        widgetShowSavings,
-        widgetShowZakat,
         homeShowTrend,
         homeShowCategory,
         homeShowDues,
@@ -150,8 +144,6 @@ export default function SettingsScreen() {
           language,
           hideAmounts,
           liveRates,
-          widgetShowSavings,
-          widgetShowZakat,
           homeShowTrend,
           homeShowCategory,
           homeShowDues,
@@ -173,8 +165,6 @@ export default function SettingsScreen() {
       setCurrency(backup.preferences.currency);
       setLanguage(backup.preferences.language);
       setHideAmounts(backup.preferences.hideAmounts);
-      setWidgetShowSavings(backup.preferences.widgetShowSavings);
-      setWidgetShowZakat(backup.preferences.widgetShowZakat);
       setHomeShowTrend(backup.preferences.homeShowTrend);
       setHomeShowCategory(backup.preferences.homeShowCategory);
       setHomeShowDues(backup.preferences.homeShowDues);
@@ -473,61 +463,6 @@ export default function SettingsScreen() {
           testID="home-dues-row"
         />
       </Card>
-
-      {/* Widgets only exist in a native build; the switches are dead UI on the web. */}
-      {Platform.OS === 'web' ? null : (
-        <>
-          <AppText variant="label" muted className="mb-2 ms-1">
-            {t.widgetSection}
-          </AppText>
-          <Card className="mb-4" padded={false} tint={COLORS.golden}>
-            <ListRow
-              icon="wallet-outline"
-              tint={COLORS.golden}
-              title={t.widgetSavings}
-              subtitle={t.widgetSavingsHint}
-              onPress={() => setWidgetShowSavings(!widgetShowSavings)}
-              showChevron={false}
-              right={
-                <Switch
-                  value={widgetShowSavings}
-                  onValueChange={setWidgetShowSavings}
-                  trackColor={{ false: palette.border, true: `${palette.primary}88` }}
-                  thumbColor={widgetShowSavings ? palette.primary : palette.surface}
-                  accessibilityLabel={t.widgetSavings}
-                  testID="widget-savings-toggle"
-                />
-              }
-              testID="widget-savings-row"
-            />
-            <ListRow
-              icon="moon-outline"
-              tint={COLORS.violet}
-              title={t.widgetZakat}
-              subtitle={t.widgetZakatHint}
-              onPress={() => setWidgetShowZakat(!widgetShowZakat)}
-              showChevron={false}
-              divided
-              right={
-                <Switch
-                  value={widgetShowZakat}
-                  onValueChange={setWidgetShowZakat}
-                  trackColor={{ false: palette.border, true: `${palette.primary}88` }}
-                  thumbColor={widgetShowZakat ? palette.primary : palette.surface}
-                  accessibilityLabel={t.widgetZakat}
-                  testID="widget-zakat-toggle"
-                />
-              }
-              testID="widget-zakat-row"
-            />
-            <View className="px-4 pb-3 pt-1">
-              <AppText variant="caption" muted className="text-[11px]">
-                {t.widgetAddHint}
-              </AppText>
-            </View>
-          </Card>
-        </>
-      )}
 
       <AppText variant="label" muted className="mb-2 ms-1">
         {t.categories}
