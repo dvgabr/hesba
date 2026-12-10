@@ -44,7 +44,15 @@ describe('backup restore', () => {
       },
       {
         displayName: 'Ahmed',
-        preferences: { theme: 'dark', currency: 'EGP', language: 'ar', hideAmounts: true, liveRates: true },
+        preferences: {
+          theme: 'dark',
+          currency: 'EGP',
+          language: 'ar',
+          hideAmounts: true,
+          liveRates: true,
+          showSavingsOnHome: true,
+          showZakatOnHome: true,
+        },
       },
     );
 

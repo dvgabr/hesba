@@ -53,7 +53,11 @@ export default function SettingsScreen() {
   const language = usePreferencesStore((state) => state.language);
   const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
   const liveRates = usePreferencesStore((state) => state.liveRates);
+  const showSavingsOnHome = usePreferencesStore((state) => state.showSavingsOnHome);
+  const showZakatOnHome = usePreferencesStore((state) => state.showZakatOnHome);
   const setLiveRates = usePreferencesStore((state) => state.setLiveRates);
+  const setShowSavingsOnHome = usePreferencesStore((state) => state.setShowSavingsOnHome);
+  const setShowZakatOnHome = usePreferencesStore((state) => state.setShowZakatOnHome);
   const setTheme = usePreferencesStore((state) => state.setTheme);
   const setHideAmounts = usePreferencesStore((state) => state.setHideAmounts);
   const setCurrency = usePreferencesStore((state) => state.setCurrency);
@@ -109,7 +113,15 @@ export default function SettingsScreen() {
   const exportData = async () => {
     setExporting(true);
     try {
-      await exportAllDataCsv(displayName, { theme, currency, language, hideAmounts, liveRates });
+      await exportAllDataCsv(displayName, {
+        theme,
+        currency,
+        language,
+        hideAmounts,
+        liveRates,
+        showSavingsOnHome,
+        showZakatOnHome,
+      });
       Alert.alert(t.exportCsv, t.exportSuccess);
     } catch (error) {
       Alert.alert(t.exportCsv, friendlyError(error, t.exportError, t.errors));
@@ -123,7 +135,15 @@ export default function SettingsScreen() {
     try {
       await exportFullBackup({
         displayName,
-        preferences: { theme, currency, language, hideAmounts, liveRates },
+        preferences: {
+          theme,
+          currency,
+          language,
+          hideAmounts,
+          liveRates,
+          showSavingsOnHome,
+          showZakatOnHome,
+        },
       });
       Alert.alert(t.fullBackup, t.backupExportSuccess);
     } catch (error) {
@@ -141,6 +161,8 @@ export default function SettingsScreen() {
       setCurrency(backup.preferences.currency);
       setLanguage(backup.preferences.language);
       setHideAmounts(backup.preferences.hideAmounts);
+      setShowSavingsOnHome(backup.preferences.showSavingsOnHome);
+      setShowZakatOnHome(backup.preferences.showZakatOnHome);
       const restoredName = backup.profile.displayName.trim();
       if (restoredName) {
         await setDisplayName(restoredName);
@@ -369,6 +391,49 @@ export default function SettingsScreen() {
             />
           }
           testID="hide-amounts-row"
+        />
+      </Card>
+
+      <AppText variant="label" muted className="mb-2 ms-1">
+        {t.homeScreen}
+      </AppText>
+      <Card className="mb-4" padded={false} tint={COLORS.golden}>
+        <ListRow
+          icon="wallet-outline"
+          tint={COLORS.golden}
+          title={t.homeSavingsCard}
+          subtitle={t.homeSavingsCardHint}
+          onPress={() => setShowSavingsOnHome(!showSavingsOnHome)}
+          showChevron={false}
+          right={
+            <Switch
+              value={showSavingsOnHome}
+              onValueChange={setShowSavingsOnHome}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={showSavingsOnHome ? palette.primary : palette.surface}
+              accessibilityLabel={t.homeSavingsCard}
+            />
+          }
+          testID="home-savings-toggle"
+        />
+        <ListRow
+          icon="moon-outline"
+          tint={COLORS.violet}
+          title={t.homeZakatCard}
+          subtitle={t.homeZakatCardHint}
+          onPress={() => setShowZakatOnHome(!showZakatOnHome)}
+          showChevron={false}
+          divided
+          right={
+            <Switch
+              value={showZakatOnHome}
+              onValueChange={setShowZakatOnHome}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={showZakatOnHome ? palette.primary : palette.surface}
+              accessibilityLabel={t.homeZakatCard}
+            />
+          }
+          testID="home-zakat-toggle"
         />
       </Card>
 

@@ -19,9 +19,14 @@ import {
   StatePanel,
 } from '@/components/common';
 import { ShoppingListCard } from '@/components/shopping';
+import { HomeCategoryWidget, HomeDuesWidget, HomeSpendingTrend } from '@/components/home';
+import { useCategories } from '@/features/categories/useCategories';
+import { categoryName } from '@/features/categories/repository';
+import { useDues } from '@/features/dues/useDues';
 import { productDisplayName, suggestProducts } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
 import { useMonthlyPurchases } from '@/features/purchases/useMonthlyPurchases';
+import { usePurchasesInRange } from '@/features/purchases/usePurchasesInRange';
 import { useRecentPurchases } from '@/features/purchases/useRecentPurchases';
 import { useSavings } from '@/features/savings/useSavings';
 import { useShoppingLists } from '@/features/shopping-lists/useShoppingLists';
@@ -34,7 +39,7 @@ import { useStrings, useLanguage } from '@/hooks/useStrings';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { COLORS } from '@/theme';
 import { unitLabel } from '@/constants/units';
-import { formatDate, previousMonth } from '@/utils/dates';
+import { formatDate, monthKeysBack, previousMonth } from '@/utils/dates';
 import {
   MASKED_AMOUNT,
   formatMoney,
@@ -42,8 +47,10 @@ import {
   percentChange,
   sumMinor,
 } from '@/utils/money';
+import { aggregateByMonth, topCategoryTotals } from '@/utils/prices';
+import { dueDetailHref } from '@/utils/navigation';
 import { savingsValuation } from '@/utils/savings';
-import type { ShoppingList } from '@/types';
+import type { Due, ShoppingList } from '@/types';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
 
@@ -82,6 +89,8 @@ export default function HomeScreen() {
   const currency = usePreferencesStore((state) => state.currency);
   const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
   const toggleHideAmounts = usePreferencesStore((state) => state.toggleHideAmounts);
+  const showSavingsOnHome = usePreferencesStore((state) => state.showSavingsOnHome);
+  const showZakatOnHome = usePreferencesStore((state) => state.showZakatOnHome);
   const householdId = session?.householdId ?? null;
 
   // A session left open across midnight on the 1st kept showing the previous
@@ -110,9 +119,26 @@ export default function HomeScreen() {
   const { dashboard: zakat } = useZakatDashboard();
   const { rates } = useRates();
   const { prices: market } = useIsagha();
+  const { dues } = useDues(householdId);
+  const { categories } = useCategories(householdId);
   const savings = useMemo(
     () => savingsValuation(savingsAssets, currency, rates, market),
     [savingsAssets, currency, rates, market],
+  );
+
+  // The hero card compares this month with the previous one; the trend widget
+  // needs the five months before that too, in a single range read.
+  const trendWindow = useMemo(
+    () => ({
+      start: new Date(thisYear, thisMonth - 6, 1).getTime(),
+      end: new Date(thisYear, thisMonth + 1, 1).getTime(),
+    }),
+    [thisYear, thisMonth],
+  );
+  const { purchases: trendPurchases } = usePurchasesInRange(
+    householdId,
+    trendWindow.start,
+    trendWindow.end,
   );
 
   const recentProducts = useMemo(
@@ -137,6 +163,45 @@ export default function HomeScreen() {
       : change > 0
         ? palette.danger
         : palette.success;
+
+  const categoryById = useMemo(
+    () => new Map(categories.map((category) => [category.id, category])),
+    [categories],
+  );
+  const categoryRows = useMemo(
+    () =>
+      topCategoryTotals(purchases, 3).flatMap(({ categoryId, totalMinor }) => {
+        const category = categoryById.get(categoryId);
+        if (!category) return [];
+        return [
+          {
+            key: categoryId,
+            name: categoryName(category, language),
+            totalMinor,
+            color: category.color,
+          },
+        ];
+      }),
+    [purchases, categoryById, language],
+  );
+  const shownCategoryMinor = categoryRows.reduce((total, row) => total + row.totalMinor, 0);
+  const otherCategoryMinor = Math.max(0, monthTotal - shownCategoryMinor);
+
+  const trendPoints = useMemo(() => {
+    const totals = new Map(
+      aggregateByMonth(trendPurchases).map((row) => [row.key, row.totalMinor]),
+    );
+    return monthKeysBack(6, new Date(thisYear, thisMonth - 1, 15)).map((key) => ({
+      key,
+      year: Number(key.slice(0, 4)),
+      month: Number(key.slice(5, 7)),
+      totalMinor: totals.get(key) ?? 0,
+    }));
+  }, [trendPurchases, thisYear, thisMonth]);
+
+  const openDue = useCallback((due: Due) => {
+    router.push(dueDetailHref(due.id));
+  }, []);
 
   const openList = useCallback((list: ShoppingList) => {
     router.push({ pathname: '/list/[id]', params: { id: list.id } });
@@ -304,80 +369,99 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <Card
-        className="mb-3"
-        tint={COLORS.golden}
-        onPress={() => router.push('/(tabs)/savings')}
-        testID="home-savings"
-      >
-        <View className="flex-row items-center gap-3">
-          <IconBadge icon="wallet-outline" color={COLORS.golden} size="lg" />
-          <View className="min-w-0 flex-1">
-            <AppText variant="caption" muted className="text-[11px]">
-              {t.totalSavings}
-            </AppText>
-            <AppText
-              variant="heading"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-            >
-              {hideAmounts ? MASKED_AMOUNT : formatMoney(savings.totalMinor, currency)}
-            </AppText>
-            <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
-              {savings.count === 0
-                ? t.noSavingsHint
-                : hideAmounts
-                  ? t.amountsHidden
-                  : savings.currencies
-                      .map((entry) => formatMoneyCompact(entry.totalMinor, entry.currency))
-                      .join(' · ')}
-            </AppText>
-          </View>
-          <Ionicons
-            name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
-            size={17}
-            color={palette.textMuted}
-          />
-        </View>
-      </Card>
+      <HomeSpendingTrend points={trendPoints} onViewAll={() => router.push('/(tabs)/expenses')} />
 
-      <Card
-        className="mb-6"
-        tint={COLORS.violet}
-        onPress={() => router.push('/(tabs)/zakat')}
-        testID="home-zakat"
-      >
-        <View className="flex-row items-center gap-3">
-          <IconBadge icon="moon-outline" color={COLORS.violet} size="lg" />
-          <View className="min-w-0 flex-1">
-            <AppText variant="caption" muted className="text-[11px]">
-              {zt.zakat}
-            </AppText>
-            <AppText
-              variant="heading"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-            >
-              {hideAmounts
-                ? MASKED_AMOUNT
-                : formatMoney(
-                    zakat.currentCycle?.remainingMinor ?? zakat.breakdown.totalZakatDueMinor,
-                    currency,
-                  )}
-            </AppText>
-            <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
-              {zakat.currentCycle ? zt.remaining : zt.noCurrentCycleHint}
-            </AppText>
+      <HomeCategoryWidget
+        rows={categoryRows}
+        totalMinor={monthTotal}
+        otherMinor={otherCategoryMinor}
+        onViewAll={() => router.push('/(tabs)/expenses')}
+      />
+
+      {showSavingsOnHome ? (
+        <Card
+          className="mb-3"
+          tint={COLORS.golden}
+          onPress={() => router.push('/(tabs)/savings')}
+          testID="home-savings"
+        >
+          <View className="flex-row items-center gap-3">
+            <IconBadge icon="wallet-outline" color={COLORS.golden} size="lg" />
+            <View className="min-w-0 flex-1">
+              <AppText variant="caption" muted className="text-[11px]">
+                {t.totalSavings}
+              </AppText>
+              <AppText
+                variant="heading"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {hideAmounts ? MASKED_AMOUNT : formatMoney(savings.totalMinor, currency)}
+              </AppText>
+              <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
+                {savings.count === 0
+                  ? t.noSavingsHint
+                  : hideAmounts
+                    ? t.amountsHidden
+                    : savings.currencies
+                        .map((entry) => formatMoneyCompact(entry.totalMinor, entry.currency))
+                        .join(' · ')}
+              </AppText>
+            </View>
+            <Ionicons
+              name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
+              size={17}
+              color={palette.textMuted}
+            />
           </View>
-          <Ionicons
-            name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
-            size={17}
-            color={palette.textMuted}
-          />
-        </View>
-      </Card>
+        </Card>
+      ) : null}
+
+      {showZakatOnHome ? (
+        <Card
+          className="mb-6"
+          tint={COLORS.violet}
+          onPress={() => router.push('/(tabs)/zakat')}
+          testID="home-zakat"
+        >
+          <View className="flex-row items-center gap-3">
+            <IconBadge icon="moon-outline" color={COLORS.violet} size="lg" />
+            <View className="min-w-0 flex-1">
+              <AppText variant="caption" muted className="text-[11px]">
+                {zt.zakat}
+              </AppText>
+              <AppText
+                variant="heading"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {hideAmounts
+                  ? MASKED_AMOUNT
+                  : formatMoney(
+                      zakat.currentCycle?.remainingMinor ?? zakat.breakdown.totalZakatDueMinor,
+                      currency,
+                    )}
+              </AppText>
+              <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
+                {zakat.currentCycle ? zt.remaining : zt.noCurrentCycleHint}
+              </AppText>
+            </View>
+            <Ionicons
+              name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
+              size={17}
+              color={palette.textMuted}
+            />
+          </View>
+        </Card>
+      ) : null}
+
+      <HomeDuesWidget
+        dues={dues}
+        onOpenDue={openDue}
+        onViewAll={() => router.push('/(tabs)/dues')}
+      />
 
       <SectionHeader
         title={t.activeLists}

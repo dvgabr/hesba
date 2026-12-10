@@ -138,8 +138,7 @@ export function matchesDueFilters(due: Due, filters: DueFilters, now = Date.now(
   return true;
 }
 
-/** Groups filtered records by person and shows the outstanding balance per person. */
-export function groupDuesByPerson(dues: readonly Due[], now = Date.now()): PersonDueSummary[] {
+/** Groups filtered records by person and shows the outstanding balance per person. */export function groupDuesByPerson(dues: readonly Due[], now = Date.now()): PersonDueSummary[] {
   const groups = new Map<string, PersonDueSummary>();
 
   for (const due of dues) {
@@ -170,4 +169,41 @@ export function groupDuesByPerson(dues: readonly Due[], now = Date.now()): Perso
     }
     return compareText(a.person, b.person);
   });
+}
+
+export interface OpenDue {
+  due: Due;
+  summary: DueSummary;
+}
+
+/**
+ * Money the household still has to pay, nearest deadline first.
+ *
+ * The home widget shows only payables: receivables are money coming in, and a
+ * dashboard "upcoming payments" list should not mix the two directions. Undated
+ * dues come last, because they cannot be "upcoming".
+ */
+export function upcomingPayables(
+  dues: readonly Due[],
+  now = Date.now(),
+  limit = 3,
+): OpenDue[] {
+  return dues
+    .filter((due) => due.type === 'payable')
+    .map((due) => ({ due, summary: dueSummary(due, now) }))
+    .filter((row) => row.summary.remainingMinor > 0)
+    .sort((a, b) => {
+      const left = dueDateTime(a.due.dueDate) ?? Number.POSITIVE_INFINITY;
+      const right = dueDateTime(b.due.dueDate) ?? Number.POSITIVE_INFINITY;
+      if (left !== right) return left - right;
+      return compareText(a.due.person, b.due.person);
+    })
+    .slice(0, limit);
+}
+
+/** Outstanding across every open payable, independent of the widget's limit. */
+export function payableOutstandingMinor(dues: readonly Due[], now = Date.now()): number {
+  return dues
+    .filter((due) => due.type === 'payable')
+    .reduce((total, due) => total + dueSummary(due, now).remainingMinor, 0);
 }

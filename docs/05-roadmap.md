@@ -6,6 +6,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 - Expo 58 + TypeScript strict + NativeWind + Expo Router + EAS config
 - Root drawer with links to every section and quick actions, while bottom tabs keep the main screens
 - Local profile, one free-text name field, theme/currency preferences
+- Settings can hide the savings and Zakat shortcut cards on Home; the choice survives restarts and backups
 - Domain types, Zod schemas, money/date/price/search/chart utilities + tests
 
 ## Shopping lists and catalog `[x]`
@@ -19,6 +20,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 - Idempotent purchase finalization, immutable history and price statistics
 - Expenses dashboard with line, donut and bar charts plus top products
 - Working price history chart on product detail
+- Home widgets for the six-month spending trend and this month's top categories
 
 ## Device-only conversion `[x]`
 - Removed Firebase, auth, households, push notifications, NetInfo and sync code
@@ -34,6 +36,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 - Home privacy toggle masks monetary values across dashboard cards
 - Privacy screen explaining on-device storage, optional public rate calls, support contacts and a dedication section
 - Payable/receivable dues with partial and full payments, filters, per-person balances and payment history
+- Home widget listing the next open payables and the total still owed
 - Dues and savings included in the CSV export
 
 ## Quick add `[x]`

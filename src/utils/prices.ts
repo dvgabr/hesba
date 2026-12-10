@@ -141,6 +141,30 @@ export function aggregateByCategory<T extends { categoryId: string; totalPriceMi
   return totals;
 }
 
+export interface CategoryTotal {
+  categoryId: string;
+  totalMinor: number;
+}
+
+/**
+ * Categories that carry spending, biggest first. A home widget shows a handful
+ * of rows, so zero-spend categories are dropped instead of padded in.
+ */
+export function topCategoryTotals<T extends { categoryId: string; totalPriceMinor: number }>(
+  records: readonly T[],
+  limit = 3,
+): CategoryTotal[] {
+  const totals = new Map<string, number>();
+  for (const record of records) {
+    totals.set(record.categoryId, (totals.get(record.categoryId) ?? 0) + record.totalPriceMinor);
+  }
+  return [...totals.entries()]
+    .filter(([, totalMinor]) => totalMinor > 0)
+    .map(([categoryId, totalMinor]) => ({ categoryId, totalMinor }))
+    .sort((a, b) => b.totalMinor - a.totalMinor)
+    .slice(0, limit);
+}
+
 export interface MonthlyTotal {
   key: string;
   totalMinor: number;

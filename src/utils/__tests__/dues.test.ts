@@ -5,7 +5,9 @@ import {
   groupDuesByPerson,
   matchesDueFilters,
   paidMinor,
+  payableOutstandingMinor,
   sortDues,
+  upcomingPayables,
 } from '../dues';
 
 const NOW = new Date('2026-12-04T12:00:00').getTime();
@@ -157,5 +159,58 @@ describe('dues helpers', () => {
     ];
 
     expect(sortDues(rows, NOW).map((row) => row.id)).toEqual(['soon', 'far', 'none', 'paid']);
+  });
+});
+
+describe('home due widgets', () => {
+  it('lists only open payables, nearest deadline first', () => {
+    const rows = [
+      due({ id: 'income', type: 'receivable', person: 'Employer', amountMinor: 500_000 }),
+      due({
+        id: 'paid',
+        type: 'payable',
+        person: 'Paid shop',
+        amountMinor: 10_000,
+        dueDate: '2026-12-02',
+        payments: [{ id: 'p', amountMinor: 10_000, paidAt: NOW, createdAt: NOW }],
+      }),
+      due({ id: 'far', type: 'payable', person: 'Bank', amountMinor: 30_000, dueDate: '2027-01-01' }),
+      due({ id: 'soon', type: 'payable', person: 'Landlord', amountMinor: 20_000, dueDate: '2026-12-06' }),
+      due({ id: 'none', type: 'payable', person: 'Family', amountMinor: 5_000 }),
+    ];
+
+    const visible = upcomingPayables(rows, NOW);
+    expect(visible.map((row) => row.due.id)).toEqual(['soon', 'far', 'none']);
+    expect(visible.map((row) => row.summary.isOverdue)).toEqual([false, false, false]);
+  });
+
+  it('keeps an overdue payment at the top and respects the limit', () => {
+    const rows = [
+      due({ id: 'a', type: 'payable', person: 'A', amountMinor: 1_000, dueDate: '2026-12-01' }),
+      due({ id: 'b', type: 'payable', person: 'B', amountMinor: 1_000, dueDate: '2026-12-02' }),
+      due({ id: 'c', type: 'payable', person: 'C', amountMinor: 1_000, dueDate: '2026-12-03' }),
+      due({ id: 'd', type: 'payable', person: 'D', amountMinor: 1_000 }),
+    ];
+
+    const visible = upcomingPayables(rows, NOW, 2);
+    expect(visible.map((row) => row.due.id)).toEqual(['a', 'b']);
+    expect(visible[0]?.summary.isOverdue).toBe(true);
+  });
+
+  it('sums every open payable, including partial payments', () => {
+    const rows = [
+      due({
+        id: 'partial',
+        type: 'payable',
+        person: 'Shop',
+        amountMinor: 100_000,
+        payments: [{ id: 'p', amountMinor: 25_000, paidAt: NOW, createdAt: NOW }],
+      }),
+      due({ id: 'open', type: 'payable', person: 'Bank', amountMinor: 50_000 }),
+      due({ id: 'done', type: 'payable', person: 'Paid', amountMinor: 10_000, payments: [{ id: 'p2', amountMinor: 10_000, paidAt: NOW, createdAt: NOW }] }),
+      due({ id: 'in', type: 'receivable', person: 'Employer', amountMinor: 999_000 }),
+    ];
+
+    expect(payableOutstandingMinor(rows, NOW)).toBe(125_000);
   });
 });

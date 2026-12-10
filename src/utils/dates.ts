@@ -187,3 +187,27 @@ export function formatMonthYear(
 ): string {
   return monthFormatter(language).format(new Date(Date.UTC(year, month - 1, 1)));
 }
+
+const monthShortFormatters = new Map<Language, Intl.DateTimeFormat>();
+
+function monthShortFormatter(language: Language): Intl.DateTimeFormat {
+  const cached = monthShortFormatters.get(language);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat(DATE_LOCALE[language], {
+    month: 'short',
+    // Same reason as the long heading: the input is a calendar month, not a
+    // moment, so a UTC date must not shift a month back locally.
+    timeZone: 'UTC',
+  });
+  monthShortFormatters.set(language, formatter);
+  return formatter;
+}
+
+/** Short localized month label for compact charts ("Dec" / "ديسمبر"). */
+export function formatMonthShort(
+  year: number,
+  month: number,
+  language: Language = activeLanguage,
+): string {
+  return monthShortFormatter(language).format(new Date(Date.UTC(year, month - 1, 1)));
+}

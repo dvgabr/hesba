@@ -1,5 +1,6 @@
 import {
   formatDate,
+  formatMonthShort,
   formatMonthYear,
   formatTime,
   gregorianMonthGrid,
@@ -94,6 +95,12 @@ describe('calendar grid', () => {
   it('formats a month heading in the active language', () => {
     expect(formatMonthYear(2026, 12, 'en')).toBe('December 2026');
     expect(formatMonthYear(2026, 12, 'ar')).toContain('٢٠٢٦');
+  });
+
+  it('formats a short month label for compact charts', () => {
+    expect(formatMonthShort(2026, 12, 'en')).toBe('Dec');
+    expect(formatMonthShort(2026, 7, 'en')).toBe('Jul');
+    expect(formatMonthShort(2026, 12, 'ar').length).toBeGreaterThan(0);
   });
 
   it('builds today as a local calendar day', () => {

@@ -4,6 +4,7 @@ import {
   calculatePriceStatistics,
   normalizePricePoint,
   priceChartPoints,
+  topCategoryTotals,
   topProducts,
 } from '@/utils/prices';
 
@@ -110,5 +111,31 @@ describe('price statistics across units', () => {
     expect(stats.unit).toBeUndefined();
     expect(stats.units).toEqual([]);
     expect(stats.averageMinor).toBeUndefined();
+  });
+});
+
+describe('top category totals', () => {
+  it('merges categories and returns the biggest first', () => {
+    const rows = [
+      { categoryId: 'veg', totalPriceMinor: 3_000 },
+      { categoryId: 'meat', totalPriceMinor: 9_000 },
+      { categoryId: 'veg', totalPriceMinor: 1_000 },
+      { categoryId: 'bakery', totalPriceMinor: 500 },
+    ];
+
+    expect(topCategoryTotals(rows, 2)).toEqual([
+      { categoryId: 'meat', totalMinor: 9_000 },
+      { categoryId: 'veg', totalMinor: 4_000 },
+    ]);
+  });
+
+  it('drops categories with no spend and handles an empty month', () => {
+    expect(topCategoryTotals([], 3)).toEqual([]);
+    expect(
+      topCategoryTotals([
+        { categoryId: 'zero', totalPriceMinor: 0 },
+        { categoryId: 'used', totalPriceMinor: 100 },
+      ]),
+    ).toEqual([{ categoryId: 'used', totalMinor: 100 }]);
   });
 });

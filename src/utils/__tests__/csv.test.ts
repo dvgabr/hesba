@@ -100,6 +100,8 @@ describe('buildAllDataCsv', () => {
       language: 'ar',
       hideAmounts: true,
       liveRates: true,
+      showSavingsOnHome: true,
+      showZakatOnHome: true,
     });
 
     expect(csv).toContain('# preferences');

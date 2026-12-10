@@ -85,7 +85,15 @@ function data(): LocalData {
   };
 }
 
-const preferences = { theme: 'dark' as const, currency: 'EGP' as const, language: 'ar' as const, hideAmounts: true, liveRates: true };
+const preferences = {
+  theme: 'dark' as const,
+  currency: 'EGP' as const,
+  language: 'ar' as const,
+  hideAmounts: true,
+  liveRates: true,
+  showSavingsOnHome: true,
+  showZakatOnHome: false,
+};
 
 describe('backup', () => {
   it('round-trips the whole database through JSON', () => {
@@ -96,6 +104,7 @@ describe('backup', () => {
     expect(restored.version).toBe(BACKUP_VERSION);
     expect(restored.profile.displayName).toBe('Ahmed');
     expect(restored.preferences.language).toBe('ar');
+    expect(restored.preferences.showZakatOnHome).toBe(false);
     expect(restored.data.shoppingLists).toHaveLength(1);
     expect(restored.data.savings[0]?.grams).toBe(5);
     expect(restored.data.dues[0]?.payments).toHaveLength(1);
@@ -147,7 +156,15 @@ describe('product notes in a backup', () => {
     source.products = [{ ...product, notes: 'buy the 5 kg bag' }];
     const backup = buildBackup(source, {
       displayName: 'Ahmed',
-      preferences: { theme: 'light', currency: 'EGP', language: 'en', hideAmounts: false, liveRates: true },
+      preferences: {
+        theme: 'light',
+        currency: 'EGP',
+        language: 'en',
+        hideAmounts: false,
+        liveRates: true,
+        showSavingsOnHome: true,
+        showZakatOnHome: true,
+      },
     });
     const parsed = parseBackup(JSON.stringify(backup));
     expect(backupToLocalData(parsed).products[0]!.notes).toBe('buy the 5 kg bag');
