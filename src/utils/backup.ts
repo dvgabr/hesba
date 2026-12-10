@@ -391,6 +391,8 @@ export const backupPreferencesSchema = z.object({
   // Backups written before the switch existed keep live rates on.
   liveRates: z.boolean().default(true),
   // Dashboard sections default to visible for the same reason.
+  homeShowSavings: z.boolean().default(true),
+  homeShowZakat: z.boolean().default(true),
   homeShowTrend: z.boolean().default(true),
   homeShowCategory: z.boolean().default(true),
   homeShowDues: z.boolean().default(true),

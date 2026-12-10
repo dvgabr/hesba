@@ -56,10 +56,14 @@ export default function SettingsScreen() {
   const homeShowTrend = usePreferencesStore((state) => state.homeShowTrend);
   const homeShowCategory = usePreferencesStore((state) => state.homeShowCategory);
   const homeShowDues = usePreferencesStore((state) => state.homeShowDues);
+  const homeShowSavings = usePreferencesStore((state) => state.homeShowSavings);
+  const homeShowZakat = usePreferencesStore((state) => state.homeShowZakat);
   const setLiveRates = usePreferencesStore((state) => state.setLiveRates);
   const setHomeShowTrend = usePreferencesStore((state) => state.setHomeShowTrend);
   const setHomeShowCategory = usePreferencesStore((state) => state.setHomeShowCategory);
   const setHomeShowDues = usePreferencesStore((state) => state.setHomeShowDues);
+  const setHomeShowSavings = usePreferencesStore((state) => state.setHomeShowSavings);
+  const setHomeShowZakat = usePreferencesStore((state) => state.setHomeShowZakat);
   const setTheme = usePreferencesStore((state) => state.setTheme);
   const setHideAmounts = usePreferencesStore((state) => state.setHideAmounts);
   const setCurrency = usePreferencesStore((state) => state.setCurrency);
@@ -121,6 +125,8 @@ export default function SettingsScreen() {
         language,
         hideAmounts,
         liveRates,
+        homeShowSavings,
+        homeShowZakat,
         homeShowTrend,
         homeShowCategory,
         homeShowDues,
@@ -144,6 +150,8 @@ export default function SettingsScreen() {
           language,
           hideAmounts,
           liveRates,
+          homeShowSavings,
+          homeShowZakat,
           homeShowTrend,
           homeShowCategory,
           homeShowDues,
@@ -165,6 +173,8 @@ export default function SettingsScreen() {
       setCurrency(backup.preferences.currency);
       setLanguage(backup.preferences.language);
       setHideAmounts(backup.preferences.hideAmounts);
+      setHomeShowSavings(backup.preferences.homeShowSavings);
+      setHomeShowZakat(backup.preferences.homeShowZakat);
       setHomeShowTrend(backup.preferences.homeShowTrend);
       setHomeShowCategory(backup.preferences.homeShowCategory);
       setHomeShowDues(backup.preferences.homeShowDues);
@@ -404,12 +414,52 @@ export default function SettingsScreen() {
       </AppText>
       <Card className="mb-4" padded={false} tint={COLORS.teal}>
         <ListRow
+          icon="wallet-outline"
+          tint={COLORS.golden}
+          title={t.homeSavingsCard}
+          subtitle={t.homeSavingsCardHint}
+          onPress={() => setHomeShowSavings(!homeShowSavings)}
+          showChevron={false}
+          right={
+            <Switch
+              value={homeShowSavings}
+              onValueChange={setHomeShowSavings}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={homeShowSavings ? palette.primary : palette.surface}
+              accessibilityLabel={t.homeSavingsCard}
+              testID="home-savings-toggle"
+            />
+          }
+          testID="home-savings-row"
+        />
+        <ListRow
+          icon="moon-outline"
+          tint={COLORS.violet}
+          title={t.homeZakatCard}
+          subtitle={t.homeZakatCardHint}
+          onPress={() => setHomeShowZakat(!homeShowZakat)}
+          showChevron={false}
+          divided
+          right={
+            <Switch
+              value={homeShowZakat}
+              onValueChange={setHomeShowZakat}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={homeShowZakat ? palette.primary : palette.surface}
+              accessibilityLabel={t.homeZakatCard}
+              testID="home-zakat-toggle"
+            />
+          }
+          testID="home-zakat-row"
+        />
+        <ListRow
           icon="trending-up-outline"
           tint={COLORS.indigo}
           title={t.homeTrend}
           subtitle={t.homeTrendHint}
           onPress={() => setHomeShowTrend(!homeShowTrend)}
           showChevron={false}
+          divided
           right={
             <Switch
               value={homeShowTrend}

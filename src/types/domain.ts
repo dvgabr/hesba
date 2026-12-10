@@ -310,6 +310,10 @@ export interface AppSettings {
   hideAmounts: boolean;
   /** Whether the savings screens may fetch USD and gold rates from public APIs. */
   liveRates: boolean;
+  /** Home dashboard: the savings total card. */
+  homeShowSavings: boolean;
+  /** Home dashboard: the current Zakat card. */
+  homeShowZakat: boolean;
   /** Home dashboard: the six-month spending chart. */
   homeShowTrend: boolean;
   /** Home dashboard: this month's spending per category. */

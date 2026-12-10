@@ -92,6 +92,8 @@ export default function HomeScreen() {
   const homeShowTrend = usePreferencesStore((state) => state.homeShowTrend);
   const homeShowCategory = usePreferencesStore((state) => state.homeShowCategory);
   const homeShowDues = usePreferencesStore((state) => state.homeShowDues);
+  const homeShowSavings = usePreferencesStore((state) => state.homeShowSavings);
+  const homeShowZakat = usePreferencesStore((state) => state.homeShowZakat);
   const householdId = session?.householdId ?? null;
 
   // A session left open across midnight on the 1st kept showing the previous
@@ -370,105 +372,6 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {homeShowTrend ? (
-        <HomeSpendingTrend
-          points={trendPoints}
-          onViewAll={() => router.push('/(tabs)/expenses')}
-        />
-      ) : null}
-
-      {homeShowCategory ? (
-        <HomeCategoryWidget
-          rows={categoryRows}
-          totalMinor={monthTotal}
-          otherMinor={otherCategoryMinor}
-          onViewAll={() => router.push('/(tabs)/expenses')}
-        />
-      ) : null}
-
-      <Card
-        className="mb-3"
-        tint={COLORS.golden}
-        onPress={() => router.push('/(tabs)/savings')}
-        testID="home-savings"
-      >
-        <View className="flex-row items-center gap-3">
-          <IconBadge icon="wallet-outline" color={COLORS.golden} size="lg" />
-          <View className="min-w-0 flex-1">
-            <AppText variant="caption" muted className="text-[11px]">
-              {t.totalSavings}
-            </AppText>
-            <AppText
-              variant="heading"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-            >
-              {hideAmounts ? MASKED_AMOUNT : formatMoney(savings.totalMinor, currency)}
-            </AppText>
-            <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
-              {savings.count === 0
-                ? t.noSavingsHint
-                : hideAmounts
-                  ? t.amountsHidden
-                  : savings.currencies
-                      .map((entry) => formatMoneyCompact(entry.totalMinor, entry.currency))
-                      .join(' · ')}
-            </AppText>
-          </View>
-          <Ionicons
-            name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
-            size={17}
-            color={palette.textMuted}
-          />
-        </View>
-      </Card>
-
-      <Card
-        className="mb-6"
-        tint={COLORS.violet}
-        onPress={() => router.push('/(tabs)/zakat')}
-        testID="home-zakat"
-      >
-        <View className="flex-row items-center gap-3">
-          <IconBadge icon="moon-outline" color={COLORS.violet} size="lg" />
-          <View className="min-w-0 flex-1">
-            <AppText variant="caption" muted className="text-[11px]">
-              {zt.zakat}
-            </AppText>
-            <AppText
-              variant="heading"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-            >
-              {hideAmounts
-                ? MASKED_AMOUNT
-                : formatMoney(
-                    zakat.currentCycle?.remainingMinor ?? zakat.breakdown.totalZakatDueMinor,
-                    currency,
-                  )}
-            </AppText>
-            <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
-              {zakat.currentCycle ? zt.remaining : zt.noCurrentCycleHint}
-            </AppText>
-          </View>
-          <Ionicons
-            name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
-            size={17}
-            color={palette.textMuted}
-          />
-        </View>
-      </Card>
-
-      {homeShowDues ? (
-        <HomeDuesWidget
-          dues={dues}
-          onOpenDue={openDue}
-          onViewAll={() => router.push('/(tabs)/dues')}
-        />
-      ) : null}
-
       <SectionHeader
         title={t.activeLists}
         icon="list-outline"
@@ -507,6 +410,109 @@ export default function HomeScreen() {
           ))}
         </View>
       )}
+
+      {homeShowSavings ? (
+        <Card
+          className="mb-3"
+          tint={COLORS.golden}
+          onPress={() => router.push('/(tabs)/savings')}
+          testID="home-savings"
+        >
+          <View className="flex-row items-center gap-3">
+            <IconBadge icon="wallet-outline" color={COLORS.golden} size="lg" />
+            <View className="min-w-0 flex-1">
+              <AppText variant="caption" muted className="text-[11px]">
+                {t.totalSavings}
+              </AppText>
+              <AppText
+                variant="heading"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {hideAmounts ? MASKED_AMOUNT : formatMoney(savings.totalMinor, currency)}
+              </AppText>
+              <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
+                {savings.count === 0
+                  ? t.noSavingsHint
+                  : hideAmounts
+                    ? t.amountsHidden
+                    : savings.currencies
+                        .map((entry) => formatMoneyCompact(entry.totalMinor, entry.currency))
+                        .join(' · ')}
+              </AppText>
+            </View>
+            <Ionicons
+              name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
+              size={17}
+              color={palette.textMuted}
+            />
+          </View>
+        </Card>
+      ) : null}
+
+      {homeShowZakat ? (
+        <Card
+          className="mb-6"
+          tint={COLORS.violet}
+          onPress={() => router.push('/(tabs)/zakat')}
+          testID="home-zakat"
+        >
+          <View className="flex-row items-center gap-3">
+            <IconBadge icon="moon-outline" color={COLORS.violet} size="lg" />
+            <View className="min-w-0 flex-1">
+              <AppText variant="caption" muted className="text-[11px]">
+                {zt.zakat}
+              </AppText>
+              <AppText
+                variant="heading"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {hideAmounts
+                  ? MASKED_AMOUNT
+                  : formatMoney(
+                      zakat.currentCycle?.remainingMinor ?? zakat.breakdown.totalZakatDueMinor,
+                      currency,
+                    )}
+              </AppText>
+              <AppText variant="caption" muted className="text-[11px]" numberOfLines={1}>
+                {zakat.currentCycle ? zt.remaining : zt.noCurrentCycleHint}
+              </AppText>
+            </View>
+            <Ionicons
+              name={language === 'ar' ? 'chevron-back' : 'chevron-forward'}
+              size={17}
+              color={palette.textMuted}
+            />
+          </View>
+        </Card>
+      ) : null}
+
+      {homeShowCategory ? (
+        <HomeCategoryWidget
+          rows={categoryRows}
+          totalMinor={monthTotal}
+          otherMinor={otherCategoryMinor}
+          onViewAll={() => router.push('/(tabs)/expenses')}
+        />
+      ) : null}
+
+      {homeShowDues ? (
+        <HomeDuesWidget
+          dues={dues}
+          onOpenDue={openDue}
+          onViewAll={() => router.push('/(tabs)/dues')}
+        />
+      ) : null}
+
+      {homeShowTrend ? (
+        <HomeSpendingTrend
+          points={trendPoints}
+          onViewAll={() => router.push('/(tabs)/expenses')}
+        />
+      ) : null}
 
       <SectionHeader
         title={t.recentPurchases}

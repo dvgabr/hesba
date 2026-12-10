@@ -51,9 +51,10 @@ records.
 
 ## Dashboard sections
 
-The home screen renders every section by default. Three preferences in the same
-store — `homeShowTrend`, `homeShowCategory`, `homeShowDues` — hide the spending
-trend chart, the category breakdown and the upcoming-dues list without touching
-any data, and the Settings screen exposes them under **Home screen**. They are
-saved with the other preferences and carried in JSON backups; backups written
-before the switches existed restore with every section visible.
+The home screen renders every section by default. Five preferences in the same
+store — `homeShowSavings`, `homeShowZakat`, `homeShowTrend`, `homeShowCategory`,
+`homeShowDues` — hide the Savings card, the Zakat card, the spending trend chart,
+the category breakdown and the upcoming-dues list without touching any data, and
+the Settings screen exposes them under **Home screen**. They are saved with the
+other preferences and carried in JSON backups; backups written before the
+switches existed restore with every section visible.

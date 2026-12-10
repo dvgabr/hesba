@@ -30,8 +30,9 @@ Verification levels:
 7. **Dashboard section switches:** preference tests cover the defaults, the
    independent toggles and hydration of an older saved state; backup tests cover
    the round trip and the visible-by-default fallback for backups written before
-   `homeShowTrend` / `homeShowCategory` / `homeShowDues` existed. The three
-   sections themselves are plain conditionals in `home.tsx`.
+   `homeShowSavings` / `homeShowZakat` / `homeShowTrend` / `homeShowCategory` /
+   `homeShowDues` existed. The five sections themselves are plain conditionals
+   in `home.tsx`.
 
 Current recorded result: 58 suites / 421 tests passing, plus typecheck and lint
 passing. Real-device CSV sharing, restart persistence and native voice

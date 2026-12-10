@@ -38,9 +38,16 @@ describe('preferences store', () => {
   });
 
   it('shows the dashboard sections by default and toggles them independently', () => {
+    expect(usePreferencesStore.getState().homeShowSavings).toBe(true);
+    expect(usePreferencesStore.getState().homeShowZakat).toBe(true);
     expect(usePreferencesStore.getState().homeShowTrend).toBe(true);
     expect(usePreferencesStore.getState().homeShowCategory).toBe(true);
     expect(usePreferencesStore.getState().homeShowDues).toBe(true);
+
+    usePreferencesStore.getState().setHomeShowSavings(false);
+    usePreferencesStore.getState().setHomeShowZakat(false);
+    expect(usePreferencesStore.getState().homeShowSavings).toBe(false);
+    expect(usePreferencesStore.getState().homeShowZakat).toBe(false);
 
     usePreferencesStore.getState().setHomeShowTrend(false);
     expect(usePreferencesStore.getState().homeShowTrend).toBe(false);
@@ -51,6 +58,8 @@ describe('preferences store', () => {
     expect(usePreferencesStore.getState().homeShowCategory).toBe(false);
     expect(usePreferencesStore.getState().homeShowDues).toBe(false);
 
+    usePreferencesStore.getState().setHomeShowSavings(true);
+    usePreferencesStore.getState().setHomeShowZakat(true);
     usePreferencesStore.getState().setHomeShowTrend(true);
     usePreferencesStore.getState().setHomeShowCategory(true);
     usePreferencesStore.getState().setHomeShowDues(true);
@@ -58,6 +67,8 @@ describe('preferences store', () => {
 
   it('keeps dashboard sections visible when a saved preference predates them', async () => {
     usePreferencesStore.setState({
+      homeShowSavings: true,
+      homeShowZakat: true,
       homeShowTrend: true,
       homeShowCategory: true,
       homeShowDues: true,
@@ -73,6 +84,8 @@ describe('preferences store', () => {
     await usePreferencesStore.persist.rehydrate();
 
     expect(usePreferencesStore.getState().homeShowDues).toBe(false);
+    expect(usePreferencesStore.getState().homeShowSavings).toBe(true);
+    expect(usePreferencesStore.getState().homeShowZakat).toBe(true);
     expect(usePreferencesStore.getState().homeShowTrend).toBe(true);
     expect(usePreferencesStore.getState().homeShowCategory).toBe(true);
   });

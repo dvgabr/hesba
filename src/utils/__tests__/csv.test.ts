@@ -100,6 +100,8 @@ describe('buildAllDataCsv', () => {
       language: 'ar',
       hideAmounts: true,
       liveRates: true,
+      homeShowSavings: true,
+      homeShowZakat: true,
       homeShowTrend: true,
       homeShowCategory: true,
       homeShowDues: true,

@@ -12,6 +12,8 @@ interface PreferencesState extends AppSettings {
   setHideAmounts: (hideAmounts: boolean) => void;
   toggleHideAmounts: () => void;
   setLiveRates: (liveRates: boolean) => void;
+  setHomeShowSavings: (show: boolean) => void;
+  setHomeShowZakat: (show: boolean) => void;
   setHomeShowTrend: (show: boolean) => void;
   setHomeShowCategory: (show: boolean) => void;
   setHomeShowDues: (show: boolean) => void;
@@ -28,6 +30,8 @@ export const usePreferencesStore = create<PreferencesState>()(
       liveRates: true,
       // Dashboard sections are opt-out too, so the home screen keeps its
       // original layout until the user hides something.
+      homeShowSavings: true,
+      homeShowZakat: true,
       homeShowTrend: true,
       homeShowCategory: true,
       homeShowDues: true,
@@ -37,6 +41,8 @@ export const usePreferencesStore = create<PreferencesState>()(
       setHideAmounts: (hideAmounts) => set({ hideAmounts }),
       toggleHideAmounts: () => set((state) => ({ hideAmounts: !state.hideAmounts })),
       setLiveRates: (liveRates) => set({ liveRates }),
+      setHomeShowSavings: (homeShowSavings) => set({ homeShowSavings }),
+      setHomeShowZakat: (homeShowZakat) => set({ homeShowZakat }),
       setHomeShowTrend: (homeShowTrend) => set({ homeShowTrend }),
       setHomeShowCategory: (homeShowCategory) => set({ homeShowCategory }),
       setHomeShowDues: (homeShowDues) => set({ homeShowDues }),
@@ -50,6 +56,8 @@ export const usePreferencesStore = create<PreferencesState>()(
         language: state.language,
         hideAmounts: state.hideAmounts,
         liveRates: state.liveRates,
+        homeShowSavings: state.homeShowSavings,
+        homeShowZakat: state.homeShowZakat,
         homeShowTrend: state.homeShowTrend,
         homeShowCategory: state.homeShowCategory,
         homeShowDues: state.homeShowDues,
@@ -64,6 +72,8 @@ export const usePreferencesStore = create<PreferencesState>()(
           hideAmounts: saved.hideAmounts ?? current.hideAmounts,
           // Turning live rates off is a privacy choice and must survive a restart.
           liveRates: saved.liveRates ?? current.liveRates,
+          homeShowSavings: saved.homeShowSavings ?? current.homeShowSavings,
+          homeShowZakat: saved.homeShowZakat ?? current.homeShowZakat,
           homeShowTrend: saved.homeShowTrend ?? current.homeShowTrend,
           homeShowCategory: saved.homeShowCategory ?? current.homeShowCategory,
           homeShowDues: saved.homeShowDues ?? current.homeShowDues,

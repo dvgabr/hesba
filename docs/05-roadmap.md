@@ -6,7 +6,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 - Expo 58 + TypeScript strict + NativeWind + Expo Router + EAS config
 - Root drawer with links to every section and quick actions, while bottom tabs keep the main screens
 - Local profile, one free-text name field, theme/currency preferences
-- Settings switches hide the dashboard spending trend, category breakdown and upcoming dues (`homeShowTrend` / `homeShowCategory` / `homeShowDues`, all visible by default and stored in backups)
+- Settings switches hide the dashboard Savings card, Zakat card, spending trend, category breakdown and upcoming dues (`homeShowSavings` / `homeShowZakat` / `homeShowTrend` / `homeShowCategory` / `homeShowDues`, all visible by default and stored in backups)
 - Domain types, Zod schemas, money/date/price/search/chart utilities + tests
 
 ## Shopping lists and catalog `[x]`
