@@ -9,6 +9,7 @@ import {
   AppText,
   BackToHomeButton,
   Card,
+  DatePicker,
   PrimaryButton,
   Screen,
   ScreenHeader,
@@ -103,17 +104,14 @@ export default function CreateListScreen() {
           multiline
           testID="list-description-input"
         />
-        <TextField
+        <DatePicker
           label={t.shoppingDate}
           value={shoppingDate}
-          onChangeText={(value) => form.setValue('shoppingDate', value)}
-          onBlur={() => void form.trigger('shoppingDate')}
+          onChange={(value) => {
+            form.setValue('shoppingDate', value);
+            void form.trigger('shoppingDate');
+          }}
           error={form.formState.errors.shoppingDate?.message}
-          placeholder="2026-12-01"
-          keyboardType="numbers-and-punctuation"
-          autoCapitalize="none"
-          direction="ltr"
-          icon="calendar-outline"
           containerClassName="mb-0"
           testID="shopping-date-input"
         />

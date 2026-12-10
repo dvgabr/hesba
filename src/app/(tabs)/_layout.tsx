@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { QuickAddFab } from '@/components/navigation/QuickAddFab';
+import { useZakatStrings } from '@/features/zakat/useZakatStrings';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 
@@ -55,6 +56,7 @@ function TabIcon({
 
 export default function TabsLayout() {
   const t = useStrings();
+  const zt = useZakatStrings();
   const language = useLanguage();
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -180,6 +182,16 @@ export default function TabsLayout() {
           name="dues"
           options={{
             title: t.dues,
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+          }}
+        />
+        {/* Zakat lives in the drawer like dues and settings, so the five main
+            tabs keep their full labels and touch targets. */}
+        <Tabs.Screen
+          name="zakat"
+          options={{
+            title: zt.zakat,
             tabBarButton: () => null,
             tabBarItemStyle: { display: 'none' },
           }}

@@ -38,6 +38,7 @@ describe('backup restore', () => {
         purchaseIntents: [],
         savings: [],
         dues: [],
+        zakat: [],
         activityLogs: [],
         seededProducts: true,
       },

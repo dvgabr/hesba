@@ -14,7 +14,20 @@ import {
   QUANTITY_UNITS,
   SAVINGS_KINDS,
   THEMES,
+  ZAKAT_ASSET_TYPES,
+  ZAKAT_AUDIT_ACTIONS,
+  ZAKAT_COLLECTABILITY,
+  ZAKAT_CYCLE_STATUSES,
+  ZAKAT_ENTITY_TYPES,
+  ZAKAT_HAWL_POLICIES,
+  ZAKAT_INVESTMENT_KINDS,
+  ZAKAT_LIABILITY_DEDUCTIONS,
+  ZAKAT_LIABILITY_TYPES,
+  ZAKAT_NISAB_STANDARDS,
+  ZAKAT_PAYMENT_METHODS,
+  ZAKAT_RECIPIENT_CATEGORIES,
   type AppSettings,
+  type ZakatState,
 } from '@/types';
 
 /**
@@ -223,6 +236,153 @@ const activityLogSchema = z.object({
   ),
 });
 
+const zakatAssetSchema = z.object({
+  id,
+  name: text(200).min(1),
+  type: z.enum(ZAKAT_ASSET_TYPES),
+  currency: z.enum(CURRENCIES),
+  valueMinor: money,
+  originalAmountMinor: money.optional(),
+  fxRate: z.number().finite().positive().optional(),
+  grams: quantity.optional(),
+  karat: z.number().int().min(1).max(24).optional(),
+  purity: z.number().finite().min(0).max(1).optional(),
+  investmentKind: z.enum(ZAKAT_INVESTMENT_KINDS).optional(),
+  collectability: z.enum(ZAKAT_COLLECTABILITY).optional(),
+  debtor: text(120).optional(),
+  expectedCollectionDate: isoDate(40).optional(),
+  isZakatable: z.boolean(),
+  notes: text(2000).optional(),
+  savingsId: id.optional(),
+  savingsUpdatedAt: stamp.optional(),
+  createdAt: stamp,
+  updatedAt: stamp,
+});
+
+const zakatLiabilitySchema = z.object({
+  id,
+  description: text(200).min(1),
+  type: z.enum(ZAKAT_LIABILITY_TYPES),
+  totalMinor: money,
+  dueMinor: money,
+  dueDate: isoDate(40).optional(),
+  notes: text(2000).optional(),
+  createdAt: stamp,
+  updatedAt: stamp,
+});
+
+const zakatPaymentSchema = z.object({
+  id,
+  cycleId: id,
+  amountMinor: money,
+  currency: z.enum(CURRENCIES),
+  paymentDate: isoDate(40),
+  recipientName: text(120).optional(),
+  recipientCategory: z.enum(ZAKAT_RECIPIENT_CATEGORIES).optional(),
+  paymentMethod: z.enum(ZAKAT_PAYMENT_METHODS),
+  notes: text(2000).optional(),
+  receiptUri: text(2000).optional(),
+  advance: z.boolean().optional(),
+  createdAt: stamp,
+  updatedAt: stamp,
+});
+
+const zakatAuditLogSchema = z.object({
+  id,
+  entityType: z.enum(ZAKAT_ENTITY_TYPES),
+  entityId: id,
+  action: z.enum(ZAKAT_AUDIT_ACTIONS),
+  previousValue: text(20_000).optional(),
+  newValue: text(20_000).optional(),
+  createdAt: stamp,
+});
+
+/**
+ * A cycle is immutable once confirmed. Its nested snapshots and breakdown are
+ * stored verbatim (`z.unknown()`) so a restore keeps the exact historical
+ * calculation instead of re-deriving it under today's rules.
+ */
+const zakatCycleSchema = z.object({
+  id,
+  startDate: isoDate(40),
+  dueDate: isoDate(40),
+  hijriYear: z.number().int(),
+  hijriMonth: z.number().int().min(1).max(12),
+  hijriDay: z.number().int().min(1).max(30),
+  nisabStandard: z.enum(ZAKAT_NISAB_STANDARDS),
+  nisabValueMinor: money,
+  goldPricePerGramMinor: money,
+  silverPricePerGramMinor: money,
+  totalAssetsMinor: money,
+  eligibleAssetsMinor: money,
+  excludedAssetsMinor: money,
+  applicableLiabilitiesMinor: money,
+  netZakatableWealthMinor: money,
+  rateBasisPoints: z.number().int().nonnegative(),
+  totalZakatDueMinor: money,
+  totalPaidMinor: money,
+  remainingMinor: money,
+  assetSnapshot: z.array(z.unknown()),
+  liabilitySnapshot: z.array(z.unknown()),
+  breakdown: z.unknown(),
+  policySnapshot: z.unknown(),
+  calculationPolicyVersion: text(40),
+  status: z.enum(ZAKAT_CYCLE_STATUSES),
+  confirmedAt: stamp,
+  archivedAt: stamp.optional(),
+  notes: text(2000).optional(),
+  correctionOf: id.optional(),
+  createdAt: stamp,
+  updatedAt: stamp,
+});
+
+const zakatPolicySchema = z.object({
+  nisabStandard: z.enum(ZAKAT_NISAB_STANDARDS),
+  nisabGoldGrams: quantity,
+  nisabSilverGrams: quantity,
+  rateBasisPoints: z.number().int().nonnegative(),
+  liabilityDeduction: z.enum(ZAKAT_LIABILITY_DEDUCTIONS),
+  longTermInvestments: z.enum(['include', 'exclude']),
+  doubtfulReceivables: z.enum(['include', 'exclude']),
+  hawlContinuity: z.enum(ZAKAT_HAWL_POLICIES),
+});
+
+const zakatStateSchema = z.object({
+  id,
+  profile: z.object({
+    schedulingMode: z.enum(['fixed', 'dynamic', 'manual']),
+    calendar: z.enum(['hijri', 'gregorian']),
+    policy: zakatPolicySchema,
+    fixedHijriMonth: z.number().int().min(1).max(12).optional(),
+    fixedHijriDay: z.number().int().min(1).max(30).optional(),
+    nisabReachedDate: isoDate(40).optional(),
+    hawlStartDate: isoDate(40).optional(),
+    manualDueDate: isoDate(40).optional(),
+    goldPricePerGramMinor: money,
+    silverPricePerGramMinor: money,
+    pricesUpdatedAt: stamp.optional(),
+    pricesSource: z.enum(['manual', 'market']).optional(),
+    reminders: z.object({
+      nisabReached: z.boolean(),
+      hawlStarted: z.boolean(),
+      days30: z.boolean(),
+      days7: z.boolean(),
+      dueDay: z.boolean(),
+      unpaidBalance: z.boolean(),
+      partialPayment: z.boolean(),
+      annualAssetReview: z.boolean(),
+    }),
+    currency: z.enum(CURRENCIES),
+    ignoredSavingsIds: z.array(id).max(5000).optional(),
+    updatedAt: stamp,
+  }),
+  assets: z.array(zakatAssetSchema).max(5000),
+  liabilities: z.array(zakatLiabilitySchema).max(5000),
+  cycles: z.array(zakatCycleSchema).max(5000),
+  payments: z.array(zakatPaymentSchema).max(50_000),
+  auditLogs: z.array(zakatAuditLogSchema).max(20_000),
+});
+
 export const backupPreferencesSchema = z.object({
   theme: z.enum(THEMES),
   currency: z.enum(CURRENCIES),
@@ -247,6 +407,8 @@ export const backupSchema = z.object({
     purchaseIntents: z.array(purchaseIntentSchema).max(50_000),
     savings: z.array(savingsAssetSchema).max(5000),
     dues: z.array(dueSchema).max(5000),
+    // Backups written before Zakat existed restore with an empty feature.
+    zakat: z.array(zakatStateSchema).max(1).default([]),
     activityLogs: z.array(activityLogSchema).max(50_000),
   }),
 });
@@ -275,6 +437,7 @@ export function buildBackup(data: LocalData, meta: BackupMeta, exportedAt = Date
       purchaseIntents: data.purchaseIntents,
       savings: data.savings,
       dues: data.dues,
+      zakat: data.zakat,
       activityLogs: data.activityLogs,
     },
   };
@@ -322,6 +485,7 @@ export function backupToLocalData(backup: BackupFile): LocalData {
     purchaseIntents: backup.data.purchaseIntents,
     savings: backup.data.savings,
     dues: backup.data.dues,
+    zakat: backup.data.zakat as ZakatState[],
     activityLogs: backup.data.activityLogs,
     seededProducts: true,
   };
@@ -334,6 +498,7 @@ export function backupSummary(backup: BackupFile): {
   purchases: number;
   savings: number;
   dues: number;
+  zakat: number;
 } {
   return {
     lists: backup.data.shoppingLists.length,
@@ -341,5 +506,6 @@ export function backupSummary(backup: BackupFile): {
     purchases: backup.data.purchases.length,
     savings: backup.data.savings.length,
     dues: backup.data.dues.length,
+    zakat: backup.data.zakat.length,
   };
 }

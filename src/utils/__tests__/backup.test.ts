@@ -79,6 +79,7 @@ function data(): LocalData {
         updatedAt: now,
       },
     ],
+    zakat: [],
     activityLogs: [],
     seededProducts: true,
   };
@@ -130,6 +131,7 @@ describe('backup', () => {
       purchases: 0,
       savings: 1,
       dues: 1,
+      zakat: 0,
     });
   });
 });

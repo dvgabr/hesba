@@ -14,6 +14,7 @@ function emptyData(): LocalData {
     purchaseIntents: [],
     savings: [],
     dues: [],
+    zakat: [],
     activityLogs: [],
   };
 }

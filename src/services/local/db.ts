@@ -2,6 +2,7 @@ import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
 import { isValidIsoDate } from '@/utils/dates';
 import { DEFAULT_CURRENCY } from '@/constants/config';
 import { mergeSeedProducts } from '@/constants/products';
+import { normalizeZakatState } from '@/features/zakat/calculations/policies';
 import type {
   ActivityAction,
   ActivityLog,
@@ -13,6 +14,7 @@ import type {
   SavingsAsset,
   ShoppingList,
   ShoppingListItem,
+  ZakatState,
 } from '@/types';
 import { LOCAL_COLLECTIONS, type LocalCollection } from './collections';
 import { discardLegacyQuarantine, readLegacyStore } from './legacyStore';
@@ -57,6 +59,8 @@ export interface LocalData {
   purchaseIntents: PurchaseIntent[];
   savings: SavingsAsset[];
   dues: Due[];
+  /** One row holds the whole Zakat feature; see `ZakatState`. */
+  zakat: ZakatState[];
   activityLogs: ActivityLog[];
   /** Migration marker: seeded catalog products have been merged into this store. */
   seededProducts?: boolean;
@@ -72,6 +76,7 @@ const collectionRevisions: Record<LocalCollection, number> = {
   purchaseIntents: 0,
   savings: 0,
   dues: 0,
+  zakat: 0,
   activityLogs: 0,
 };
 
@@ -147,6 +152,12 @@ function normalizeData(value: Partial<LocalData>, now: number): LocalData {
       // Older or hand-edited records must still be safe to summarize.
       payments: Array.isArray(due.payments) ? due.payments : [],
     })),
+    // Zakat is stored as a single document so a confirmed cycle, its payments
+    // and the audit trail are always written in one transaction.
+    zakat: (() => {
+      const rows = array<ZakatState>(value.zakat);
+      return rows.length > 0 ? [normalizeZakatState(rows[0], now)] : [];
+    })(),
     // Newest first, capped so the document cannot grow without bound.
     activityLogs: array<ActivityLog>(value.activityLogs).slice(0, MAX_ACTIVITY_LOGS),
     seededProducts: true,

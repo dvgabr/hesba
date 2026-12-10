@@ -4,6 +4,7 @@ export * from './AppText';
 export * from './BackToHomeButton';
 export * from './Card';
 export * from './CategoryIcon';
+export * from './DatePicker';
 export * from './DetailRow';
 export * from './DrawerMenuButton';
 export * from './IconBadge';

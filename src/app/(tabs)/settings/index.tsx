@@ -60,8 +60,21 @@ export default function SettingsScreen() {
   const setLanguage = usePreferencesStore((state) => state.setLanguage);
   const { data: hasMoneyRecords } = useLocalQuery(
     'settings/money-records',
-    (data) => data.purchases.length + data.dues.length + data.savings.length > 0,
-    ['purchases', 'dues', 'savings'],
+    (data) =>
+      data.purchases.length +
+        data.dues.length +
+        data.savings.length +
+        data.zakat.reduce(
+          (total, state) =>
+            total +
+            state.assets.length +
+            state.liabilities.length +
+            state.cycles.length +
+            state.payments.length,
+          0,
+        ) >
+      0,
+    ['purchases', 'dues', 'savings', 'zakat'],
   );
 
   const startEditingName = () => {
@@ -154,7 +167,8 @@ export default function SettingsScreen() {
           .replace('{products}', String(summary.products))
           .replace('{purchases}', String(summary.purchases))
           .replace('{savings}', String(summary.savings))
-          .replace('{dues}', String(summary.dues))}`,
+          .replace('{dues}', String(summary.dues))
+          .replace('{zakat}', String(summary.zakat))}`,
         [
           { text: t.cancel, style: 'cancel' },
           {

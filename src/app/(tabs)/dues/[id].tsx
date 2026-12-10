@@ -8,6 +8,7 @@ import {
   AppText,
   BackToHomeButton,
   Card,
+  DatePicker,
   DetailRow,
   IconButton,
   PrimaryButton,
@@ -294,7 +295,7 @@ export default function DueDetailsScreen() {
         </View>
         <View className="mt-2">
           <DetailRow
-            label={t.dueDate.replace(' (YYYY-MM-DD)', '')}
+            label={t.dueDate}
             value={detailDate(due.dueDate)}
           />
         </View>
@@ -376,18 +377,13 @@ export default function DueDetailsScreen() {
             />
           </View>
 
-          <TextField
+          <DatePicker
             label={t.paymentDate}
             value={paymentDate}
-            onChangeText={(value) => {
+            onChange={(value) => {
               setPaymentError(null);
               setPaymentDate(value);
             }}
-            placeholder="2026-12-31"
-            keyboardType="numbers-and-punctuation"
-            autoCapitalize="none"
-            direction="ltr"
-            icon="calendar-outline"
             testID="payment-date-input"
           />
 

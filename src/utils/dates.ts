@@ -37,6 +37,51 @@ export function monthKeysBack(count: number, from = new Date()): string[] {
   return keys;
 }
 
+const MS_PER_DAY = 86_400_000;
+
+/** Local calendar day for a moment in time, formatted as `YYYY-MM-DD`. */
+export function localIsoDate(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate(),
+  ).padStart(2, '0')}`;
+}
+
+export interface MonthCell {
+  /** Calendar day as `YYYY-MM-DD`. */
+  iso: string;
+  /** Day number inside its own month. */
+  day: number;
+  /** True for the leading/trailing days borrowed from the neighbouring month. */
+  outside: boolean;
+}
+
+/** 0 = Sunday, matching the grid header used by the date picker. */
+export function weekdayIndex(iso: string): number {
+  if (!isValidIsoDate(iso)) throw new Error(`Invalid date: ${iso}`);
+  const [year, month, day] = iso.split('-');
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))).getUTCDay();
+}
+
+/**
+ * Six weeks of Gregorian days for a month grid, starting on Sunday. Adjacent
+ * days are included so every row is full and the month never jumps height.
+ */
+export function gregorianMonthGrid(year: number, month: number): MonthCell[] {
+  if (month < 1 || month > 12) throw new Error(`Invalid month: ${month}`);
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const start = first.getTime() - first.getUTCDay() * MS_PER_DAY;
+  return Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(start + index * MS_PER_DAY);
+    return {
+      iso: `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(
+        date.getUTCDate(),
+      ).padStart(2, '0')}`,
+      day: date.getUTCDate(),
+      outside: date.getUTCMonth() !== month - 1 || date.getUTCFullYear() !== year,
+    };
+  });
+}
+
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
@@ -116,4 +161,29 @@ export function formatDate(timestamp: number | undefined, language: Language = a
 export function formatTime(timestamp: number | undefined, language: Language = activeLanguage): string {
   if (timestamp === undefined || !Number.isFinite(timestamp)) return '—';
   return timeFormatter(language).format(new Date(timestamp));
+}
+
+const monthFormatters = new Map<Language, Intl.DateTimeFormat>();
+
+function monthFormatter(language: Language): Intl.DateTimeFormat {
+  const cached = monthFormatters.get(language);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat(DATE_LOCALE[language], {
+    month: 'long',
+    year: 'numeric',
+    // The caller passes a calendar month, not a moment, so formatting must not
+    // shift into the previous month for locales behind UTC.
+    timeZone: 'UTC',
+  });
+  monthFormatters.set(language, formatter);
+  return formatter;
+}
+
+/** Localized "December 2026" / "ديسمبر ٢٠٢٦" heading for a calendar month. */
+export function formatMonthYear(
+  year: number,
+  month: number,
+  language: Language = activeLanguage,
+): string {
+  return monthFormatter(language).format(new Date(Date.UTC(year, month - 1, 1)));
 }

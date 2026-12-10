@@ -263,7 +263,7 @@ export default function SavingsFormScreen() {
                 label={t.save}
                 icon="checkmark"
                 loading={submitting}
-                onPress={form.handleSubmit(submit)}
+                onPress={form.handleSubmit(submit, () => setError(t.fixFields))}
                 testID="save-saving-button"
               />
             </View>
@@ -282,6 +282,9 @@ export default function SavingsFormScreen() {
         <StatePanel kind="error" title={t.somethingWrong} message={t.noSavings} />
       ) : (
         <>
+          {error ? (
+            <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
+          ) : null}
           <Card className="mb-4">
             <AppText variant="caption" className="mb-3 font-medium">
               {t.savingKind}
@@ -519,11 +522,6 @@ export default function SavingsFormScreen() {
               testID="saving-notes-input"
             />
           </Card>
-
-          {error ? (
-            <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
-          ) : null}
-
         </>
       )}
     </Screen>

@@ -9,6 +9,7 @@ import {
   AppText,
   BackToHomeButton,
   Card,
+  DatePicker,
   PrimaryButton,
   Screen,
   ScreenHeader,
@@ -207,17 +208,15 @@ export default function DueFormScreen() {
               testID="due-description-input"
             />
 
-            <TextField
+            <DatePicker
               label={`${t.dueDate} (${t.optional})`}
               value={dueDate}
-              onChangeText={(value) => form.setValue('dueDate', value)}
-              onBlur={() => void form.trigger('dueDate')}
+              onChange={(value) => {
+                form.setValue('dueDate', value);
+                void form.trigger('dueDate');
+              }}
               error={form.formState.errors.dueDate?.message}
-              placeholder="2026-12-31"
-              keyboardType="numbers-and-punctuation"
-              autoCapitalize="none"
-              direction="ltr"
-              icon="calendar-outline"
+              containerClassName="mb-0"
               testID="due-date-input"
             />
           </Card>

@@ -11,6 +11,7 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/common/AppText';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings, useIsRtl } from '@/hooks/useStrings';
+import { useZakatStrings } from '@/features/zakat/useZakatStrings';
 import { useSessionStore } from '@/store/session';
 import { isDrawerPathActive } from '@/utils/drawer';
 
@@ -80,6 +81,7 @@ function SectionLabel({ children }: { children: string }) {
  */
 export function AppDrawerContent(props: DrawerContentComponentProps) {
   const t = useStrings();
+  const zt = useZakatStrings();
   const isRtl = useIsRtl();
   const { palette } = useAppTheme();
   const pathname = usePathname();
@@ -130,6 +132,13 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
       tabRoot: true,
     },
     {
+      href: '/(tabs)/zakat',
+      label: zt.zakat,
+      icon: 'moon-outline',
+      testID: 'drawer-zakat',
+      tabRoot: true,
+    },
+    {
       href: '/(tabs)/settings',
       label: t.settings,
       icon: 'settings-outline',
@@ -165,6 +174,13 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
       label: t.addDue,
       icon: 'document-text-outline',
       testID: 'drawer-add-due',
+      exact: true,
+    },
+    {
+      href: '/(tabs)/zakat/entry-form',
+      label: zt.addAsset,
+      icon: 'wallet-outline',
+      testID: 'drawer-add-zakat-asset',
       exact: true,
     },
     {

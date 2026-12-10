@@ -26,6 +26,7 @@ const TAB_ROOTS: Record<string, Href> = {
   savings: '/(tabs)/savings',
   settings: '/(tabs)/settings',
   dues: '/(tabs)/dues',
+  zakat: '/(tabs)/zakat',
 };
 
 /**

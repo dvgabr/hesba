@@ -8,6 +8,7 @@ export const LOCAL_COLLECTIONS = [
   'purchaseIntents',
   'savings',
   'dues',
+  'zakat',
   'activityLogs',
 ] as const;
 

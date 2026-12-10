@@ -1,13 +1,17 @@
 import {
   formatDate,
+  formatMonthYear,
   formatTime,
+  gregorianMonthGrid,
   isValidIsoDate,
+  localIsoDate,
   isoDateToTimestamp,
   monthKey,
   monthKeysBack,
   monthRange,
   previousMonth,
   setDateFormatLanguage,
+  weekdayIndex,
 } from '../dates';
 
 describe('date utilities', () => {
@@ -64,5 +68,35 @@ describe('date formatting', () => {
     setDateFormatLanguage('en');
     expect(arabic).not.toBe(english);
     expect(formatDate(timestamp)).toBe(english);
+  });
+});
+
+describe('calendar grid', () => {
+  it('lays out a month as six Sunday-first weeks', () => {
+    const grid = gregorianMonthGrid(2026, 12);
+    const first = grid[0];
+    if (!first) throw new Error('the grid is empty');
+
+    expect(grid).toHaveLength(42);
+    expect(first.iso).toBe('2026-11-29');
+    expect(weekdayIndex(first.iso)).toBe(0);
+    expect(weekdayIndex('2026-12-01')).toBe(2);
+    expect(grid.filter((cell) => !cell.outside).map((cell) => cell.day)).toEqual(
+      Array.from({ length: 31 }, (_, index) => index + 1),
+    );
+  });
+
+  it('rejects an impossible month instead of shifting it', () => {
+    expect(() => gregorianMonthGrid(2026, 13)).toThrow();
+    expect(() => weekdayIndex('2026-02-31')).toThrow();
+  });
+
+  it('formats a month heading in the active language', () => {
+    expect(formatMonthYear(2026, 12, 'en')).toBe('December 2026');
+    expect(formatMonthYear(2026, 12, 'ar')).toContain('٢٠٢٦');
+  });
+
+  it('builds today as a local calendar day', () => {
+    expect(localIsoDate(new Date(2026, 11, 8, 23, 30))).toBe('2026-12-08');
   });
 });
