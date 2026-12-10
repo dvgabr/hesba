@@ -498,6 +498,12 @@ export default function HomeScreen() {
           onViewAll={() => router.push('/(tabs)/expenses')}
         />
       ) : null}
+      {homeShowTrend ? (
+        <HomeSpendingTrend
+          points={trendPoints}
+          onViewAll={() => router.push('/(tabs)/expenses')}
+        />
+      ) : null}
 
       {homeShowDues ? (
         <HomeDuesWidget
@@ -507,12 +513,6 @@ export default function HomeScreen() {
         />
       ) : null}
 
-      {homeShowTrend ? (
-        <HomeSpendingTrend
-          points={trendPoints}
-          onViewAll={() => router.push('/(tabs)/expenses')}
-        />
-      ) : null}
 
       <SectionHeader
         title={t.recentPurchases}
