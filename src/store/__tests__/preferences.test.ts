@@ -37,35 +37,35 @@ describe('preferences store', () => {
     expect(usePreferencesStore.getState().hideAmounts).toBe(false);
   });
 
-  it('shows both home cards by default and toggles them independently', () => {
-    expect(usePreferencesStore.getState().showSavingsOnHome).toBe(true);
-    expect(usePreferencesStore.getState().showZakatOnHome).toBe(true);
+  it('shows both widget sections by default and toggles them independently', () => {
+    expect(usePreferencesStore.getState().widgetShowSavings).toBe(true);
+    expect(usePreferencesStore.getState().widgetShowZakat).toBe(true);
 
-    usePreferencesStore.getState().setShowSavingsOnHome(false);
-    expect(usePreferencesStore.getState().showSavingsOnHome).toBe(false);
-    expect(usePreferencesStore.getState().showZakatOnHome).toBe(true);
+    usePreferencesStore.getState().setWidgetShowSavings(false);
+    expect(usePreferencesStore.getState().widgetShowSavings).toBe(false);
+    expect(usePreferencesStore.getState().widgetShowZakat).toBe(true);
 
-    usePreferencesStore.getState().setShowZakatOnHome(false);
-    expect(usePreferencesStore.getState().showZakatOnHome).toBe(false);
+    usePreferencesStore.getState().setWidgetShowZakat(false);
+    expect(usePreferencesStore.getState().widgetShowZakat).toBe(false);
 
-    usePreferencesStore.getState().setShowSavingsOnHome(true);
-    usePreferencesStore.getState().setShowZakatOnHome(true);
+    usePreferencesStore.getState().setWidgetShowSavings(true);
+    usePreferencesStore.getState().setWidgetShowZakat(true);
   });
 
-  it('keeps the home cards visible when a saved preference predates them', async () => {
-    usePreferencesStore.setState({ showSavingsOnHome: true, showZakatOnHome: true });
+  it('keeps widget sections visible when a saved preference predates them', async () => {
+    usePreferencesStore.setState({ widgetShowSavings: true, widgetShowZakat: true });
     mockStore.set(
       'family-expenses-preferences',
       JSON.stringify({
-        state: { hideAmounts: false, liveRates: true, showSavingsOnHome: false },
+        state: { hideAmounts: false, liveRates: true, widgetShowSavings: false },
         version: 0,
       }),
     );
 
     await usePreferencesStore.persist.rehydrate();
 
-    expect(usePreferencesStore.getState().showSavingsOnHome).toBe(false);
-    expect(usePreferencesStore.getState().showZakatOnHome).toBe(true);
+    expect(usePreferencesStore.getState().widgetShowSavings).toBe(false);
+    expect(usePreferencesStore.getState().widgetShowZakat).toBe(true);
   });
 
   it('restores a saved hide-amounts preference during hydration', async () => {

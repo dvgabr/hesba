@@ -50,8 +50,8 @@ describe('backup restore', () => {
           language: 'ar',
           hideAmounts: true,
           liveRates: true,
-          showSavingsOnHome: true,
-          showZakatOnHome: true,
+          widgetShowSavings: true,
+          widgetShowZakat: true,
         },
       },
     );

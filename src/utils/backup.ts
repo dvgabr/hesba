@@ -390,9 +390,9 @@ export const backupPreferencesSchema = z.object({
   hideAmounts: z.boolean(),
   // Backups written before the switch existed keep live rates on.
   liveRates: z.boolean().default(true),
-  // Home cards default to visible so older backups restore the familiar home.
-  showSavingsOnHome: z.boolean().default(true),
-  showZakatOnHome: z.boolean().default(true),
+  // Widget sections default to visible so older backups keep the full summary.
+  widgetShowSavings: z.boolean().default(true),
+  widgetShowZakat: z.boolean().default(true),
 });
 
 export const backupSchema = z.object({

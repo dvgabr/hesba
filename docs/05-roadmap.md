@@ -6,7 +6,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 - Expo 58 + TypeScript strict + NativeWind + Expo Router + EAS config
 - Root drawer with links to every section and quick actions, while bottom tabs keep the main screens
 - Local profile, one free-text name field, theme/currency preferences
-- Settings can hide the savings and Zakat shortcut cards on Home; the choice survives restarts and backups
+- Device home-screen widget (`expo-widgets`) with this month's spending plus optional savings and Zakat sections; Settings switches pick the sections and the app republishes the snapshot on every dashboard change
 - Domain types, Zod schemas, money/date/price/search/chart utilities + tests
 
 ## Shopping lists and catalog `[x]`

@@ -91,8 +91,8 @@ const preferences = {
   language: 'ar' as const,
   hideAmounts: true,
   liveRates: true,
-  showSavingsOnHome: true,
-  showZakatOnHome: false,
+  widgetShowSavings: true,
+  widgetShowZakat: false,
 };
 
 describe('backup', () => {
@@ -104,10 +104,22 @@ describe('backup', () => {
     expect(restored.version).toBe(BACKUP_VERSION);
     expect(restored.profile.displayName).toBe('Ahmed');
     expect(restored.preferences.language).toBe('ar');
-    expect(restored.preferences.showZakatOnHome).toBe(false);
+    expect(restored.preferences.widgetShowZakat).toBe(false);
     expect(restored.data.shoppingLists).toHaveLength(1);
     expect(restored.data.savings[0]?.grams).toBe(5);
     expect(restored.data.dues[0]?.payments).toHaveLength(1);
+  });
+
+  it('keeps the widget sections visible for backups written before them', () => {
+    const payload = buildBackup(data(), { displayName: 'Ahmed', preferences }, now);
+    const legacyPreferences: Record<string, unknown> = { ...payload.preferences };
+    delete legacyPreferences.widgetShowSavings;
+    delete legacyPreferences.widgetShowZakat;
+
+    const restored = parseBackup(JSON.stringify({ ...payload, preferences: legacyPreferences }));
+
+    expect(restored.preferences.widgetShowSavings).toBe(true);
+    expect(restored.preferences.widgetShowZakat).toBe(true);
   });
 
   it('normalizes a restored backup without merging the seed catalog', () => {
@@ -162,8 +174,8 @@ describe('product notes in a backup', () => {
         language: 'en',
         hideAmounts: false,
         liveRates: true,
-        showSavingsOnHome: true,
-        showZakatOnHome: true,
+        widgetShowSavings: true,
+        widgetShowZakat: true,
       },
     });
     const parsed = parseBackup(JSON.stringify(backup));

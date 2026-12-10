@@ -48,3 +48,21 @@ There is no remote app backend, account, household membership, push
 notification, synchronization path, or device-status badge in the UI. Public
 FX/gold APIs are optional and only return market rates; they never receive local
 records.
+
+## Home screen widget
+
+`expo-widgets` renders a native widget on iOS and Android. The widget runtime is
+isolated from the app, so it cannot read AsyncStorage, the theme or the
+localization helpers; it only renders the JSON snapshot it is given.
+
+- `src/widgets/HesbaWidget.ios.tsx` and `HesbaWidget.android.tsx` hold the two
+  layouts (SwiftUI and Jetpack Compose). `HesbaWidget.tsx` is the no-op fallback
+  used on web and in Jest.
+- `src/features/widgets/useHomeWidget.ts` builds the snapshot from the same
+  figures the dashboard already loaded — this month's purchases, savings
+  valuation and the current Zakat — and publishes it with `updateSnapshot`
+  whenever any of them, the currency, the language or a Settings switch changes.
+- `widgetShowSavings` / `widgetShowZakat` in the preferences store decide which
+  optional sections are printed; `hideAmounts` masks every amount.
+- Widgets need a development or production build (`npx expo prebuild` then
+  `expo run:*` / `eas build`); Expo Go has no widget runtime.

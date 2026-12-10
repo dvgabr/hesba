@@ -310,10 +310,10 @@ export interface AppSettings {
   hideAmounts: boolean;
   /** Whether the savings screens may fetch USD and gold rates from public APIs. */
   liveRates: boolean;
-  /** Home dashboard shortcut card for the savings total. */
-  showSavingsOnHome: boolean;
-  /** Home dashboard shortcut card for the current Zakat cycle. */
-  showZakatOnHome: boolean;
+  /** Whether the device home-screen widget prints total savings. */
+  widgetShowSavings: boolean;
+  /** Whether the device home-screen widget prints the remaining Zakat. */
+  widgetShowZakat: boolean;
 }
 
 export interface Session {
