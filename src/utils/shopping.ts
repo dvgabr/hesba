@@ -21,6 +21,19 @@ export function isPurchased(status: ItemStatus): boolean {
   return status === 'purchased' || status === 'partially_purchased';
 }
 
+/**
+ * Keeps rows that still need action at the top of their category and sinks the
+ * purchased ones to the bottom. The sort is stable, so items keep the order
+ * they were added in inside each half.
+ */
+export function sortItemsPurchasedLast(
+  items: readonly ShoppingListItem[],
+): ShoppingListItem[] {
+  return [...items].sort(
+    (a, b) => Number(isPurchased(a.status)) - Number(isPurchased(b.status)),
+  );
+}
+
 export function groupItemsByCategory(
   items: readonly ShoppingListItem[],
   categoryOrder: readonly string[] = [],
@@ -43,7 +56,7 @@ export function groupItemsByCategory(
     if (!bucket) continue;
     result.push({
       categoryId,
-      items: bucket,
+      items: sortItemsPurchasedLast(bucket),
       itemCount: bucket.length,
       purchasedCount: bucket.filter((item) => isPurchased(item.status)).length,
       actualTotalMinor: sumMinor(

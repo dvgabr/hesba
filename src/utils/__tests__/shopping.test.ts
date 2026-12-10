@@ -1,5 +1,12 @@
 import type { ShoppingListItem } from '@/types';
-import { groupItemsByCategory, isGroupComplete, isPurchased, listProgress, sortGroupsByProgress } from '../shopping';
+import {
+  groupItemsByCategory,
+  isGroupComplete,
+  isPurchased,
+  listProgress,
+  sortGroupsByProgress,
+  sortItemsPurchasedLast,
+} from '../shopping';
 
 function item(overrides: Partial<ShoppingListItem>): ShoppingListItem {
   return {
@@ -30,6 +37,34 @@ describe('shopping list aggregation', () => {
     expect(groups.map((group) => group.categoryId)).toEqual(['vegetables', 'groceries']);
     expect(groups[0]).toMatchObject({ itemCount: 1, purchasedCount: 1, actualTotalMinor: 1200 });
     expect(groups[1]).toMatchObject({ itemCount: 2, purchasedCount: 1, actualTotalMinor: 8000 });
+  });
+
+  it('keeps open rows first and purchased rows last inside a category', () => {
+    const groups = groupItemsByCategory([
+      item({ id: '1', status: 'purchased' }),
+      item({ id: '2', status: 'pending' }),
+      item({ id: '3', status: 'partially_purchased' }),
+      item({ id: '4', status: 'unavailable' }),
+      item({ id: '5', status: 'purchased' }),
+    ], ['groceries']);
+
+    // Pending and unavailable stay on top; purchased and partially purchased
+    // sink in their original order.
+    expect(groups[0]!.items.map((entry) => entry.id)).toEqual(['2', '4', '1', '3', '5']);
+    expect(groups[0]).toMatchObject({ itemCount: 5, purchasedCount: 3 });
+  });
+
+  it('sorts a copy so the caller keeps the stored order', () => {
+    const stored = [
+      item({ id: '1', status: 'purchased' }),
+      item({ id: '2', status: 'pending' }),
+      item({ id: '3', status: 'unavailable' }),
+    ];
+
+    const sorted = sortItemsPurchasedLast(stored);
+
+    expect(sorted.map((entry) => entry.id)).toEqual(['2', '3', '1']);
+    expect(stored.map((entry) => entry.id)).toEqual(['1', '2', '3']);
   });
 
   it('counts partially purchased items as progress but excludes unavailable items', () => {

@@ -4,8 +4,9 @@ Verification levels:
 
 1. **Pure unit tests (Jest):** money, price aggregation, chart geometry, date
    ranges, search normalization, validation, forms, purchase policy,
-   idempotency, CSV generation, quick-add parsing plus product matching and
-   spoken-number conversion for voice input.
+   idempotency, CSV generation, quick-add parsing, purchased-last item ordering
+   inside category groups, plus product matching and spoken-number conversion
+   for voice input.
 2. **Local repository tests:** AsyncStorage is mocked in memory; tests verify
    persistence, quick-add writes (items, purchases and catalog reuse) and that
    retrying a purchase creates exactly one purchase.
@@ -34,6 +35,6 @@ Verification levels:
    `homeShowDues` existed. The five sections themselves are plain conditionals
    in `home.tsx`.
 
-Current recorded result: 58 suites / 421 tests passing, plus typecheck and lint
+Current recorded result: 58 suites / 423 tests passing, plus typecheck and lint
 passing. Real-device CSV sharing, restart persistence and native voice
 recognition are not yet recorded as passing.

@@ -12,7 +12,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 ## Shopping lists and catalog `[x]`
 - List CRUD, status workflow, item add/edit/remove, custom units
 - Product catalog with search, duplicate detection, reuse and suggestions
-- Category grouping, icons/colors and subtotals
+- Category grouping, icons/colors and subtotals, with pending items kept above purchased ones inside each group
 - Detail screens as root stacks (`/list`, `/product`, `/categories`) with a persistent back-to-home action
 
 ## Purchases and analytics `[x]`
