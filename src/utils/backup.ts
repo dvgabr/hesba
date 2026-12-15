@@ -390,6 +390,8 @@ export const backupPreferencesSchema = z.object({
   hideAmounts: z.boolean(),
   // Backups written before the switch existed keep live rates on.
   liveRates: z.boolean().default(true),
+  // A restored backup never turns the app lock on by itself.
+  appLock: z.boolean().default(false),
   // Dashboard sections default to visible for the same reason.
   homeShowSavings: z.boolean().default(true),
   homeShowZakat: z.boolean().default(true),

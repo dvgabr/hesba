@@ -310,6 +310,8 @@ export interface AppSettings {
   hideAmounts: boolean;
   /** Whether the savings screens may fetch USD and gold rates from public APIs. */
   liveRates: boolean;
+  /** Ask for the device's own fingerprint, face or passcode before the app opens. */
+  appLock: boolean;
   /** Home dashboard: the savings total card. */
   homeShowSavings: boolean;
   /** Home dashboard: the current Zakat card. */

@@ -10,6 +10,7 @@ import {
   Card,
   ChoiceSheet,
   ListRow,
+  PasswordSheet,
   PrimaryButton,
   Screen,
   ScreenHeader,
@@ -18,10 +19,15 @@ import {
 } from '@/components/common';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
-import { friendlyError } from '@/services/errors';
+import { AppError, friendlyError } from '@/services/errors';
 import { exportAllDataCsv } from '@/services/export/csv';
 import { replaceLocalData } from '@/services/local/db';
-import { exportFullBackup, pickBackupFile } from '@/services/transfer/backup';
+import {
+  exportEncryptedBackup,
+  exportFullBackup,
+  pickBackupFile,
+} from '@/services/transfer/backup';
+import { getLockAvailability } from '@/services/security/appLock';
 import { importShoppingListFromFile } from '@/services/transfer/listFiles';
 import { backupSummary, backupToLocalData, type BackupFile } from '@/utils/backup';
 import { COLORS } from '@/theme';
@@ -37,6 +43,9 @@ export default function SettingsScreen() {
   const t = useStrings();
   const { palette } = useAppTheme();
   const [exporting, setExporting] = useState(false);
+  const [passwordMode, setPasswordMode] = useState<'export' | 'restore' | null>(null);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [exportingBackup, setExportingBackup] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -53,6 +62,8 @@ export default function SettingsScreen() {
   const language = usePreferencesStore((state) => state.language);
   const hideAmounts = usePreferencesStore((state) => state.hideAmounts);
   const liveRates = usePreferencesStore((state) => state.liveRates);
+  const appLock = usePreferencesStore((state) => state.appLock);
+  const setAppLock = usePreferencesStore((state) => state.setAppLock);
   const homeShowTrend = usePreferencesStore((state) => state.homeShowTrend);
   const homeShowCategory = usePreferencesStore((state) => state.homeShowCategory);
   const homeShowDues = usePreferencesStore((state) => state.homeShowDues);
@@ -125,6 +136,7 @@ export default function SettingsScreen() {
         language,
         hideAmounts,
         liveRates,
+        appLock,
         homeShowSavings,
         homeShowZakat,
         homeShowTrend,
@@ -150,6 +162,7 @@ export default function SettingsScreen() {
           language,
           hideAmounts,
           liveRates,
+          appLock,
           homeShowSavings,
           homeShowZakat,
           homeShowTrend,
@@ -191,31 +204,96 @@ export default function SettingsScreen() {
     }
   };
 
+  const exportEncrypted = async (password: string) => {
+    setPasswordBusy(true);
+    setPasswordError(null);
+    try {
+      await exportEncryptedBackup(
+        {
+          displayName,
+          preferences: {
+            theme,
+            currency,
+            language,
+            hideAmounts,
+            liveRates,
+            appLock,
+            homeShowSavings,
+            homeShowZakat,
+            homeShowTrend,
+            homeShowCategory,
+            homeShowDues,
+          },
+        },
+        password,
+      );
+      setPasswordMode(null);
+      Alert.alert(t.encryptedBackup, t.encryptedBackupDone);
+    } catch (error) {
+      setPasswordError(friendlyError(error, t.backupExportError, t.errors));
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
+
+  const unlockBackup = async (password: string) => {
+    setPasswordBusy(true);
+    setPasswordError(null);
+    try {
+      const backup = await pickBackupFile(password);
+      setPasswordMode(null);
+      if (backup) confirmRestore(backup);
+    } catch (error) {
+      setPasswordError(friendlyError(error, t.backupWrongPassword, t.errors));
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
+
+  const toggleLock = async () => {
+    if (appLock) {
+      setAppLock(false);
+      return;
+    }
+    const support = await getLockAvailability();
+    if (!support.hardware || !support.enrolled) {
+      Alert.alert(t.appLock, t.appLockUnavailable);
+      return;
+    }
+    setAppLock(true);
+  };
+
+  const confirmRestore = (backup: BackupFile) => {
+    const summary = backupSummary(backup);
+    Alert.alert(
+      t.restoreBackup,
+      `${t.restoreWarning}\n\n${t.restoreContents
+        .replace('{lists}', String(summary.lists))
+        .replace('{products}', String(summary.products))
+        .replace('{purchases}', String(summary.purchases))
+        .replace('{savings}', String(summary.savings))
+        .replace('{dues}', String(summary.dues))
+        .replace('{zakat}', String(summary.zakat))}`,
+      [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.restoreAction, style: 'destructive', onPress: () => void applyBackup(backup) },
+      ],
+    );
+  };
+
   const restoreBackup = async () => {
     setRestoring(true);
     try {
       const backup = await pickBackupFile();
       if (!backup) return;
-      const summary = backupSummary(backup);
-      Alert.alert(
-        t.restoreBackup,
-        `${t.restoreWarning}\n\n${t.restoreContents
-          .replace('{lists}', String(summary.lists))
-          .replace('{products}', String(summary.products))
-          .replace('{purchases}', String(summary.purchases))
-          .replace('{savings}', String(summary.savings))
-          .replace('{dues}', String(summary.dues))
-          .replace('{zakat}', String(summary.zakat))}`,
-        [
-          { text: t.cancel, style: 'cancel' },
-          {
-            text: t.restoreAction,
-            style: 'destructive',
-            onPress: () => void applyBackup(backup),
-          },
-        ],
-      );
+      confirmRestore(backup);
     } catch (error) {
+      // An encrypted file is not a failure: ask for its password instead.
+      if (error instanceof AppError && error.code === 'backup/locked') {
+        setPasswordError(null);
+        setPasswordMode('restore');
+        return;
+      }
       Alert.alert(t.restoreBackup, friendlyError(error, t.restoreError, t.errors));
     } finally {
       setRestoring(false);
@@ -389,6 +467,25 @@ export default function SettingsScreen() {
           testID="live-rates-row"
         />
         <ListRow
+          icon={appLock ? 'lock-closed-outline' : 'lock-open-outline'}
+          tint={COLORS.violet}
+          title={t.appLock}
+          subtitle={t.appLockHint}
+          onPress={() => void toggleLock()}
+          showChevron={false}
+          divided
+          right={
+            <Switch
+              value={appLock}
+              onValueChange={() => void toggleLock()}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={appLock ? palette.primary : palette.surface}
+              accessibilityLabel={t.appLock}
+            />
+          }
+          testID="app-lock-row"
+        />
+        <ListRow
           icon={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
           tint={COLORS.amber}
           title={t.hideAmounts}
@@ -558,6 +655,18 @@ export default function SettingsScreen() {
           testID="export-backup-button"
         />
         <ListRow
+          icon="lock-closed-outline"
+          tint={COLORS.violet}
+          title={t.encryptedBackup}
+          subtitle={t.encryptedBackupHint}
+          onPress={() => {
+            setPasswordError(null);
+            setPasswordMode('export');
+          }}
+          divided
+          testID="export-encrypted-backup-button"
+        />
+        <ListRow
           icon="cloud-upload-outline"
           tint={COLORS.amber}
           title={t.restoreBackup}
@@ -583,6 +692,15 @@ export default function SettingsScreen() {
         {t.aboutGroup}
       </AppText>
       <Card className="mb-6" padded={false}>
+        <ListRow
+          icon="bug-outline"
+          tint={COLORS.amber}
+          title={t.diagnostics}
+          subtitle={t.diagnosticsHint}
+          onPress={() => router.push('/settings/diagnostics')}
+          divided
+          testID="diagnostics-button"
+        />
         <ListRow
           icon="information-circle-outline"
           tint={COLORS.rose}
@@ -642,6 +760,23 @@ export default function SettingsScreen() {
         onSelect={setCurrency}
         onClose={() => setOpenSheet(null)}
       />
-    </Screen>
+    
+      <PasswordSheet
+        key={passwordMode ?? 'closed'}
+        visible={passwordMode !== null}
+        mode={passwordMode === 'restore' ? 'unlock' : 'create'}
+        title={t.backupPasswordTitle}
+        hint={passwordMode === 'restore' ? t.backupPasswordUnlockHint : t.backupPasswordHint}
+        confirmLabel={
+          passwordMode === 'restore' ? t.backupPasswordUnlock : t.backupPasswordAction
+        }
+        busy={passwordBusy}
+        error={passwordError}
+        onCancel={() => setPasswordMode(null)}
+        onConfirm={(password: string) =>
+          passwordMode === 'restore' ? void unlockBackup(password) : void exportEncrypted(password)
+        }
+      />
+</Screen>
   );
 }

@@ -7,6 +7,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useWindowDimensions, View } from 'react-native';
 
 import { AppEffects } from '@/components/common/AppEffects';
+import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { AppLockGate } from '@/components/security/AppLockGate';
 import { AppDrawerContent } from '@/components/navigation/AppDrawerContent';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useIsRtl } from '@/hooks/useStrings';
@@ -68,7 +70,14 @@ function AppRoot() {
 export default function RootLayout() {
   return (
     <AppConfigProvider>
-      <AppRoot />
+      <ErrorBoundary>
+        <AppLockGate>
+          <AppRoot />
+        </AppLockGate>
+      </ErrorBoundary>
     </AppConfigProvider>
   );
 }
+
+/** Expo Router renders this instead of a blank screen when a route throws. */
+export { ErrorBoundary };

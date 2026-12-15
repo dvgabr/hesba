@@ -14,7 +14,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.hesba.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSFaceIDUsageDescription": "Hesba uses Face ID to unlock your records."
       },
       "buildNumber": "1"
     },
@@ -27,7 +28,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 1
+      "versionCode": 1,
+      "allowBackup": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -62,7 +64,14 @@
           "speechRecognitionPermission": "Allow Hesba to use speech recognition for voice quick add."
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Hesba uses Face ID to unlock your records."
+        }
+      ]
     ],
     "extra": {
       "router": {

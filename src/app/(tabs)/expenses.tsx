@@ -1,10 +1,11 @@
 import { Suspense, useMemo, useState } from 'react';
 
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import {
   AppText,
+  IconButton,
   Card,
   DetailRow,
   ProgressBar,
@@ -20,7 +21,10 @@ import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import { useAllPurchases } from '@/features/purchases/useAllPurchases';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
-import { monthKey, monthKeysBack, monthRange, previousMonth } from '@/utils/dates';
+import { formatDate, monthKey, monthKeysBack, monthRange, previousMonth } from '@/utils/dates';
+import { buildMonthlyReportHtml } from '@/utils/monthlyReport';
+import { shareMonthlyReportPdf } from '@/services/export/monthlyReport';
+import { friendlyError } from '@/services/errors';
 import { formatMoney, formatMoneyCompact, percentChange, sumMinor } from '@/utils/money';
 import { aggregateByCategory, aggregateByMonth, topProducts } from '@/utils/prices';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -132,6 +136,45 @@ export default function ExpensesScreen() {
     };
   }, [categories, language, month, monthlyTotals, palette.textMuted, purchases, t.other, year]);
 
+  const [sharingReport, setSharingReport] = useState(false);
+
+  const shareReport = async () => {
+    setSharingReport(true);
+    try {
+      const html = buildMonthlyReportHtml({
+        monthLabel: monthLabel(selectedKey, language, true),
+        appName: t.appName,
+        currency,
+        totalMinor: report.selectedTotal,
+        previousTotalMinor: report.previousTotal,
+        changePercent: report.change ?? null,
+        purchaseCount: report.selectedPurchases.length,
+        categories: report.donutSegments.map((segment) => ({
+          label: segment.label,
+          valueMinor: segment.value,
+        })),
+        products: report.rankedProducts.map((product) => ({
+          name: product.name,
+          quantity: 1,
+          totalMinor: product.totalMinor,
+        })),
+        purchases: report.selectedPurchases.map((purchase) => ({
+          date: formatDate(purchase.purchasedAt, language),
+          product: purchase.productNameSnapshot,
+          quantity: purchase.quantity,
+          totalMinor: purchase.totalPriceMinor,
+        })),
+        generatedAt: Date.now(),
+        language,
+      });
+      await shareMonthlyReportPdf(html, `hesba-${selectedKey}.pdf`);
+    } catch (failure) {
+      Alert.alert(t.expenses, friendlyError(failure, t.exportError, t.errors));
+    } finally {
+      setSharingReport(false);
+    }
+  };
+
   if (error) {
     return (
       <Screen testID="expenses-screen">
@@ -159,7 +202,20 @@ export default function ExpensesScreen() {
 
   return (
     <Screen testID="expenses-screen">
-      <ScreenHeader title={t.expenses} subtitle={t.expensesSubtitle} showMenu />
+      <ScreenHeader
+        title={t.expenses}
+        subtitle={t.expensesSubtitle}
+        showMenu
+        action={
+          <IconButton
+            icon="share-outline"
+            label={t.shareReport}
+            disabled={sharingReport}
+            onPress={() => void shareReport()}
+            testID="share-report-button"
+          />
+        }
+      />
 
       {monthOptions.length === 0 ? (
         <StatePanel
