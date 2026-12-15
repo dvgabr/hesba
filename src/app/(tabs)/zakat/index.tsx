@@ -7,18 +7,17 @@ import { Alert } from '@/components/common/Alert';
 import {
   AppText,
   Card,
-  DatePicker,
   DetailRow,
   IconBadge,
+  IconButton,
+  ListRow,
   PrimaryButton,
   Screen,
   ScreenHeader,
   SectionHeader,
   SkeletonList,
   StatePanel,
-  TextField,
 } from '@/components/common';
-import { isValidDateString } from '@/features/zakat/calculations';
 import {
   ZakatAssetRow,
   ZakatLiabilityRow,
@@ -33,7 +32,6 @@ import {
   deleteZakatAsset,
   deleteZakatLiability,
   syncZakatAssetsFromSavings,
-  updateZakatProfile,
 } from '@/features/zakat/repository';
 import {
   liveGoldPriceMinor,
@@ -51,129 +49,8 @@ import { friendlyError } from '@/services/errors';
 import { useSessionStore } from '@/store/session';
 import { COLORS } from '@/theme';
 import type { ZakatAsset, ZakatLiability } from '@/types';
-import { MONEY_TEXT, normalizeNumericInput } from '@/utils/input';
-import { formatMoney, fromMinor, toMinor } from '@/utils/money';
+import { formatMoney } from '@/utils/money';
 import { savingsValuation } from '@/utils/savings';
-
-function priceText(minor: number): string {
-  return minor > 0 ? fromMinor(minor).toFixed(2) : '';
-}
-
-function parsePrice(value: string): number | null {
-  const text = normalizeNumericInput(value.trim());
-  if (text === '') return 0;
-  if (!MONEY_TEXT.test(text)) return null;
-  try {
-    return toMinor(text);
-  } catch {
-    return null;
-  }
-}
-
-interface SetupValues {
-  goldMinor: number;
-  silverMinor: number;
-  hawlStart: string;
-}
-
-/**
- * Prices and Hawl start live in one small card. It owns its draft state and is
- * remounted with a key when the stored profile changes, so there is no effect
- * syncing form state and no chance of overwriting a newer value with a stale one.
- */
-function ZakatSetupCard({
-  gold,
-  silver,
-  hawlStart,
-  currency,
-  onSave,
-}: {
-  gold: string;
-  silver: string;
-  hawlStart: string;
-  currency: string;
-  onSave: (values: SetupValues) => Promise<void>;
-}) {
-  const t = useZakatStrings();
-  const [goldPrice, setGoldPrice] = useState(gold);
-  const [silverPrice, setSilverPrice] = useState(silver);
-  const [start, setStart] = useState(hawlStart);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const save = async () => {
-    setError(null);
-    const goldMinor = parsePrice(goldPrice);
-    const silverMinor = parsePrice(silverPrice);
-    const value = start.trim();
-
-    if (goldMinor === null || silverMinor === null) {
-      setError(t.pricesRequired);
-      return;
-    }
-    if (value && !isValidDateString(value)) {
-      setError(t.invalidDate);
-      return;
-    }
-
-    setSaving(true);
-    try {
-      await onSave({ goldMinor, silverMinor, hawlStart: value });
-    } catch (cause) {
-      setError(friendlyError(cause, t.somethingWrong));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Card className="mb-4">
-      <AppText variant="caption" muted className="mb-3">
-        {t.setupHint}
-      </AppText>
-      <TextField
-        label={t.goldPrice}
-        value={goldPrice}
-        onChangeText={setGoldPrice}
-        keyboardType="decimal-pad"
-        direction="ltr"
-        rightAccessory={currency}
-        hint={t.goldPriceHint}
-        testID="zakat-gold-price-input"
-      />
-      <TextField
-        label={t.silverPrice}
-        value={silverPrice}
-        onChangeText={setSilverPrice}
-        keyboardType="decimal-pad"
-        direction="ltr"
-        rightAccessory={currency}
-        hint={t.silverPriceHint}
-        testID="zakat-silver-price-input"
-      />
-      <DatePicker
-        label={t.hawlStartDate}
-        value={start}
-        onChange={setStart}
-        hint={t.hawlStartHint}
-        testID="zakat-hawl-start"
-      />
-      {error ? (
-        <StatePanel kind="error" title={t.somethingWrong} message={error} className="mt-3" />
-      ) : null}
-      <View className="mt-2">
-        <PrimaryButton
-          label={t.save}
-          icon="checkmark"
-          variant="secondary"
-          loading={saving}
-          onPress={() => void save()}
-          testID="save-zakat-setup-button"
-        />
-      </View>
-    </Card>
-  );
-}
 
 export default function ZakatDashboardScreen() {
   const t = useZakatStrings();
@@ -280,18 +157,6 @@ export default function ZakatDashboardScreen() {
   );
   const canConfirm = dashboard.breakdown.canCalculate && Boolean(dueDate) && !alreadyConfirmed;
 
-  const saveSetup = async (values: SetupValues) => {
-    await updateZakatProfile(uid, {
-      schedulingMode: 'dynamic',
-      calendar: 'hijri',
-      hawlStartDate: values.hawlStart || null,
-      goldPricePerGramMinor: values.goldMinor,
-      silverPricePerGramMinor: values.silverMinor,
-      pricesSource: 'manual',
-    });
-    Alert.alert(t.setup, t.settingsSaved);
-  };
-
   const confirm = () => {
     Alert.alert(t.confirmCycle, t.confirmCycleHint, [
       { text: t.cancel, style: 'cancel' },
@@ -386,6 +251,14 @@ export default function ZakatDashboardScreen() {
         subtitle={t.zakatSubtitle}
         eyebrow={t.dashboardEyebrow}
         showMenu
+        action={
+          <IconButton
+            icon="options-outline"
+            label={t.settings}
+            onPress={() => router.push('/(tabs)/zakat/settings')}
+            testID="zakat-settings-button"
+          />
+        }
       />
 
       {loading ? (
@@ -552,17 +425,17 @@ export default function ZakatDashboardScreen() {
             )}
           </View>
 
-          <SectionHeader title={t.setup} icon="options-outline" />
-          <ZakatSetupCard
-            key={`${dashboard.profile.goldPricePerGramMinor}|${
-              dashboard.profile.silverPricePerGramMinor
-            }|${dashboard.profile.hawlStartDate ?? ''}`}
-            gold={priceText(dashboard.profile.goldPricePerGramMinor)}
-            silver={priceText(dashboard.profile.silverPricePerGramMinor)}
-            hawlStart={dashboard.profile.hawlStartDate ?? ''}
-            currency={currency}
-            onSave={saveSetup}
-          />
+          <SectionHeader title={t.settings} icon="options-outline" />
+          <Card className="mb-4" padded={false}>
+            <ListRow
+              icon="options-outline"
+              tint={COLORS.violet}
+              title={t.settings}
+              subtitle={t.settingsSubtitle}
+              onPress={() => router.push('/(tabs)/zakat/settings')}
+              testID="zakat-settings-row"
+            />
+          </Card>
 
           <View
             className="mb-4 flex-row items-start gap-2 rounded-2xl border px-3 py-2.5"

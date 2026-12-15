@@ -409,7 +409,7 @@ export default function ZakatEntryFormScreen() {
                       error={assetForm.formState.errors.grams?.message}
                       keyboardType="decimal-pad"
                       direction="ltr"
-                      rightAccessory={t.grams}
+                      rightAccessory={<AppText variant="caption" muted>{t.grams}</AppText>}
                       testID="zakat-gold-grams-input"
                     />
                     <TextField
@@ -430,7 +430,7 @@ export default function ZakatEntryFormScreen() {
                       error={assetForm.formState.errors.pricePerGram?.message}
                       keyboardType="decimal-pad"
                       direction="ltr"
-                      rightAccessory={baseCurrency}
+                      rightAccessory={<AppText variant="caption" muted>{baseCurrency}</AppText>}
                       hint={t.goldPriceHint}
                       containerClassName={goldValuePreviewMinor > 0 ? 'mb-3' : 'mb-0'}
                       testID="zakat-gold-price-input"
@@ -455,7 +455,7 @@ export default function ZakatEntryFormScreen() {
                       error={assetForm.formState.errors.grams?.message}
                       keyboardType="decimal-pad"
                       direction="ltr"
-                      rightAccessory={t.grams}
+                      rightAccessory={<AppText variant="caption" muted>{t.grams}</AppText>}
                       testID="zakat-silver-grams-input"
                     />
                     <TextField
@@ -492,7 +492,7 @@ export default function ZakatEntryFormScreen() {
                       error={assetForm.formState.errors.amount?.message}
                       keyboardType="decimal-pad"
                       direction="ltr"
-                      rightAccessory={currency}
+                      rightAccessory={<AppText variant="caption" muted>{currency}</AppText>}
                       testID="zakat-asset-amount-input"
                     />
                     {currency !== baseCurrency ? (
@@ -558,7 +558,7 @@ export default function ZakatEntryFormScreen() {
                   error={liabilityForm.formState.errors.total?.message}
                   keyboardType="decimal-pad"
                   direction="ltr"
-                  rightAccessory={baseCurrency}
+                  rightAccessory={<AppText variant="caption" muted>{baseCurrency}</AppText>}
                   testID="zakat-liability-total-input"
                 />
                 <TextField
@@ -570,7 +570,7 @@ export default function ZakatEntryFormScreen() {
                   hint={t.liabilityDueHint}
                   keyboardType="decimal-pad"
                   direction="ltr"
-                  rightAccessory={baseCurrency}
+                  rightAccessory={<AppText variant="caption" muted>{baseCurrency}</AppText>}
                   testID="zakat-liability-due-input"
                 />
                 <DatePicker

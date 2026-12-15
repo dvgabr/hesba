@@ -18,6 +18,7 @@ import {
   TextField,
   type SheetChoice,
 } from '@/components/common';
+import { useZakatStrings } from '@/features/zakat/useZakatStrings';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
 import { AppError, friendlyError } from '@/services/errors';
@@ -43,6 +44,7 @@ type OpenSheet = 'theme' | 'language' | 'currency' | null;
 
 export default function SettingsScreen() {
   const t = useStrings();
+  const zt = useZakatStrings();
   const { palette } = useAppTheme();
   const [exporting, setExporting] = useState(false);
   const [passwordMode, setPasswordMode] = useState<'export' | 'restore' | null>(null);
@@ -678,6 +680,20 @@ export default function SettingsScreen() {
           onPress={() => router.push('/list/templates')}
           divided
           testID="manage-templates-button"
+        />
+      </Card>
+
+      <AppText variant="label" muted className="mb-2 ms-1">
+        {zt.zakat}
+      </AppText>
+      <Card className="mb-4" padded={false} tint={COLORS.violet}>
+        <ListRow
+          icon="options-outline"
+          tint={COLORS.violet}
+          title={zt.settings}
+          subtitle={zt.settingsSubtitle}
+          onPress={() => router.push('/(tabs)/zakat/settings')}
+          testID="settings-zakat-row"
         />
       </Card>
 

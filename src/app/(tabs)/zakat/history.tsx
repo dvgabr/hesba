@@ -187,7 +187,7 @@ function ZakatPaymentSheet({
         error={form.formState.errors.amount?.message}
         keyboardType="decimal-pad"
         direction="ltr"
-        rightAccessory={currency}
+        rightAccessory={<AppText variant="caption" muted>{currency}</AppText>}
         testID="zakat-payment-amount-input"
       />
       <DatePicker

@@ -76,9 +76,11 @@ Every step is a pure function with integer outputs and is covered by
   warning; it never silently resets the Hawl.
 - **Manual**: the user supplies the start and/or expected due date.
 
-Only the dynamic mode is exposed by the simplified UI: the prices-and-Hawl card
-writes `hawlStartDate` and confirmation derives the due date one lunar year
-later. Fixed and manual modes remain in the engine and are covered by tests.
+All three modes are reachable from the settings screen: dynamic writes
+`hawlStartDate` and confirmation derives the due date one lunar year later,
+fixed writes `fixedHijriMonth`/`fixedHijriDay`, and manual writes
+`manualDueDate`. Saving the first asset or debt still starts the Hawl at today's
+date when no start date exists yet.
 
 The calendar is the tabular Islamic calendar, implemented in
 `calculations/calendar.ts`. It is deterministic and needs no ICU data, but an
@@ -87,29 +89,46 @@ a tracking preference, not a fatwa. The UI states this.
 
 ## Screens
 
-The module is a minimal three-screen flow under `src/app/(tabs)/zakat/`, reached
-from the drawer and the Home card:
+The module is a four-screen flow under `src/app/(tabs)/zakat/`, reached from the
+drawer, the Home card and Settings:
 
 | Route | Purpose |
 | --- | --- |
-| `index` | Total zakatable wealth, Nisab and amount due; warnings; one-tap add asset/debt; the saved assets and debts; a prices-and-Hawl card; a footer action that confirms the cycle or records a payment |
+| `index` | Total zakatable wealth, Nisab and amount due; warnings; one-tap add asset/debt; the saved assets and debts; a link to the settings screen; a footer action that confirms the cycle or records a payment |
 | `entry-form` | One form for both wealth and debt, with a Wealth/Debt selector. `?id=` edits an existing record and derives its kind; `?kind=liability` opens a new debt |
 | `history` | Lifetime totals, expandable cycle cards with the frozen snapshot, payments, correction, and the payment sheet opened by `?pay=<cycleId>` |
+| `settings` | Every stored Zakat setting in one screen, opened from the dashboard header or its settings card, and from Settings |
 
-Everything else is fixed policy rather than a screen:
+The settings screen edits what the profile stores, and nothing else:
 
-- Nisab standard (silver, 595 g), gold Nisab (85 g), liability deduction
-  (`due_now`) and Hawl continuity are constants from `constants/zakat.ts`.
-- Gold and silver per-gram prices and the Hawl start date are edited in the
-  prices-and-Hawl card on the dashboard, which pushes the profile to
-  `schedulingMode: 'dynamic'`. The card keeps its own draft state and is
-  remounted from the stored profile, so a save can never be overwritten by a
-  stale copy.
-- Saving the first asset or debt starts the Hawl at today's date when no start
-  date exists yet.
-- Payments are recorded in a bottom sheet on the history screen; over-payment
-  asks for confirmation and a payment dated before the due date is flagged as
-  an advance.
+- **Scheduling:** the mode (`dynamic`, `fixed`, `manual`) with the date that
+  mode needs — the Hawl start, the fixed Hijri month and day, or the manual due
+  date. Only the chosen mode's date is written, so switching modes never clears
+  a date the owner may come back to.
+- **Prices:** the gold (24K) and silver per-gram prices in the profile currency,
+  with the day they were last saved.
+- **Nisab:** the standard (silver or gold) and both gram thresholds. The 2.5%
+  rate (`rateBasisPoints`) is not a field; the screen shows it and the
+  repository keeps it fixed.
+- **Methodology:** the liability deduction (`none`, `due_now`, `all`), and
+  whether long-term investments and doubtful receivables are included, plus the
+  Hawl continuity policy.
+
+`features/zakat/settings.ts` holds the draft and the update, so the screen only
+collects text and choices: `draftFromProfile` reads the stored values,
+`profileUpdateFromDraft` validates and returns one `updateZakatProfile` call,
+and `zakatSettingsSignature` keys the form so a save remounts it from the
+stored profile instead of syncing state in an effect. No default is defined
+there; every value comes from the profile or from the field.
+
+Two things stay out of the screen: the rate, and the eight
+`ZakatReminderSettings` flags, which the dashboard's event list reads but no
+screen shows yet. Confirmed cycles are unaffected by any change here — they keep
+their own snapshot, and the screen says so.
+
+Payments are recorded in a bottom sheet on the history screen; over-payment asks
+for confirmation and a payment dated before the due date is flagged as an
+advance.
 
 ### Where wealth comes from
 
@@ -177,9 +196,10 @@ stored amounts, so the app currency picker is locked while money records exist.
   Manual holdings are unaffected.
 - Liabilities are recorded in the Zakat profile currency; only assets carry a
   per-record currency and exchange rate.
-- Reminders are computed as events but the simplified UI does not list them; it
-  only shows the schedule and shortfall warnings on the dashboard. No push/local
-  notification is scheduled because `expo-notifications` is not a dependency.
+- The eight per-reminder flags in `ZakatReminderSettings` are stored and read by
+  the dashboard's event list, but the settings screen does not expose them yet;
+  they are not part of the calculation, so changing them cannot change an
+  amount.
 - Archived (superseded) cycles stay in history but reject new payments and the
   correction action; there is no explicit archive button in the UI.
 - Payments carry an optional `receiptUri`, but there is no attachment picker.
