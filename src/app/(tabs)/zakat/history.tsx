@@ -2,7 +2,8 @@ import { useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
+import { Alert } from '@/components/common/Alert';
 import { useForm, useWatch } from 'react-hook-form';
 
 import {

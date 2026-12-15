@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { useSegments } from 'expo-router';
-import { ScrollView, View, type ViewProps } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FormFocusProvider, useFormFocusOrder, type ScrollHandle } from './formFocus';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage } from '@/hooks/useStrings';
 
@@ -39,6 +40,8 @@ export function Screen({
   // Android/iOS bottom inset. Every other screen reaches the bottom edge, so it
   // has to apply the inset itself or content ends up under the system bar.
   const insideTabs = segments[0] === '(tabs)';
+  const scrollRef = useRef<ScrollHandle>(null);
+  const focusOrder = useFormFocusOrder(scrollRef);
 
   const content = (
     <View
@@ -63,13 +66,18 @@ export function Screen({
       style={{ backgroundColor: palette.background }}
       {...props}
     >
+      {/* Padding on both platforms. Android used to shrink the window itself
+          (`adjustResize`), but edge-to-edge builds no longer do, which is why
+          a form could type into a field the keyboard was covering. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <FormFocusProvider value={focusOrder}>
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
           showsVerticalScrollIndicator={false}
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"
-          automaticallyAdjustKeyboardInsets
           contentContainerStyle={{ flexGrow: 1 }}
           style={{ flex: 1 }}
           nestedScrollEnabled
@@ -91,6 +99,8 @@ export function Screen({
           <View className="w-full max-w-[720px] self-center">{footer}</View>
         </View>
       ) : null}
+      </FormFocusProvider>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

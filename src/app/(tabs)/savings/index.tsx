@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Alert } from '@/components/common/Alert';
 
 import {
   AppText,

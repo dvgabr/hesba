@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
+import { Alert } from '@/components/common/Alert';
 
 import {
   AppText,

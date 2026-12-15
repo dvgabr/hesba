@@ -1,0 +1,327 @@
+diff --git a/app.json b/app.json
+index 7ac07c9..69b47f1 100644
+--- a/app.json
++++ b/app.json
+@@ -21,7 +21,6 @@
+     },
+     "android": {
+       "package": "com.hesba.app",
+-      "softwareKeyboardLayoutMode": "resize",
+       "adaptiveIcon": {
+         "backgroundColor": "#17745E",
+         "foregroundImage": "./assets/android-icon-foreground.png",
+diff --git a/src/components/common/Screen.tsx b/src/components/common/Screen.tsx
+index 18573b3..06aa709 100644
+--- a/src/components/common/Screen.tsx
++++ b/src/components/common/Screen.tsx
+@@ -1,9 +1,10 @@
+-import type { ReactNode } from 'react';
++import { useRef, type ReactNode } from 'react';
+ 
+ import { useSegments } from 'expo-router';
+-import { ScrollView, View, type ViewProps } from 'react-native';
++import { KeyboardAvoidingView, ScrollView, View, type ViewProps } from 'react-native';
+ import { SafeAreaView } from 'react-native-safe-area-context';
+ 
++import { FormFocusProvider, useFormFocusOrder, type ScrollHandle } from './formFocus';
+ import { useAppTheme } from '@/hooks/useAppTheme';
+ import { useLanguage } from '@/hooks/useStrings';
+ 
+@@ -39,6 +40,8 @@ export function Screen({
+   // Android/iOS bottom inset. Every other screen reaches the bottom edge, so it
+   // has to apply the inset itself or content ends up under the system bar.
+   const insideTabs = segments[0] === '(tabs)';
++  const scrollRef = useRef<ScrollHandle>(null);
++  const focusOrder = useFormFocusOrder(scrollRef);
+ 
+   const content = (
+     <View
+@@ -63,13 +66,18 @@ export function Screen({
+       style={{ backgroundColor: palette.background }}
+       {...props}
+     >
++      {/* Padding on both platforms. Android used to shrink the window itself
++          (`adjustResize`), but edge-to-edge builds no longer do, which is why
++          a form could type into a field the keyboard was covering. */}
++      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
++      <FormFocusProvider value={focusOrder}>
+       {scroll ? (
+         <ScrollView
++          ref={scrollRef}
+           showsVerticalScrollIndicator={false}
+           contentInsetAdjustmentBehavior="automatic"
+           keyboardShouldPersistTaps="handled"
+           keyboardDismissMode="none"
+-          automaticallyAdjustKeyboardInsets
+           contentContainerStyle={{ flexGrow: 1 }}
+           style={{ flex: 1 }}
+           nestedScrollEnabled
+@@ -91,6 +99,8 @@ export function Screen({
+           <View className="w-full max-w-[720px] self-center">{footer}</View>
+         </View>
+       ) : null}
++      </FormFocusProvider>
++      </KeyboardAvoidingView>
+     </SafeAreaView>
+   );
+ }
+diff --git a/src/components/common/TextField.tsx b/src/components/common/TextField.tsx
+index 88e9a5e..968ffe7 100644
+--- a/src/components/common/TextField.tsx
++++ b/src/components/common/TextField.tsx
+@@ -1,9 +1,10 @@
+-import { useId, useState, type ComponentProps, type ReactNode } from 'react';
++import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+ 
+ import { Ionicons } from '@expo/vector-icons';
+ import { TextInput, View, type TextInputProps } from 'react-native';
+ 
+ import { AppText } from './AppText';
++import { useFormFocus, type FieldHandle } from './formFocus';
+ import { useAppTheme } from '@/hooks/useAppTheme';
+ import { useLanguage } from '@/hooks/useStrings';
+ import { inputTextAlign } from '@/utils/textAlign';
+@@ -40,6 +41,8 @@ export function TextField({
+   containerClassName,
+   onFocus,
+   onBlur,
++  onSubmitEditing,
++  returnKeyType,
+   editable = true,
+   multiline,
+   ...props
+@@ -47,6 +50,18 @@ export function TextField({
+   const { palette } = useAppTheme();
+   const language = useLanguage();
+   const [focused, setFocused] = useState(false);
++  const form = useFormFocus();
++  const inputRef = useRef<FieldHandle>(null);
++  // The last field of a form says "done"; every other one says "next".
++  const [chainedKey, setChainedKey] = useState<TextInputProps['returnKeyType']>('next');
++  // A field that sets its own key or handler is not part of the chain: a search
++  // box keeps its search key and its own submit.
++  const chained = Boolean(form) && !multiline && returnKeyType === undefined && !onSubmitEditing;
++
++  useEffect(() => {
++    if (!form) return undefined;
++    return form.register(inputRef);
++  }, [form]);
+   // Ties the message to the input, so the error is announced with the field
+   // instead of appearing as unrelated text under it.
+   const generatedId = useId();
+@@ -82,11 +97,24 @@ export function TextField({
+         ) : null}
+         <TextInput
+           {...props}
++          ref={inputRef}
+           testID={testID}
+           value={value}
+           onChangeText={onChangeText}
++          returnKeyType={chained ? chainedKey : returnKeyType}
++          // Keep the keyboard open when moving on, instead of dismissing it
++          // after every field.
++          submitBehavior={multiline ? 'newline' : chained ? 'submit' : undefined}
++          onSubmitEditing={(event) => {
++            onSubmitEditing?.(event);
++            if (chained) form?.focusNext(inputRef);
++          }}
+           onFocus={(event) => {
+             setFocused(true);
++            if (chained) setChainedKey(form?.hasNext(inputRef) ? 'next' : 'done');
++            // Bring the field above the keyboard, which is what stops a form
++            // from typing into a field nobody can see.
++            form?.revealField(inputRef);
+             onFocus?.(event);
+           }}
+           onBlur={(event) => {
+diff --git a/src/components/common/__tests__/formFocus.test.tsx b/src/components/common/__tests__/formFocus.test.tsx
+new file mode 100644
+index 0000000..72645d9
+--- /dev/null
++++ b/src/components/common/__tests__/formFocus.test.tsx
+@@ -0,0 +1,45 @@
++import type { RefObject } from 'react';
++
++import { nextFieldAfter, type FieldHandle } from '@/components/common/formFocus';
++
++function field(mounted = true) {
++  const focus = jest.fn();
++  const blur = jest.fn();
++  const ref = {
++    current: mounted ? { focus, blur } : null,
++  } as unknown as RefObject<FieldHandle | null>;
++  return { ref, focus, blur };
++}
++
++describe('form focus order', () => {
++  it('returns the field below the one that submitted', () => {
++    const first = field();
++    const second = field();
++    const third = field();
++
++    expect(nextFieldAfter([first.ref, second.ref, third.ref], first.ref)).toBe(second.ref);
++    expect(nextFieldAfter([first.ref, second.ref, third.ref], second.ref)).toBe(third.ref);
++  });
++
++  it('returns null on the last field, so the keyboard closes instead', () => {
++    const first = field();
++    const last = field();
++
++    expect(nextFieldAfter([first.ref, last.ref], last.ref)).toBeNull();
++  });
++
++  it('skips a field that is not mounted, as a sheet editor leaves the order', () => {
++    const first = field();
++    const removed = field(false);
++    const third = field();
++
++    expect(nextFieldAfter([first.ref, removed.ref, third.ref], first.ref)).toBe(third.ref);
++  });
++
++  it('ignores a field that is not part of the order', () => {
++    const first = field();
++    const stranger = field();
++
++    expect(nextFieldAfter([first.ref], stranger.ref)).toBeNull();
++  });
++});
+diff --git a/src/components/common/formFocus.tsx b/src/components/common/formFocus.tsx
+new file mode 100644
+index 0000000..4a6efe4
+--- /dev/null
++++ b/src/components/common/formFocus.tsx
+@@ -0,0 +1,134 @@
++import {
++  createContext,
++  useCallback,
++  useContext,
++  useMemo,
++  useRef,
++  type ComponentRef,
++  type ReactNode,
++  type RefObject,
++} from 'react';
++import { findNodeHandle, type ScrollView, type TextInput } from 'react-native';
++
++/** The native handle a mounted field or scroll view exposes. */
++export type FieldHandle = ComponentRef<typeof TextInput>;
++export type ScrollHandle = ComponentRef<typeof ScrollView>;
++
++/**
++ * Keyboard focus order for a form.
++ *
++ * Every field on a screen registers itself here, in the order it appears, so
++ * pressing the keyboard's next key moves to the field below without any screen
++ * wiring refs by hand. The same registry lets a focused field scroll itself
++ * above the keyboard, which is what stops a form from typing into a hidden
++ * input.
++ */
++export interface FormFocusApi {
++  /** Adds a field to the order. Returns the function that removes it. */
++  register: (ref: RefObject<FieldHandle | null>) => () => void;
++  /** Focuses the next field below `ref`; false when it was the last one. */
++  focusNext: (ref: RefObject<FieldHandle | null>) => boolean;
++  /** True when another field sits below `ref`. */
++  hasNext: (ref: RefObject<FieldHandle | null>) => boolean;
++  /** Scrolls a field clear of the keyboard. */
++  revealField: (ref: RefObject<FieldHandle | null>) => void;
++}
++
++/**
++ * The field below `ref` in the order, skipping any that are not mounted.
++ * Pure, so the chain can be tested without a screen.
++ */
++export function nextFieldAfter(
++  fields: readonly RefObject<FieldHandle | null>[],
++  ref: RefObject<FieldHandle | null>,
++): RefObject<FieldHandle | null> | null {
++  const index = fields.findIndex((entry) => entry === ref);
++  if (index === -1) return null;
++  for (let cursor = index + 1; cursor < fields.length; cursor += 1) {
++    const candidate = fields[cursor];
++    if (candidate?.current) return candidate;
++  }
++  return null;
++}
++
++const FormFocusContext = createContext<FormFocusApi | null>(null);
++
++/** The form's focus order, or null when a field is not inside a screen. */
++export function useFormFocus(): FormFocusApi | null {
++  return useContext(FormFocusContext);
++}
++
++/**
++ * Builds the focus order for one screen. `scrollRef` is the screen's scroll
++ * view, used to bring a field into view when it takes focus.
++ */
++export function useFormFocusOrder(
++  scrollRef: RefObject<ScrollHandle | null>,
++): FormFocusApi {
++  const fields = useRef<RefObject<FieldHandle | null>[]>([]);
++
++  const register = useCallback((ref: RefObject<FieldHandle | null>) => {
++    fields.current = [...fields.current, ref];
++    return () => {
++      fields.current = fields.current.filter((entry) => entry !== ref);
++    };
++  }, []);
++
++  const nextRef = useCallback(
++    (ref: RefObject<FieldHandle | null>) => nextFieldAfter(fields.current, ref),
++    [],
++  );
++
++  const focusNext = useCallback(
++    (ref: RefObject<FieldHandle | null>) => {
++      const next = nextRef(ref);
++      if (!next?.current) {
++        ref.current?.blur();
++        return false;
++      }
++      next.current.focus();
++      return true;
++    },
++    [nextRef],
++  );
++
++  const hasNext = useCallback(
++    (ref: RefObject<FieldHandle | null>) => nextRef(ref) !== null,
++    [nextRef],
++  );
++
++  const revealField = useCallback(
++    (ref: RefObject<FieldHandle | null>) => {
++      const scroll = scrollRef.current;
++      const input = ref.current;
++      if (!scroll || !input) return;
++      const handle = findNodeHandle(input);
++      if (!handle) return;
++      // Nudge the field above the keyboard with room for its label.
++      const responder = scroll as unknown as {
++        scrollResponderScrollNativeHandleToKeyboard?: (
++          node: number,
++          offset: number,
++          preventNegativeScrollOffset: boolean,
++        ) => void;
++      };
++      responder.scrollResponderScrollNativeHandleToKeyboard?.(handle, 96, true);
++    },
++    [scrollRef],
++  );
++
++  return useMemo(
++    () => ({ register, focusNext, hasNext, revealField }),
++    [register, focusNext, hasNext, revealField],
++  );
++}
++
++export function FormFocusProvider({
++  value,
++  children,
++}: {
++  value: FormFocusApi;
++  children: ReactNode;
++}) {
++  return <FormFocusContext.Provider value={value}>{children}</FormFocusContext.Provider>;
++}

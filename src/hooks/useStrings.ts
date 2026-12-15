@@ -16,8 +16,13 @@ export function useIsRtl(): boolean {
   return config ? config.isRtl : fallback;
 }
 
-/** Dictionary for the active language. Screens re-render when it changes. */
+/**
+ * Dictionary for the active language. Screens re-render when it changes: the
+ * stored language is read through the hook, not through `getState()`, so a
+ * screen rendered outside the config provider still follows the switch.
+ */
 export function useStrings() {
   const config = useAppConfigContext();
-  return config ? config.strings : getStrings(usePreferencesStore.getState().language);
+  const storedLanguage = usePreferencesStore((state) => state.language);
+  return config ? config.strings : getStrings(storedLanguage);
 }

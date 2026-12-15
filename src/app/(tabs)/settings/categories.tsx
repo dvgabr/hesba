@@ -1,7 +1,8 @@
 import { useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '@/components/common/Alert';
 
 import {
   AppText,

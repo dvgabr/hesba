@@ -18,6 +18,41 @@ const SCHEMA_VERSION = '1';
 
 export type Rows = Record<LocalCollection, unknown[]>;
 
+/**
+ * Rows per statement. A restore or a list import used to send one round trip per
+ * row, which on a real device is thousands of awaits inside the transaction;
+ * one statement carries up to this many rows instead. 100 rows x 3 parameters
+ * stays far below SQLite's bound-variable limit.
+ */
+const ROWS_PER_STATEMENT = 100;
+
+interface StatementRunner {
+  runAsync: (sql: string, params: (string | number)[]) => Promise<unknown>;
+}
+
+function chunked<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+}
+
+/** Inserts the given rows with as few statements as the row count allows. */
+async function insertRows(
+  txn: StatementRunner,
+  collection: LocalCollection,
+  rows: readonly { rid: string; ord: number; json: string }[],
+  verb: 'INSERT' | 'INSERT OR REPLACE',
+): Promise<void> {
+  for (const chunk of chunked(rows, ROWS_PER_STATEMENT)) {
+    const values = chunk.map(() => '(?, ?, ?)').join(', ');
+    const params: (string | number)[] = [];
+    for (const row of chunk) params.push(row.rid, row.ord, row.json);
+    await txn.runAsync(`${verb} INTO ${collection} (rid, ord, json) VALUES ${values}`, params);
+  }
+}
+
 interface DiskRow {
   ord: number;
   json: string;
@@ -39,9 +74,7 @@ export class SqliteStore {
 
   static async open(): Promise<SqliteStore> {
     const db = await SQLite.openDatabaseAsync(DATABASE_NAME);
-    // WAL keeps readers and the writer apart; FULL syncs on every commit so a
-    // saved purchase survives a battery pull, not only an app crash.
-    await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
+    await SqliteStore.applyPragmas(db);
     const tables = LOCAL_COLLECTIONS.map(
       (collection) =>
         `CREATE TABLE IF NOT EXISTS ${collection} (rid TEXT PRIMARY KEY NOT NULL, ord REAL NOT NULL, json TEXT NOT NULL);`,
@@ -50,6 +83,29 @@ export class SqliteStore {
       `${tables}\nCREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`,
     );
     return new SqliteStore(db);
+  }
+
+  /**
+   * WAL keeps readers and the writer apart; FULL syncs on every commit so a
+   * saved purchase survives a battery pull, not only an app crash.
+   *
+   * `synchronous` refuses to change while a transaction is open. On device this
+   * runs once, before any write. A store reopened over the same file while a
+   * write is still committing (a test simulating an app restart) can land in
+   * that window, so it waits for the writer instead of leaving durability at
+   * the default.
+   */
+  private static async applyPragmas(db: SQLite.SQLiteDatabase): Promise<void> {
+    await db.execAsync('PRAGMA journal_mode = WAL;');
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        await db.execAsync('PRAGMA synchronous = FULL;');
+        return;
+      } catch (error) {
+        if (attempt >= 4) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+    }
   }
 
   async getMeta(key: string): Promise<string | null> {
@@ -158,23 +214,19 @@ export class SqliteStore {
         if (plan.rewrite) {
           await txn.runAsync(`DELETE FROM ${collection}`, []);
           const all = [...plan.next].map(([rid, row]) => ({ rid, ...row }));
-          for (const row of all) {
-            await txn.runAsync(`INSERT INTO ${collection} (rid, ord, json) VALUES (?, ?, ?)`, [row.rid, row.ord, row.json]);
-            written += 1;
-          }
+          await insertRows(txn, collection, all, 'INSERT');
+          written += all.length;
           continue;
         }
-        for (const rid of plan.deletes) {
-          await txn.runAsync(`DELETE FROM ${collection} WHERE rid = ?`, [rid]);
-          written += 1;
-        }
-        for (const row of plan.upserts) {
+        for (const chunk of chunked(plan.deletes, ROWS_PER_STATEMENT)) {
           await txn.runAsync(
-            `INSERT OR REPLACE INTO ${collection} (rid, ord, json) VALUES (?, ?, ?)`,
-            [row.rid, row.ord, row.json],
+            `DELETE FROM ${collection} WHERE rid IN (${chunk.map(() => '?').join(', ')})`,
+            chunk,
           );
-          written += 1;
+          written += chunk.length;
         }
+        await insertRows(txn, collection, plan.upserts, 'INSERT OR REPLACE');
+        written += plan.upserts.length;
       }
       if (extra) await extra(txn as unknown as SQLite.SQLiteDatabase);
     });

@@ -1,4 +1,5 @@
 export * from './ActionSheet';
+export * from './Alert';
 export * from './ActivityRow';
 export * from './AppText';
 export * from './BackToHomeButton';

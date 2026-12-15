@@ -12,7 +12,7 @@ import type {
   ZakatRecipientCategory,
   ZakatSchedulingMode,
 } from '@/types';
-import type { ZakatStrings } from './localization';
+import type { ZakatStrings } from '@/localization/zakat';
 
 /** Gregorian label for a stored `YYYY-MM-DD` day. */
 export function formatZakatDate(iso: string | undefined, language: Language): string {

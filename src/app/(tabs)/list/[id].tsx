@@ -2,7 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
-import { Alert, Pressable, SectionList, View } from 'react-native';
+import { Pressable, SectionList, View } from 'react-native';
+import { Alert } from '@/components/common/Alert';
 
 import {
   ActionSheet,

@@ -1,9 +1,9 @@
 import type { Language } from '@/types';
 
 /**
- * Feature-local dictionary for the Zakat module. Keeping it beside the feature
- * avoids turning the app-wide `localization/index.ts` into a second domain
- * model while still using the same `Language` switch and RTL pipeline.
+ * Zakat dictionary. It lives with the other strings so the app has one place
+ * that answers "what does the UI say", one `Language` switch and one RTL
+ * pipeline; the module is large enough to keep its own file.
  */
 const en = {
   zakat: 'Zakat',

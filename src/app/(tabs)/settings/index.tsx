@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Switch, View } from 'react-native';
+import { ActivityIndicator, Switch, View } from 'react-native';
+import { Alert } from '@/components/common/Alert';
 
 import {
   AppText,

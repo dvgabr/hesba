@@ -1069,3 +1069,5 @@ export const stringsByLanguage: Record<Language, Strings> = { en, ar };
 export function getStrings(language: Language): Strings {
   return stringsByLanguage[language];
 }
+
+export * from './zakat';

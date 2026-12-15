@@ -1,0 +1,3744 @@
+diff --git a/src/app/(tabs)/dues/[id].tsx b/src/app/(tabs)/dues/[id].tsx
+index 16b48cd..2fd52b4 100644
+--- a/src/app/(tabs)/dues/[id].tsx
++++ b/src/app/(tabs)/dues/[id].tsx
+@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
+ 
+ import { Ionicons } from '@expo/vector-icons';
+ import { router, useLocalSearchParams } from 'expo-router';
+-import { Alert, View } from 'react-native';
++import { View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/app/(tabs)/dues/index.tsx b/src/app/(tabs)/dues/index.tsx
+index 243db44..95bca95 100644
+--- a/src/app/(tabs)/dues/index.tsx
++++ b/src/app/(tabs)/dues/index.tsx
+@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
+ 
+ import { Ionicons } from '@expo/vector-icons';
+ import { router } from 'expo-router';
+-import { Alert, Pressable, View } from 'react-native';
++import { Pressable, View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/app/(tabs)/list/[id].tsx b/src/app/(tabs)/list/[id].tsx
+index 00b8db0..aa9ae66 100644
+--- a/src/app/(tabs)/list/[id].tsx
++++ b/src/app/(tabs)/list/[id].tsx
+@@ -2,7 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
+ 
+ import { Ionicons } from '@expo/vector-icons';
+ import { router, useLocalSearchParams, usePathname } from 'expo-router';
+-import { Alert, Pressable, SectionList, View } from 'react-native';
++import { Pressable, SectionList, View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   ActionSheet,
+diff --git a/src/app/(tabs)/list/index.tsx b/src/app/(tabs)/list/index.tsx
+index c48494c..906e680 100644
+--- a/src/app/(tabs)/list/index.tsx
++++ b/src/app/(tabs)/list/index.tsx
+@@ -1,7 +1,8 @@
+ import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+ 
+ import { router } from 'expo-router';
+-import { Alert, FlatList, Platform, View } from 'react-native';
++import { FlatList, Platform, View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/app/(tabs)/product/[id].tsx b/src/app/(tabs)/product/[id].tsx
+index 203fa93..defe50e 100644
+--- a/src/app/(tabs)/product/[id].tsx
++++ b/src/app/(tabs)/product/[id].tsx
+@@ -1,7 +1,8 @@
+ import { Suspense, useMemo } from 'react';
+ 
+ import { router, useLocalSearchParams } from 'expo-router';
+-import { Alert, View } from 'react-native';
++import { View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/app/(tabs)/product/index.tsx b/src/app/(tabs)/product/index.tsx
+index 46ccd98..638765c 100644
+--- a/src/app/(tabs)/product/index.tsx
++++ b/src/app/(tabs)/product/index.tsx
+@@ -2,7 +2,8 @@ import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+ 
+ import { Ionicons } from '@expo/vector-icons';
+ import { router } from 'expo-router';
+-import { Alert, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
++import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/app/(tabs)/savings/index.tsx b/src/app/(tabs)/savings/index.tsx
+index 0147e45..82c875e 100644
+--- a/src/app/(tabs)/savings/index.tsx
++++ b/src/app/(tabs)/savings/index.tsx
+@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
+ 
+ import { Ionicons } from '@expo/vector-icons';
+ import { router } from 'expo-router';
+-import { Alert, Pressable, View } from 'react-native';
++import { Pressable, View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/app/(tabs)/settings/categories.tsx b/src/app/(tabs)/settings/categories.tsx
+index f71a594..e27b830 100644
+--- a/src/app/(tabs)/settings/categories.tsx
++++ b/src/app/(tabs)/settings/categories.tsx
+@@ -1,7 +1,8 @@
+ import { useState } from 'react';
+ 
+ import { Ionicons } from '@expo/vector-icons';
+-import { Alert, Pressable, StyleSheet, View } from 'react-native';
++import { Pressable, StyleSheet, View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/app/(tabs)/settings/index.tsx b/src/app/(tabs)/settings/index.tsx
+index 84f70fc..839ebf7 100644
+--- a/src/app/(tabs)/settings/index.tsx
++++ b/src/app/(tabs)/settings/index.tsx
+@@ -3,7 +3,8 @@ import { useState } from 'react';
+ import { Ionicons } from '@expo/vector-icons';
+ import Constants from 'expo-constants';
+ import { router } from 'expo-router';
+-import { ActivityIndicator, Alert, Switch, View } from 'react-native';
++import { ActivityIndicator, Switch, View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/app/(tabs)/zakat/history.tsx b/src/app/(tabs)/zakat/history.tsx
+index 3f1d549..0de51e4 100644
+--- a/src/app/(tabs)/zakat/history.tsx
++++ b/src/app/(tabs)/zakat/history.tsx
+@@ -2,7 +2,8 @@ import { useState } from 'react';
+ 
+ import { zodResolver } from '@hookform/resolvers/zod';
+ import { router, useLocalSearchParams } from 'expo-router';
+-import { Alert, View } from 'react-native';
++import { View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ import { useForm, useWatch } from 'react-hook-form';
+ 
+ import {
+diff --git a/src/app/(tabs)/zakat/index.tsx b/src/app/(tabs)/zakat/index.tsx
+index fba5e46..8b2e3dc 100644
+--- a/src/app/(tabs)/zakat/index.tsx
++++ b/src/app/(tabs)/zakat/index.tsx
+@@ -1,7 +1,8 @@
+ import { useEffect, useMemo, useRef, useState } from 'react';
+ 
+ import { router } from 'expo-router';
+-import { Alert, View } from 'react-native';
++import { View } from 'react-native';
++import { Alert } from '@/components/common/Alert';
+ 
+ import {
+   AppText,
+diff --git a/src/components/common/Alert.ts b/src/components/common/Alert.ts
+new file mode 100644
+index 0000000..e845d09
+--- /dev/null
++++ b/src/components/common/Alert.ts
+@@ -0,0 +1,71 @@
++import { Alert as NativeAlert, Platform } from 'react-native';
++
++export interface AlertButton {
++  text?: string;
++  onPress?: () => void;
++  style?: 'default' | 'cancel' | 'destructive';
++}
++
++/** The two browser calls this module needs, so the web path is testable. */
++export interface DialogHost {
++  alert: (message: string) => void;
++  confirm: (message: string) => boolean;
++}
++
++const browserHost: DialogHost = {
++  alert: (message) => {
++    if (typeof window !== 'undefined') window.alert(message);
++  },
++  confirm: (message) => (typeof window !== 'undefined' ? window.confirm(message) : false),
++};
++
++function compose(title: string, message?: string): string {
++  return message ? `${title}\n\n${message}` : title;
++}
++
++/**
++ * The web build's stand-in for `Alert.alert`.
++ *
++ * `react-native-web` does not implement `Alert`, so on the web every
++ * confirmation — deleting a list, restoring a backup, undoing a purchase —
++ * opened nothing and the action never ran. This keeps the React Native call
++ * shape and routes the browser to its own dialogs: an acknowledgement shows
++ * `window.alert`, a choice asks `window.confirm` and names the action and the
++ * cancel, so the two buttons are never confused.
++ */
++export function showAlert(
++  title: string,
++  message?: string,
++  buttons?: readonly AlertButton[],
++  host: DialogHost = browserHost,
++): void {
++  const list = buttons ?? [];
++  if (list.length <= 1) {
++    host.alert(compose(title, message));
++    list[0]?.onPress?.();
++    return;
++  }
++  const cancel = list.find((button) => button.style === 'cancel');
++  const action = list.find((button) => button.style !== 'cancel');
++  const labels = action?.text && cancel?.text ? `\n\n${action.text} / ${cancel.text}` : '';
++  if (host.confirm(`${compose(title, message)}${labels}`)) {
++    action?.onPress?.();
++  } else {
++    cancel?.onPress?.();
++  }
++}
++
++/**
++ * Drop-in replacement for React Native's `Alert`, used everywhere a screen
++ * confirms something. Native keeps the platform dialog; the web build gets the
++ * browser one instead of silence.
++ */
++export const Alert = {
++  alert(title: string, message?: string, buttons?: AlertButton[]): void {
++    if (Platform.OS !== 'web') {
++      NativeAlert.alert(title, message, buttons);
++      return;
++    }
++    showAlert(title, message, buttons);
++  },
++};
+diff --git a/src/components/common/__tests__/Alert.test.ts b/src/components/common/__tests__/Alert.test.ts
+new file mode 100644
+index 0000000..97d770a
+--- /dev/null
++++ b/src/components/common/__tests__/Alert.test.ts
+@@ -0,0 +1,75 @@
++import { showAlert, type DialogHost } from '@/components/common/Alert';
++
++function fakeHost(confirmAnswer: boolean) {
++  const calls: string[] = [];
++  const host: DialogHost = {
++    alert: (message) => {
++      calls.push(`alert:${message}`);
++    },
++    confirm: (message) => {
++      calls.push(`confirm:${message}`);
++      return confirmAnswer;
++    },
++  };
++  return { host, calls };
++}
++
++describe('showAlert (web dialogs)', () => {
++  it('acknowledges a one-button message and runs its handler', () => {
++    const { host, calls } = fakeHost(true);
++    const pressed = jest.fn();
++
++    showAlert('Saved', 'Your list was saved.', [{ text: 'OK', onPress: pressed }], host);
++
++    expect(calls).toEqual(['alert:Saved\n\nYour list was saved.']);
++    expect(pressed).toHaveBeenCalledTimes(1);
++  });
++
++  it('runs the action when the reader confirms', () => {
++    const { host } = fakeHost(true);
++    const remove = jest.fn();
++    const cancel = jest.fn();
++
++    showAlert('Delete list', 'This cannot be undone.', [
++      { text: 'Cancel', style: 'cancel', onPress: cancel },
++      { text: 'Delete', style: 'destructive', onPress: remove },
++    ], host);
++
++    expect(remove).toHaveBeenCalledTimes(1);
++    expect(cancel).not.toHaveBeenCalled();
++  });
++
++  it('runs the cancel handler when the reader dismisses', () => {
++    const { host } = fakeHost(false);
++    const remove = jest.fn();
++    const cancel = jest.fn();
++
++    showAlert('Delete list', 'This cannot be undone.', [
++      { text: 'Cancel', style: 'cancel', onPress: cancel },
++      { text: 'Delete', style: 'destructive', onPress: remove },
++    ], host);
++
++    expect(cancel).toHaveBeenCalledTimes(1);
++    expect(remove).not.toHaveBeenCalled();
++  });
++
++  it('names the action and the cancel in the prompt', () => {
++    const { host, calls } = fakeHost(true);
++
++    showAlert('Restore backup', 'Everything on this device is replaced.', [
++      { text: 'Cancel', style: 'cancel' },
++      { text: 'Restore', onPress: jest.fn() },
++    ], host);
++
++    expect(calls[0]).toContain('Restore / Cancel');
++    expect(calls[0]).toContain('Everything on this device is replaced.');
++  });
++
++  it('treats a message with no buttons as a plain acknowledgement', () => {
++    const { host, calls } = fakeHost(true);
++
++    showAlert('Heads up', undefined, undefined, host);
++
++    expect(calls).toEqual(['alert:Heads up']);
++  });
++});
+diff --git a/src/components/common/index.ts b/src/components/common/index.ts
+index ed8cf65..6863f11 100644
+--- a/src/components/common/index.ts
++++ b/src/components/common/index.ts
+@@ -1,4 +1,5 @@
+ export * from './ActionSheet';
++export * from './Alert';
+ export * from './ActivityRow';
+ export * from './AppText';
+ export * from './BackToHomeButton';
+diff --git a/src/features/quick-add/QuickAddView.tsx b/src/features/quick-add/QuickAddView.tsx
+index 0316b53..67a9ec1 100644
+--- a/src/features/quick-add/QuickAddView.tsx
++++ b/src/features/quick-add/QuickAddView.tsx
+@@ -38,12 +38,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
+ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+ import { useLanguage, useStrings } from '@/hooks/useStrings';
+ import { friendlyError } from '@/services/errors';
+-import {
+-  QUANTITY_UNITS,
+-  type Category,
+-  type QuantityUnit,
+-  type ShoppingList,
+-} from '@/types';
++import type { Category } from '@/types';
+ import { createId } from '@/utils/id';
+ import { formatMoney, fromMinor, toMinor } from '@/utils/money';
+ import { goBackTo, listDetailHref } from '@/utils/navigation';
+@@ -61,62 +56,17 @@ import {
+ import { usePreferencesStore } from '@/store/preferences';
+ import { useSessionStore } from '@/store/session';
+ 
+-function isEditable(list: ShoppingList): boolean {
+-  return list.status === 'active' || list.status === 'draft';
+-}
+-
+-/**
+- * Units the preview editor can offer. `other` needs a free-text unit that the
+- * canonical quick-add line cannot round-trip, so it stays out of quick add.
+- */
+-const EDITABLE_UNITS: readonly QuantityUnit[] = QUANTITY_UNITS.filter(
+-  (unit) => unit !== 'other',
+-);
+-
+-type QuickAddMode = 'natural' | 'structured';
+-
+-/**
+- * How long the field waits before it re-parses. Short enough to feel live,
+- * long enough that a fast typist is not parsed on every keystroke.
+- */
+-const PARSE_DEBOUNCE_MS = 180;
+-
+-/** What the last successful submit wrote, so it can be taken back in one tap. */
+-interface SavedBatch {
+-  listId: string;
+-  count: number;
+-  itemIds: string[];
+-  productIds: string[];
+-  categoryIds: string[];
+-}
+-
+-interface QuickAddDraftState {
+-  name: string;
+-  note: string;
+-  quantity: string;
+-  unit: QuantityUnit;
+-  price: string;
+-  categoryName: string;
+-}
+-
+-type StructuredDraftState = QuickAddDraftState;
+-
+-const EMPTY_STRUCTURED_DRAFT: StructuredDraftState = {
+-  name: '',
+-  note: '',
+-  quantity: '1',
+-  unit: 'piece',
+-  price: '',
+-  categoryName: '',
+-};
+-
+-interface QuickAddViewProps {
+-  /**
+-   * Opened from a list's detail screen: the list is fixed and the header
+-   * returns there. The tab entry opens without one and lets the user choose.
+-   */
+-  fixedList?: boolean;
+-}
++import {
++  EDITABLE_UNITS,
++  EMPTY_STRUCTURED_DRAFT,
++  PARSE_DEBOUNCE_MS,
++  isEditable,
++  type QuickAddDraftState,
++  type QuickAddMode,
++  type QuickAddViewProps,
++  type SavedBatch,
++  type StructuredDraftState,
++} from './draft';
+ 
+ /**
+  * Shared body of the quick add screen. It is rendered both by the root tab
+diff --git a/src/features/quick-add/draft.ts b/src/features/quick-add/draft.ts
+new file mode 100644
+index 0000000..f87ac7f
+--- /dev/null
++++ b/src/features/quick-add/draft.ts
+@@ -0,0 +1,65 @@
++import { QUANTITY_UNITS, type QuantityUnit, type ShoppingList } from '@/types';
++
++/**
++ * The quick add screen's own vocabulary: which lists accept new items, the
++ * units its editor can round-trip, the shape of a structured draft and what a
++ * successful submit wrote. It lives beside the screen instead of inside it so
++ * the view file holds the flow and not the definitions.
++ */
++
++export function isEditable(list: ShoppingList): boolean {
++  return list.status === 'active' || list.status === 'draft';
++}
++
++/**
++ * Units the preview editor can offer. `other` needs a free-text unit that the
++ * canonical quick-add line cannot round-trip, so it stays out of quick add.
++ */
++export const EDITABLE_UNITS: readonly QuantityUnit[] = QUANTITY_UNITS.filter(
++  (unit) => unit !== 'other',
++);
++
++export type QuickAddMode = 'natural' | 'structured';
++
++/**
++ * How long the field waits before it re-parses. Short enough to feel live,
++ * long enough that a fast typist is not parsed on every keystroke.
++ */
++export const PARSE_DEBOUNCE_MS = 180;
++
++/** What the last successful submit wrote, so it can be taken back in one tap. */
++export interface SavedBatch {
++  listId: string;
++  count: number;
++  itemIds: string[];
++  productIds: string[];
++  categoryIds: string[];
++}
++
++export interface QuickAddDraftState {
++  name: string;
++  note: string;
++  quantity: string;
++  unit: QuantityUnit;
++  price: string;
++  categoryName: string;
++}
++
++export type StructuredDraftState = QuickAddDraftState;
++
++export const EMPTY_STRUCTURED_DRAFT: StructuredDraftState = {
++  name: '',
++  note: '',
++  quantity: '1',
++  unit: 'piece',
++  price: '',
++  categoryName: '',
++};
++
++export interface QuickAddViewProps {
++  /**
++   * Opened from a list's detail screen: the list is fixed and the header
++   * returns there. The tab entry opens without one and lets the user choose.
++   */
++  fixedList?: boolean;
++}
+diff --git a/src/features/zakat/format.ts b/src/features/zakat/format.ts
+index 419a9da..6beb442 100644
+--- a/src/features/zakat/format.ts
++++ b/src/features/zakat/format.ts
+@@ -12,7 +12,7 @@ import type {
+   ZakatRecipientCategory,
+   ZakatSchedulingMode,
+ } from '@/types';
+-import type { ZakatStrings } from './localization';
++import type { ZakatStrings } from '@/localization/zakat';
+ 
+ /** Gregorian label for a stored `YYYY-MM-DD` day. */
+ export function formatZakatDate(iso: string | undefined, language: Language): string {
+diff --git a/src/features/zakat/useZakatStrings.ts b/src/features/zakat/useZakatStrings.ts
+index 3299b35..81fa6de 100644
+--- a/src/features/zakat/useZakatStrings.ts
++++ b/src/features/zakat/useZakatStrings.ts
+@@ -1,5 +1,5 @@
+ import { useLanguage } from '@/hooks/useStrings';
+-import { getZakatStrings, type ZakatStrings } from './localization';
++import { getZakatStrings, type ZakatStrings } from '@/localization/zakat';
+ 
+ /** Dictionary for the active language, same switch as the rest of the app. */
+ export function useZakatStrings(): ZakatStrings {
+diff --git a/src/hooks/useStrings.ts b/src/hooks/useStrings.ts
+index 3401f1e..34ae225 100644
+--- a/src/hooks/useStrings.ts
++++ b/src/hooks/useStrings.ts
+@@ -16,8 +16,13 @@ export function useIsRtl(): boolean {
+   return config ? config.isRtl : fallback;
+ }
+ 
+-/** Dictionary for the active language. Screens re-render when it changes. */
++/**
++ * Dictionary for the active language. Screens re-render when it changes: the
++ * stored language is read through the hook, not through `getState()`, so a
++ * screen rendered outside the config provider still follows the switch.
++ */
+ export function useStrings() {
+   const config = useAppConfigContext();
+-  return config ? config.strings : getStrings(usePreferencesStore.getState().language);
++  const storedLanguage = usePreferencesStore((state) => state.language);
++  return config ? config.strings : getStrings(storedLanguage);
+ }
+diff --git a/src/localization/index.ts b/src/localization/index.ts
+index 5dcc685..89c4806 100644
+--- a/src/localization/index.ts
++++ b/src/localization/index.ts
+@@ -1037,3 +1037,5 @@ export const stringsByLanguage: Record<Language, Strings> = { en, ar };
+ export function getStrings(language: Language): Strings {
+   return stringsByLanguage[language];
+ }
++
++export * from './zakat';
+diff --git a/src/features/zakat/localization.ts b/src/localization/zakat.ts
+similarity index 98%
+rename from src/features/zakat/localization.ts
+rename to src/localization/zakat.ts
+index d7a5e4e..d1a1f7e 100644
+--- a/src/features/zakat/localization.ts
++++ b/src/localization/zakat.ts
+@@ -1,9 +1,9 @@
+ import type { Language } from '@/types';
+ 
+ /**
+- * Feature-local dictionary for the Zakat module. Keeping it beside the feature
+- * avoids turning the app-wide `localization/index.ts` into a second domain
+- * model while still using the same `Language` switch and RTL pipeline.
++ * Zakat dictionary. It lives with the other strings so the app has one place
++ * that answers "what does the UI say", one `Language` switch and one RTL
++ * pipeline; the module is large enough to keep its own file.
+  */
+ const en = {
+   zakat: 'Zakat',
+diff --git a/src/services/local/__tests__/storeRecovery.test.ts b/src/services/local/__tests__/storeRecovery.test.ts
+index 8d9deb9..76be18e 100644
+--- a/src/services/local/__tests__/storeRecovery.test.ts
++++ b/src/services/local/__tests__/storeRecovery.test.ts
+@@ -61,9 +61,11 @@ describe('a failed save', () => {
+     const db = await started();
+     const rowsBefore = dbRows('shoppingLists');
+ 
+-    // Fail the second statement of the transaction: the first one must roll back.
++    // Fail the write. Rows of one collection travel in a single statement, so
++    // this refuses the whole collection; nothing may land and memory must go
++    // back to what is on disk.
+     let writes = 0;
+-    failWrites((sql) => sql.includes('shoppingLists') && (writes += 1) === 2);
++    failWrites((sql) => sql.includes('shoppingLists') && (writes += 1) === 1);
+     await expect(
+       db.mutateLocalData((data) => {
+         data.shoppingLists[0]!.name = 'Should not land';
+diff --git a/src/services/local/sqliteStore.ts b/src/services/local/sqliteStore.ts
+index b8b2534..e4b32d2 100644
+--- a/src/services/local/sqliteStore.ts
++++ b/src/services/local/sqliteStore.ts
+@@ -18,6 +18,41 @@ const SCHEMA_VERSION = '1';
+ 
+ export type Rows = Record<LocalCollection, unknown[]>;
+ 
++/**
++ * Rows per statement. A restore or a list import used to send one round trip per
++ * row, which on a real device is thousands of awaits inside the transaction;
++ * one statement carries up to this many rows instead. 100 rows x 3 parameters
++ * stays far below SQLite's bound-variable limit.
++ */
++const ROWS_PER_STATEMENT = 100;
++
++interface StatementRunner {
++  runAsync: (sql: string, params: (string | number)[]) => Promise<unknown>;
++}
++
++function chunked<T>(items: readonly T[], size: number): T[][] {
++  const chunks: T[][] = [];
++  for (let index = 0; index < items.length; index += size) {
++    chunks.push(items.slice(index, index + size));
++  }
++  return chunks;
++}
++
++/** Inserts the given rows with as few statements as the row count allows. */
++async function insertRows(
++  txn: StatementRunner,
++  collection: LocalCollection,
++  rows: readonly { rid: string; ord: number; json: string }[],
++  verb: 'INSERT' | 'INSERT OR REPLACE',
++): Promise<void> {
++  for (const chunk of chunked(rows, ROWS_PER_STATEMENT)) {
++    const values = chunk.map(() => '(?, ?, ?)').join(', ');
++    const params: (string | number)[] = [];
++    for (const row of chunk) params.push(row.rid, row.ord, row.json);
++    await txn.runAsync(`${verb} INTO ${collection} (rid, ord, json) VALUES ${values}`, params);
++  }
++}
++
+ interface DiskRow {
+   ord: number;
+   json: string;
+@@ -39,9 +74,7 @@ export class SqliteStore {
+ 
+   static async open(): Promise<SqliteStore> {
+     const db = await SQLite.openDatabaseAsync(DATABASE_NAME);
+-    // WAL keeps readers and the writer apart; FULL syncs on every commit so a
+-    // saved purchase survives a battery pull, not only an app crash.
+-    await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
++    await SqliteStore.applyPragmas(db);
+     const tables = LOCAL_COLLECTIONS.map(
+       (collection) =>
+         `CREATE TABLE IF NOT EXISTS ${collection} (rid TEXT PRIMARY KEY NOT NULL, ord REAL NOT NULL, json TEXT NOT NULL);`,
+@@ -52,6 +85,29 @@ export class SqliteStore {
+     return new SqliteStore(db);
+   }
+ 
++  /**
++   * WAL keeps readers and the writer apart; FULL syncs on every commit so a
++   * saved purchase survives a battery pull, not only an app crash.
++   *
++   * `synchronous` refuses to change while a transaction is open. On device this
++   * runs once, before any write. A store reopened over the same file while a
++   * write is still committing (a test simulating an app restart) can land in
++   * that window, so it waits for the writer instead of leaving durability at
++   * the default.
++   */
++  private static async applyPragmas(db: SQLite.SQLiteDatabase): Promise<void> {
++    await db.execAsync('PRAGMA journal_mode = WAL;');
++    for (let attempt = 0; ; attempt += 1) {
++      try {
++        await db.execAsync('PRAGMA synchronous = FULL;');
++        return;
++      } catch (error) {
++        if (attempt >= 4) throw error;
++        await new Promise((resolve) => setTimeout(resolve, 5));
++      }
++    }
++  }
++
+   async getMeta(key: string): Promise<string | null> {
+     const row = await this.db.getFirstAsync<{ value: string }>('SELECT value FROM kv WHERE key = ?', [key]);
+     return row?.value ?? null;
+@@ -158,23 +214,19 @@ export class SqliteStore {
+         if (plan.rewrite) {
+           await txn.runAsync(`DELETE FROM ${collection}`, []);
+           const all = [...plan.next].map(([rid, row]) => ({ rid, ...row }));
+-          for (const row of all) {
+-            await txn.runAsync(`INSERT INTO ${collection} (rid, ord, json) VALUES (?, ?, ?)`, [row.rid, row.ord, row.json]);
+-            written += 1;
+-          }
++          await insertRows(txn, collection, all, 'INSERT');
++          written += all.length;
+           continue;
+         }
+-        for (const rid of plan.deletes) {
+-          await txn.runAsync(`DELETE FROM ${collection} WHERE rid = ?`, [rid]);
+-          written += 1;
+-        }
+-        for (const row of plan.upserts) {
++        for (const chunk of chunked(plan.deletes, ROWS_PER_STATEMENT)) {
+           await txn.runAsync(
+-            `INSERT OR REPLACE INTO ${collection} (rid, ord, json) VALUES (?, ?, ?)`,
+-            [row.rid, row.ord, row.json],
++            `DELETE FROM ${collection} WHERE rid IN (${chunk.map(() => '?').join(', ')})`,
++            chunk,
+           );
+-          written += 1;
++          written += chunk.length;
+         }
++        await insertRows(txn, collection, plan.upserts, 'INSERT OR REPLACE');
++        written += plan.upserts.length;
+       }
+       if (extra) await extra(txn as unknown as SQLite.SQLiteDatabase);
+     });
+diff --git a/src/utils/quick-add/category.ts b/src/utils/quick-add/category.ts
+new file mode 100644
+index 0000000..99e7ea9
+--- /dev/null
++++ b/src/utils/quick-add/category.ts
+@@ -0,0 +1,260 @@
++import { ARABIC_FILLER_WORDS, CATEGORY_KEYWORDS, CategoryMention, FALLBACK_CATEGORY, FILLER_WORDS, NON_LETTER_BEFORE, NOT_LETTER_AFTER, PREPOSITION_PRICE_REGEX, QUANTITY_REGEX, UNIT_BY_ALIAS, UNIT_WORD_REGEX, Word, escapePattern } from './vocabulary';
++import { normalizeInput } from './text';
++import { applyFractions, extractNotes } from './segments';
++import { isBoundaryWord, isEnglishIndicator, isIndicator, isUnitWord, tokenize, wordKey } from './words';
++import { categoryKeyVariants, defaultCategoryKeyIndex } from '../categoryMatch';
++import { normalizeText } from '../search';
++
++export function readCategoryPhrase(
++  words: readonly Word[],
++  startIndex: number,
++): { count: number; newCount: number } | null {
++  if (startIndex >= words.length) return null;
++  // The next word is another indicator or filler ("من قسم …"): let the loop
++  // advance to that indicator instead of absorbing it into the category name.
++  if (isBoundaryWord(words[startIndex]!)) return null;
++  let count = 0;
++  for (let index = startIndex; index < words.length && count < 4; index += 1) {
++    const word = words[index]!;
++    const previous = index > startIndex ? words[index - 1]! : undefined;
++    if (previous) {
++      // A masked price/quantity leaves a visible gap; it marks the boundary.
++      if (word.start - previous.end > 1) break;
++      if (isBoundaryWord(word)) break;
++    }
++    count += 1;
++  }
++  if (count === 0) return null;
++  return { count, newCount: Math.min(count, 3) };
++}
++
++export function matchKnownCategoryPhrase(
++  words: readonly Word[],
++  startIndex: number,
++  maxCount: number,
++): { id: string; count: number } | null {
++  const index = defaultCategoryKeyIndex();
++  for (let count = Math.min(maxCount, words.length - startIndex); count >= 1; count -= 1) {
++    const slice = words.slice(startIndex, startIndex + count);
++    if (slice.length !== count) continue;
++    const contiguous = slice.every(
++      (word, position) => position === 0 || word.start - slice[position - 1]!.end <= 1,
++    );
++    if (!contiguous) continue;
++    const phrase = slice.map((word) => word.bare).join(' ');
++    for (const variant of categoryKeyVariants(phrase)) {
++      const id = index.get(variant);
++      if (id) return { id, count };
++    }
++  }
++  return null;
++}
++
++export function matchKnownCategoryName(name: string): string | undefined {
++  const index = defaultCategoryKeyIndex();
++  for (const variant of categoryKeyVariants(name)) {
++    const id = index.get(variant);
++    if (id) return id;
++  }
++  return undefined;
++}
++
++export function isUsableCategoryName(name: string): boolean {
++  const trimmed = name.trim();
++  if (trimmed.length < 2) return false;
++  if (/\d/.test(trimmed)) return false;
++  if (!/[\p{L}]/u.test(trimmed)) return false;
++  const words = trimmed.split(/\s+/).filter(Boolean);
++  if (words.length === 0 || words.length > 3) return false;
++  const key = categoryKeyVariants(trimmed);
++  if (key.some((variant) => UNIT_BY_ALIAS.has(variant))) return false;
++  return true;
++}
++
++export function hasItemDetails(value: string): boolean {
++  const text = normalizeInput(extractNotes(value).text);
++  if (!text) return false;
++  if (QUANTITY_REGEX.test(applyFractions(text))) return true;
++  if (UNIT_WORD_REGEX.test(applyFractions(text))) return true;
++  if (PREPOSITION_PRICE_REGEX.test(text)) return true;
++  return false;
++}
++
++/**
++ * Finds an explicit category and the exact span it occupies.
++ *
++ * It supports the forms from the specification:
++ *   - `من الخضار`, `قسم الخضار`, `فئة الخضار`, `تصنيف الخضار`
++ *   - `المنظفات: ...`
++ *   - category first: `البقالة ٣ أكياس مكرونة`
++ *
++ * Only a recognized built-in alias or an unmistakable indicator creates a
++ * category, so ordinary product names are never turned into categories.
++ */
++export function extractCategory(text: string, masked: string): CategoryMention | undefined {
++  const words = tokenize(masked);
++
++  // 1. Indicator followed by a category phrase.
++  for (let index = 0; index < words.length; index += 1) {
++    const word = words[index]!;
++    if (!isIndicator(word)) continue;
++    const phrase = readCategoryPhrase(words, index + 1);
++    if (!phrase) continue;
++
++    const known = matchKnownCategoryPhrase(words, index + 1, phrase.count);
++    if (known) {
++      const startWord = words[index + 1]!;
++      const endWord = words[index + known.count]!;
++      return {
++        id: known.id,
++        name: text.slice(startWord.start, endWord.end).trim(),
++        span: { start: word.start, end: endWord.end },
++      };
++    }
++
++    // English "from"/"category" only accepts a known category name; creating a
++    // category from free English prose would be too eager.
++    if (isEnglishIndicator(word)) continue;
++
++    const nameWords = words.slice(index + 1, index + 1 + phrase.newCount);
++    if (nameWords.length === 0) continue;
++    const name = text.slice(nameWords[0]!.start, nameWords[nameWords.length - 1]!.end).trim();
++    if (!isUsableCategoryName(name)) continue;
++    return {
++      name,
++      span: { start: word.start, end: nameWords[nameWords.length - 1]!.end },
++    };
++  }
++
++  // 2. `Category: product …`
++  const colon = /^\s*([^:：]{2,40})\s*[:：]/.exec(masked);
++  if (colon) {
++    const name = colon[1]!.trim();
++    const leadingSpace = colon[0].length - colon[0].trimStart().length;
++    const span = { start: leadingSpace, end: colon[0].length };
++    const known = matchKnownCategoryName(name);
++    if (known) return { id: known, name, span };
++    const after = masked.slice(colon[0].length);
++    if (isUsableCategoryName(name) && name.split(/\s+/).length <= 3 && hasItemDetails(after)) {
++      return { name, span };
++    }
++  }
++
++  // 3. Category first without an indicator: `البقالة ٣ أكياس مكرونة`.
++  // Require a product word after the quantity, otherwise "لحوم ٢ كيلو" (a
++  // product with a quantity) would be mistaken for a category declaration.
++  const knownLeading = matchKnownCategoryPhrase(words, 0, 4);
++  if (knownLeading) {
++    const next = words[knownLeading.count];
++    const nextIsQuantity =
++      next &&
++      (/\d/.test(next.bare) ||
++        isUnitWord(next) ||
++        wordKey(next).some((key) => ['نص', 'نصف', 'نصفه', 'ربع'].includes(key)));
++    if (nextIsQuantity) {
++      const quantityHasProduct = (() => {
++        const after = words.slice(knownLeading.count);
++        if (after.length === 0) return false;
++        const first = after[0]!;
++        if (/\d/.test(first.bare)) {
++          // digit + unit + product
++          return after.length >= 3 && isUnitWord(after[1]!);
++        }
++        // unit + product
++        return after.length >= 2 && isUnitWord(first);
++      })();
++      if (quantityHasProduct) {
++        const endWord = words[knownLeading.count - 1]!;
++        return {
++          id: knownLeading.id,
++          name: text.slice(words[0]!.start, endWord.end).trim(),
++          span: { start: words[0]!.start, end: endWord.end },
++        };
++      }
++    }
++  }
++
++  return undefined;
++}
++
++export function stripFiller(value: string): string {
++  let text = value;
++  for (const word of FILLER_WORDS) {
++    text = text.replace(new RegExp(`\\b${escapePattern(word)}\\b`, 'giu'), ' ');
++  }
++  for (const word of ARABIC_FILLER_WORDS) {
++    text = text.replace(
++      new RegExp(`${NON_LETTER_BEFORE}${escapePattern(word)}${NOT_LETTER_AFTER}`, 'gu'),
++      ' ',
++    );
++  }
++  // Remaining standalone Arabic prepositions/currency abbreviations.
++  text = text.replace(
++    new RegExp(`${NON_LETTER_BEFORE}(?:ب|ج|جنيه|جنية|ريال|دولار)${NOT_LETTER_AFTER}`, 'gu'),
++    ' ',
++  );
++  return text
++    .replace(/[.,;:!?،؛\-–—]+/g, ' ')
++    .replace(/\s+/g, ' ')
++    .trim();
++}
++
++export function displayName(value: string): string {
++  const trimmed = value.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim();
++  if (/^[a-z]/.test(trimmed)) {
++    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
++  }
++  return trimmed;
++}
++
++export const ARABIC_WORD_PREFIXES = ['وال', 'بال', 'كال', 'فال', 'لل', 'ال'];
++
++/** "اللحوم" and "لحوم" are the same word; "للشعر" and "شعر" too. */
++export function categoryWordKey(word: string): string {
++  for (const prefix of ARABIC_WORD_PREFIXES) {
++    if (word.startsWith(prefix) && word.length - prefix.length >= 3) {
++      return word.slice(prefix.length);
++    }
++  }
++  return word;
++}
++
++export function categoryNameWords(value: string): string[] {
++  return normalizeText(value)
++    .split(/[^\p{L}\p{N}]+/u)
++    .filter(Boolean)
++    .map(categoryWordKey);
++}
++
++/**
++ * Picks a category from the product name.
++ *
++ * Matching is per whole word and the earliest word wins, so a qualifier cannot
++ * drag a product into the wrong category: "جبنة رومي" is dairy because "جبنة"
++ * comes first, even though "رومي" (turkey) is a meat keyword. A longer phrase
++ * wins over a shorter one at the same position.
++ */
++export function inferCategory(name: string): string {
++  const words = categoryNameWords(name);
++  if (words.length === 0) return FALLBACK_CATEGORY;
++
++  let best: { id: string; position: number; length: number } | undefined;
++  for (const category of CATEGORY_KEYWORDS) {
++    for (const keyword of category.words) {
++      const parts = categoryNameWords(keyword);
++      if (parts.length === 0 || parts.length > words.length) continue;
++      for (let start = 0; start + parts.length <= words.length; start += 1) {
++        if (!parts.every((part, offset) => words[start + offset] === part)) continue;
++        const candidate = { id: category.id, position: start, length: parts.join(' ').length };
++        if (
++          !best ||
++          candidate.position < best.position ||
++          (candidate.position === best.position && candidate.length > best.length)
++        ) {
++          best = candidate;
++        }
++      }
++    }
++  }
++  return best?.id ?? FALLBACK_CATEGORY;
++}
+diff --git a/src/utils/quick-add/parse.ts b/src/utils/quick-add/parse.ts
+new file mode 100644
+index 0000000..13b4d92
+--- /dev/null
++++ b/src/utils/quick-add/parse.ts
+@@ -0,0 +1,357 @@
++import { MultiItemParseResult, ParsedQuickAddEntry, QuickAddErrorReason, QuickAddParseError, QuickAddParseResult, QuickAddWarningCode } from './types';
++import { CURRENCY_PRICE_REGEX, LETTERS, NUMBER_REGEX, PREPOSITION_PRICE_REGEX, QUANTITY_REGEX, QuickAddSegment, Span, UNIT_BY_ALIAS, UNIT_WORD_REGEX } from './vocabulary';
++import { maskSpans, normalizeInput, overlaps, parseNumber, withoutSpans } from './text';
++import { applyFractions, extractNotes, findNoteSpans, hardSplit, stripLeadingConjunction, trimSegment } from './segments';
++import { tokenize } from './words';
++import { displayName, extractCategory, inferCategory, stripFiller } from './category';
++import { hasPriceLikeNumber, hasQuantityUnit, isNumberFollowedByUnit, startsWithItemSignal } from './signals';
++import type { QuantityUnit } from '@/types';
++import { normalizeText } from '../search';
++import { parseMoneyInput } from '../input';
++import { foldWord } from '../spokenNumbers';
++
++export interface QuickAddParseOptions {
++  /**
++   * Product names already in the catalogue. A known product name right after
++   * "و" is the strongest boundary signal there is, so "٢ كيلو طماطم وخيار"
++   * splits while "شامبو وبلسم" stays one name until the catalogue knows it.
++   */
++  knownProducts?: readonly string[];
++}
++
++export function catalogueKey(name: string): string {
++  return foldWord(normalizeText(name));
++}
++
++export function buildCatalogue(names: readonly string[] | undefined): ReadonlySet<string> | undefined {
++  if (!names || names.length === 0) return undefined;
++  const keys = new Set<string>();
++  for (const name of names) {
++    const key = catalogueKey(name);
++    if (key) keys.add(key);
++  }
++  return keys.size > 0 ? keys : undefined;
++}
++
++/** True when the text right after a conjunction starts with a known product. */
++export function startsWithKnownProduct(
++  remainder: string,
++  catalogue: ReadonlySet<string> | undefined,
++): boolean {
++  if (!catalogue) return false;
++  const words = tokenize(remainder)
++    .slice(0, 2)
++    .map((word) => catalogueKey(word.bare))
++    .filter(Boolean);
++  if (words.length === 0) return false;
++  if (catalogue.has(words[0]!)) return true;
++  return words.length > 1 && catalogue.has(`${words[0]} ${words[1]}`);
++}
++
++/** Finds `و`/`and` positions that separate two items (not product words). */
++export function findConjunctionBoundaries(
++  text: string,
++  noteSpans: readonly Span[],
++  catalogue: ReadonlySet<string> | undefined,
++): Span[] {
++  const masked = maskSpans(text, noteSpans);
++  const words = tokenize(masked);
++  const boundaries: Span[] = [];
++  let cursor = 0;
++
++  for (const word of words) {
++    const bare = word.bare.toLocaleLowerCase('en');
++    let after: number | null = null;
++
++    if (bare === 'و' || bare === 'and' || bare === 'then' || bare === 'ثم') {
++      after = word.end;
++    } else if (/^[\s"'«»]*و/u.test(word.value)) {
++      const conjunctionIndex = word.value.indexOf('و');
++      after = word.start + conjunctionIndex + 1;
++    }
++
++    if (after === null) continue;
++    // Never create an empty leading segment.
++    if (text.slice(cursor, word.start).trim().length === 0) continue;
++
++    const before = text.slice(cursor, word.start);
++    const remainder = text.slice(after);
++    if (!remainder.trim()) continue;
++
++    const split =
++      startsWithKnownProduct(remainder, catalogue) ||
++      startsWithItemSignal(remainder) ||
++      ((hasQuantityUnit(before) || hasPriceLikeNumber(before)) &&
++        (hasPriceLikeNumber(remainder) || hasQuantityUnit(remainder)));
++
++    if (split) {
++      boundaries.push({ start: word.start, end: after });
++      cursor = after;
++    }
++  }
++
++  return boundaries;
++}
++
++export function conjunctionSplit(
++  segment: QuickAddSegment,
++  catalogue: ReadonlySet<string> | undefined,
++): QuickAddSegment[] {
++  const noteSpans = findNoteSpans(segment.text);
++  const boundaries = findConjunctionBoundaries(segment.text, noteSpans, catalogue);
++  if (boundaries.length === 0) return [segment];
++
++  const result: QuickAddSegment[] = [];
++  let cursor = 0;
++  let continuation = segment.continuation;
++
++  const push = (from: number, to: number) => {
++    const part = trimSegment(segment.text, from, to, continuation);
++    if (part) {
++      result.push({
++        text: part.text,
++        start: segment.start + part.start,
++        end: segment.start + part.end,
++        continuation,
++      });
++    }
++  };
++
++  for (const boundary of boundaries) {
++    push(cursor, boundary.start);
++    cursor = boundary.end;
++    continuation = false;
++  }
++  push(cursor, segment.text.length);
++  return result;
++}
++
++export function splitSegments(input: string, catalogue?: ReadonlySet<string>): QuickAddSegment[] {
++  return hardSplit(input).flatMap((segment) => conjunctionSplit(segment, catalogue));
++}
++
++export function parseLine(
++  line: string,
++  continuation: boolean,
++  catalogue?: ReadonlySet<string>,
++): ParsedQuickAddEntry | QuickAddErrorReason {
++  const notes = extractNotes(line);
++  let text = normalizeInput(notes.text);
++  if (!text) return 'name';
++  text = stripLeadingConjunction(text, continuation, catalogue);
++  if (!text) return 'name';
++  text = applyFractions(text);
++
++  const spans: Span[] = [];
++  const priceSpans: Span[] = [];
++  let quantity: number | undefined;
++  let unit: QuantityUnit | undefined;
++  let unitExplicit = false;
++  let price: number | undefined;
++
++  const quantityMatch = QUANTITY_REGEX.exec(text);
++  if (quantityMatch?.index !== undefined) {
++    quantity = parseNumber(quantityMatch[1] ?? '');
++    const alias = text
++      .slice(quantityMatch.index, quantityMatch.index + quantityMatch[0].length)
++      .replace(/^\d+(?:[.,]\d+)?\s*/u, '')
++      .trim()
++      .toLocaleLowerCase('en');
++    unit = UNIT_BY_ALIAS.get(alias);
++    if (unit) unitExplicit = true;
++    spans.push({ start: quantityMatch.index, end: quantityMatch.index + quantityMatch[0].length });
++  }
++
++  const currencyMatch = CURRENCY_PRICE_REGEX.exec(text);
++  if (
++    currencyMatch?.index !== undefined &&
++    !overlaps(
++      { start: currencyMatch.index, end: currencyMatch.index + currencyMatch[0].length },
++      spans,
++    )
++  ) {
++    price = parseNumber(currencyMatch[1] ?? '');
++    spans.push({ start: currencyMatch.index, end: currencyMatch.index + currencyMatch[0].length });
++    priceSpans.push({
++      start: currencyMatch.index,
++      end: currencyMatch.index + currencyMatch[0].length,
++    });
++  }
++
++  if (price === undefined) {
++    const prepositionMatch = PREPOSITION_PRICE_REGEX.exec(text);
++    if (prepositionMatch?.index !== undefined) {
++      const span = {
++        start: prepositionMatch.index,
++        end: prepositionMatch.index + prepositionMatch[0].length,
++      };
++      if (!overlaps(span, spans)) {
++        price = parseNumber(prepositionMatch[1] ?? '');
++        spans.push(span);
++        priceSpans.push(span);
++      }
++    }
++  }
++
++  if (quantity === undefined) {
++    // A unit word without a number, e.g. "كيلو طماطم بـ 50" or "علبة مسكن".
++    const unitWordMatch = UNIT_WORD_REGEX.exec(text);
++    if (unitWordMatch?.index !== undefined) {
++      const span = {
++        start: unitWordMatch.index,
++        end: unitWordMatch.index + unitWordMatch[0].length,
++      };
++      if (!overlaps(span, spans)) {
++        const alias = unitWordMatch[0]
++          .replace(new RegExp(`^[^${LETTERS}]+`, 'u'), '')
++          .trim()
++          .toLocaleLowerCase('en');
++        unit = UNIT_BY_ALIAS.get(alias);
++        if (unit) {
++          unitExplicit = true;
++          quantity = 1;
++          spans.push(span);
++        }
++      }
++    }
++  }
++
++  const category = extractCategory(text, maskSpans(text, priceSpans));
++  if (category) spans.push(category.span);
++
++  const remainingNumbers: { value: number; span: Span }[] = [];
++  for (const match of text.matchAll(NUMBER_REGEX)) {
++    const span = { start: match.index ?? 0, end: (match.index ?? 0) + match[0].length };
++    if (overlaps(span, spans)) continue;
++    remainingNumbers.push({ value: parseNumber(match[0]), span });
++  }
++
++  if (quantity === undefined) {
++    if (remainingNumbers.length >= 2) {
++      const [first, ...rest] = remainingNumbers;
++      quantity = first!.value;
++      spans.push(first!.span);
++      if (price === undefined) {
++        const last = rest[rest.length - 1]!;
++        // A number that a unit follows is a quantity, never money. Leaving its
++        // span in place raises the unparsed-numbers warning instead of
++        // recording a price nobody said.
++        if (!isNumberFollowedByUnit(text, last.span.end)) {
++          price = last.value;
++          spans.push(last.span);
++        }
++      }
++    } else if (remainingNumbers.length === 1) {
++      const only = remainingNumbers[0]!;
++      const before = text.slice(0, only.span.start).trim();
++      if (price === undefined && before.length > 0 && !isNumberFollowedByUnit(text, only.span.end)) {
++        price = only.value;
++        spans.push(only.span);
++      } else {
++        quantity = only.value;
++        spans.push(only.span);
++      }
++    }
++  } else if (price === undefined && remainingNumbers.length > 0) {
++    const last = remainingNumbers[remainingNumbers.length - 1]!;
++    if (!isNumberFollowedByUnit(text, last.span.end)) {
++      price = last.value;
++      spans.push(last.span);
++    }
++  }
++
++  const name = displayName(stripFiller(withoutSpans(text, spans)));
++  if (!name) return 'name';
++
++  // A bare product name is a valid one-piece plan entry. This keeps quick add
++  // forgiving: "Milk" adds 1 piece, while "Milk 50" records 1 piece for 50.
++  const resolvedQuantity = quantity ?? 1;
++  if (!Number.isFinite(resolvedQuantity) || resolvedQuantity <= 0) return 'quantity';
++
++  let roundedPrice: number | undefined;
++  if (price !== undefined) {
++    if (!Number.isFinite(price) || price <= 0) return 'price';
++    // Build the minor value from the typed digits with the same parser every
++    // form uses, so 12.345 cannot round one way here and another way on the
++    // purchase screen, and a third decimal is refused in both.
++    const priceSpan = priceSpans.at(-1);
++    const priceSlice = priceSpan ? text.slice(priceSpan.start, priceSpan.end) : '';
++    const priceDigits = /(\d+(?:[.,]\d+)?)/.exec(priceSlice)?.[1];
++    const minor = parseMoneyInput((priceDigits ?? String(price)).replace(',', '.'));
++    if (minor === undefined) return 'price';
++    roundedPrice = minor;
++  }
++
++  const warnings: QuickAddWarningCode[] = [];
++  if (notes.unmatched) warnings.push('unmatchedParenthesis');
++  if (/(?:^|\s)(?:و|and|then)(?:\s|$)/iu.test(name)) warnings.push('ambiguousConjunction');
++  if (remainingNumbers.some((entry) => !overlaps(entry.span, spans))) {
++    warnings.push('unparsedNumbers');
++  }
++
++  const categoryId = category?.id ?? inferCategory(name);
++  const confidence = Math.max(0.1, 1 - warnings.length * 0.25);
++
++  return {
++    raw: line.trim(),
++    name,
++    note: notes.note,
++    quantity: resolvedQuantity,
++    unit: unit ?? 'piece',
++    unitExplicit,
++    totalPriceMinor: roundedPrice,
++    categoryId,
++    category: category ? { id: category.id, name: category.name } : undefined,
++    confidence,
++    requiresConfirmation: warnings.length > 0,
++    warnings: warnings.length > 0 ? warnings : undefined,
++  };
++}
++
++/**
++ * Parses every item in the input. Multi-item segmentation uses contextual
++ * signals (a new quantity+unit, a new price expression, a new purchase phrase)
++ * instead of blindly splitting on "و".
++ */
++export function parseMultipleQuickAddItems(
++  input: string,
++  options: QuickAddParseOptions = {},
++): MultiItemParseResult {
++  const items: ParsedQuickAddEntry[] = [];
++  const errors: QuickAddParseError[] = [];
++  const warnings = new Set<QuickAddWarningCode>();
++  const catalogue = buildCatalogue(options.knownProducts);
++
++  for (const segment of splitSegments(input, catalogue)) {
++    const result = parseLine(segment.text, segment.continuation, catalogue);
++    if (typeof result === 'string') {
++      errors.push({ raw: segment.text, reason: result });
++      warnings.add('missingProduct');
++    } else {
++      items.push(result);
++      result.warnings?.forEach((warning) => warnings.add(warning));
++    }
++  }
++
++  const confidence = items.length === 0
++    ? 0
++    : items.reduce((total, item) => total + item.confidence, 0) / items.length;
++
++  return {
++    items,
++    errors,
++    confidence,
++    requiresConfirmation:
++      errors.length > 0 ||
++      warnings.size > 0 ||
++      items.some((item) => item.requiresConfirmation),
++    warnings: [...warnings],
++    originalText: input,
++  };
++}
++
++export function parseQuickAdd(text: string, options: QuickAddParseOptions = {}): QuickAddParseResult {
++  const result = parseMultipleQuickAddItems(text, options);
++  return { entries: result.items, errors: result.errors };
++}
++
+diff --git a/src/utils/quick-add/rewrite.ts b/src/utils/quick-add/rewrite.ts
+new file mode 100644
+index 0000000..196a28d
+--- /dev/null
++++ b/src/utils/quick-add/rewrite.ts
+@@ -0,0 +1,100 @@
++import { ParsedQuickAddEntry } from './types';
++import { QuickAddSegment } from './vocabulary';
++import { QuickAddParseOptions, buildCatalogue, parseLine, splitSegments } from './parse';
++import type { QuantityUnit } from '@/types';
++
++export interface QuickAddDraft {
++  name: string;
++  quantity: number;
++  unit: QuantityUnit;
++  totalPriceMinor?: number;
++  note?: string;
++  categoryName?: string;
++}
++
++/** Formats minor units as a price input value: 5050 → "50.5", 5000 → "50". */
++export function formatPriceInput(minor: number): string {
++  const major = minor / 100;
++  if (Number.isInteger(major)) return String(major);
++  return major.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
++}
++
++/**
++ * Rewrites a draft entry into a canonical line that `parseQuickAdd` reads back
++ * with the same name, note, quantity, unit, price and category. Used when the
++ * user edits a preview row, so the text area and the preview stay one source of
++ * truth.
++ */
++export function serializeQuickAddEntry(entry: QuickAddDraft): string {
++  const note = entry.note?.trim() ? ` (${entry.note.trim()})` : '';
++  const price =
++    entry.totalPriceMinor === undefined ? '' : ` ${formatPriceInput(entry.totalPriceMinor)}`;
++  const category = entry.categoryName?.trim() ? ` من ${entry.categoryName.trim()}` : '';
++  return `${entry.quantity} ${entry.unit} ${entry.name}${note}${price}${category}`
++    .replace(/\s+/g, ' ')
++    .trim();
++}
++
++export function parsedEntrySegments(
++  text: string,
++  catalogue?: ReadonlySet<string>,
++): { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] {
++  const result: { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] = [];
++  for (const segment of splitSegments(text, catalogue)) {
++    const parsed = parseLine(segment.text, segment.continuation, catalogue);
++    if (typeof parsed !== 'string') result.push({ entry: parsed, segment });
++  }
++  return result;
++}
++
++export function rewriteEntry(
++  text: string,
++  entryIndex: number,
++  replacement: string | null,
++  catalogue?: ReadonlySet<string>,
++): string {
++  const target = parsedEntrySegments(text, catalogue)[entryIndex];
++  if (!target) return text;
++
++  let start = target.segment.start;
++  let end = target.segment.end;
++  const before = text.slice(0, start);
++  const after = text.slice(end);
++  if (replacement === null) {
++    // Remove one adjacent separator so the remaining text stays well formed.
++    const separator = /^\s*(?:[,;؛،\n]|و(?=[\s\p{L}\p{N}]))/u.exec(after);
++    if (separator) {
++      end += separator[0].length;
++    } else if (/[,;؛،]$/.test(before)) {
++      start -= 1;
++    }
++    const next = `${text.slice(0, start)}${text.slice(end)}`;
++    return next.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
++  }
++
++  // A conjunction segment may touch the neighbouring text directly ("… و…").
++  // Keep a space so the rewritten line stays parseable.
++  const prefix = before && !/[\s,;؛،\n]$/.test(before) ? ' ' : '';
++  const suffix = after && !/^[\s,;؛،\n]/.test(after) ? ' ' : '';
++  const next = `${before}${prefix}${replacement.trim()}${suffix}${after}`;
++  return next.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
++}
++
++/** Replaces one parsed preview entry in the raw text, keeping other items as-is. */
++export function replaceQuickAddEntry(
++  text: string,
++  entryIndex: number,
++  replacement: string,
++  options: QuickAddParseOptions = {},
++): string {
++  return rewriteEntry(text, entryIndex, replacement.trim(), buildCatalogue(options.knownProducts));
++}
++
++/** Removes one parsed preview entry from the raw text. */
++export function removeQuickAddEntry(
++  text: string,
++  entryIndex: number,
++  options: QuickAddParseOptions = {},
++): string {
++  return rewriteEntry(text, entryIndex, null, buildCatalogue(options.knownProducts));
++}
+diff --git a/src/utils/quick-add/segments.ts b/src/utils/quick-add/segments.ts
+new file mode 100644
+index 0000000..e81453e
+--- /dev/null
++++ b/src/utils/quick-add/segments.ts
+@@ -0,0 +1,209 @@
++import { FRACTION_WORDS, NON_LETTER_BEFORE, NOT_LETTER_AFTER, QuickAddSegment, Span, UNIT_PATTERN } from './vocabulary';
++import { maskSpans, parseNumber } from './text';
++import { tokenize } from './words';
++import { startsWithItemSignal } from './signals';
++import { catalogueKey, startsWithKnownProduct } from './parse';
++
++export function trimSegment(
++  input: string,
++  start: number,
++  end: number,
++  continuation: boolean,
++): QuickAddSegment | null {
++  const raw = input.slice(start, end);
++  const leading = raw.length - raw.trimStart().length;
++  const trailing = raw.length - raw.trimEnd().length;
++  const text = raw.trim();
++  if (!text) return null;
++  return {
++    text,
++    start: start + leading,
++    end: end - trailing,
++    continuation,
++  };
++}
++
++export function isHardSeparator(input: string, index: number): boolean {
++  const character = input[index];
++  if (character === '\n' || character === '\r') return true;
++  if (character === ';' || character === '؛' || character === '،' || character === '+') return true;
++  if (character === '|' || character === '｜') return true;
++  if (character === ',') {
++    const previous = input[index - 1];
++    const next = input[index + 1];
++    // Keep decimal and thousands separators inside a number.
++    return !(previous && next && /\d/.test(previous) && /\d/.test(next));
++  }
++  return false;
++}
++
++/** Splits on line breaks, semicolons, commas and other hard separators. */
++export function hardSplit(input: string): QuickAddSegment[] {
++  const segments: QuickAddSegment[] = [];
++  const push = (start: number, end: number, continuation: boolean) => {
++    const segment = trimSegment(input, start, end, continuation);
++    if (segment) segments.push(segment);
++  };
++
++  let depth = 0;
++  let start = 0;
++  for (let index = 0; index < input.length; index += 1) {
++    const character = input[index];
++    if (character === '(' || character === '（') {
++      depth += 1;
++    } else if ((character === ')' || character === '）') && depth > 0) {
++      depth -= 1;
++    }
++    if (depth === 0 && isHardSeparator(input, index)) {
++      push(start, index, segments.length > 0);
++      start = index + 1;
++    }
++  }
++  push(start, input.length, segments.length > 0);
++  return segments;
++}
++
++/** Parenthesis spans for every well-formed `(…)` group. */
++export function findNoteSpans(value: string): Span[] {
++  const stack: number[] = [];
++  const spans: Span[] = [];
++  for (let index = 0; index < value.length; index += 1) {
++    const character = value[index];
++    if (character === '(' || character === '（') {
++      stack.push(index);
++    } else if ((character === ')' || character === '）') && stack.length > 0) {
++      const start = stack.pop()!;
++      // Only the outermost group is one note; nested text stays part of it.
++      if (stack.length === 0) spans.push({ start, end: index + 1 });
++    }
++  }
++  return spans;
++}
++
++export interface NoteExtraction {
++  text: string;
++  note?: string;
++  unmatched: boolean;
++}
++
++/**
++ * Removes parenthetical notes from the parsing text while preserving their
++ * content. Unmatched opening parentheses are kept as normal text so no
++ * meaningful input is silently discarded.
++ */
++export function extractNotes(value: string): NoteExtraction {
++  const stack: number[] = [];
++  const spans: Span[] = [];
++  const notes: string[] = [];
++  let unmatched = false;
++
++  for (let index = 0; index < value.length; index += 1) {
++    const character = value[index];
++    if (character === '(' || character === '（') {
++      stack.push(index);
++    } else if ((character === ')' || character === '）') && stack.length > 0) {
++      const start = stack.pop()!;
++      if (stack.length === 0) {
++        spans.push({ start, end: index + 1 });
++        const inner = value.slice(start + 1, index).replace(/\s+/g, ' ').trim();
++        if (inner) notes.push(inner);
++      }
++    }
++  }
++
++  if (stack.length > 0) unmatched = true;
++
++  return {
++    text: maskSpans(value, spans),
++    note: notes.length > 0 ? notes.join(' · ') : undefined,
++    unmatched,
++  };
++}
++
++/**
++ * Removes a conjunction that is glued to the first word of a continuation
++ * segment, but only when what follows is recognisably a new item (a catalogue
++ * product, a quantity or a unit-first phrase).
++ *
++ * Arabic writes the conjunction attached ("وخيار"), so "ورق" looks exactly like
++ * "و" + "رق". Stripping blindly turned real product names into their last
++ * letters; when there is no evidence the "و" is a conjunction, the word is left
++ * exactly as the user typed it.
++ */
++export function stripAttachedConjunction(
++  text: string,
++  catalogue: ReadonlySet<string> | undefined,
++): string {
++  const match = /^\s*و(?=[\p{L}])/u.exec(text);
++  if (!match) return text;
++
++  const remainder = text.slice(match[0].length);
++  if (!remainder) return text;
++
++  // The typed word may itself be a product that starts with "و" ("ورق",
++  // "وسادة"). The catalogue is the only reliable way to tell that apart from a
++  // conjunction in front of a known product.
++  const typed = tokenize(text)[0];
++  if (typed && catalogue?.has(catalogueKey(typed.bare))) return text;
++
++  return startsWithKnownProduct(remainder, catalogue) || startsWithItemSignal(remainder)
++    ? remainder
++    : text;
++}
++
++export function stripLeadingConjunction(
++  value: string,
++  continuation: boolean,
++  catalogue?: ReadonlySet<string>,
++): string {
++  // A standalone token ("و ٢ كيلو", "و خيار") is never part of a word.
++  let text = value.replace(/^\s*(?:و|and|then|ثم)\s+/iu, '');
++  // "و٣ كيلو" only has a conjunction when a number follows it.
++  text = text.replace(/^\s*و(?=\d)/u, '');
++  if (continuation) text = stripAttachedConjunction(text, catalogue);
++  return text.trim();
++}
++
++export function applyFractions(value: string): string {
++  let text = value;
++  // "٢ كيلو إلا ربع" → "1.75 كيلو". Spoken and typed Egyptian keeps the unit
++  // first and subtracts, which the "ربع كيلو" rule below cannot read.
++  text = text.replace(
++    new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*ربع${NOT_LETTER_AFTER}`, 'giu'),
++    (_match, amount: string, unit: string) => `${parseNumber(amount) - 0.25} ${unit}`,
++  );
++  text = text.replace(
++    new RegExp(`(${NON_LETTER_BEFORE})(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*ربع${NOT_LETTER_AFTER}`, 'giu'),
++    (_match, prefix: string, unit: string) => `${prefix}0.75 ${unit}`,
++  );
++  text = text.replace(
++    new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
++    (_match, amount: string, unit: string) => `${parseNumber(amount) - 0.5} ${unit}`,
++  );
++  text = text.replace(
++    new RegExp(`(${NON_LETTER_BEFORE})(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
++    (_match, prefix: string, unit: string) => `${prefix}0.5 ${unit}`,
++  );
++  // "2 كيلو ونص" → "2.5 كيلو"
++  text = text.replace(
++    new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:و\\s*)?${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
++    (_match, amount: string, unit: string) => `${parseNumber(amount) + 0.5} ${unit}`,
++  );
++  // "كيلو ونص" → "1.5 كيلو". The captured prefix is re-emitted so a word
++  // before the unit ("فراخ كيلو ونص") is not glued to the number.
++  text = text.replace(
++    new RegExp(`(${NON_LETTER_BEFORE})(${UNIT_PATTERN})\\s*(?:و\\s*)?${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
++    (_match, prefix: string, unit: string) => `${prefix}1.5 ${unit}`,
++  );
++  // "نص كيلو" → "0.5 كيلو"
++  text = text.replace(
++    new RegExp(`(${NON_LETTER_BEFORE})نص(?:ف|فة)?\\s*(${UNIT_PATTERN})${NOT_LETTER_AFTER}`, 'giu'),
++    (_match, prefix: string, unit: string) => `${prefix}0.5 ${unit}`,
++  );
++  // "ربع كيلو" → "0.25 كيلو"
++  text = text.replace(
++    new RegExp(`(${NON_LETTER_BEFORE})ربع\\s*(${UNIT_PATTERN})${NOT_LETTER_AFTER}`, 'giu'),
++    (_match, prefix: string, unit: string) => `${prefix}0.25 ${unit}`,
++  );
++  return text;
++}
+diff --git a/src/utils/quick-add/signals.ts b/src/utils/quick-add/signals.ts
+new file mode 100644
+index 0000000..846f093
+--- /dev/null
++++ b/src/utils/quick-add/signals.ts
+@@ -0,0 +1,49 @@
++import { CURRENCY_PRICE_REGEX, INTENT_WORDS, NUMBER_AFTER_UNIT_REGEX, NUMBER_REGEX, PREPOSITION_PRICE_REGEX, QUANTITY_AT_START_REGEX, QUANTITY_REGEX, UNIT_AT_START_REGEX, UNIT_WORD_REGEX, escapePattern } from './vocabulary';
++import { normalizeInput } from './text';
++import { applyFractions, extractNotes } from './segments';
++
++export function isNumberFollowedByUnit(text: string, end: number): boolean {
++  return NUMBER_AFTER_UNIT_REGEX.test(text.slice(end));
++}
++
++export function hasPriceLikeNumber(value: string): boolean {
++  const text = normalizeInput(extractNotes(value).text);
++  if (!text) return false;
++  if (CURRENCY_PRICE_REGEX.test(text) || PREPOSITION_PRICE_REGEX.test(text)) return true;
++  for (const match of text.matchAll(NUMBER_REGEX)) {
++    const end = (match.index ?? 0) + match[0].length;
++    if (!isNumberFollowedByUnit(text, end)) return true;
++  }
++  return false;
++}
++
++export function hasQuantityUnit(value: string): boolean {
++  const text = applyFractions(normalizeInput(extractNotes(value).text));
++  if (!text) return false;
++  return QUANTITY_REGEX.test(text) || UNIT_WORD_REGEX.test(text);
++}
++
++export function stripIntentPrefix(value: string): string {
++  let text = value;
++  let changed = true;
++  while (changed) {
++    changed = false;
++    for (const word of INTENT_WORDS) {
++      const match = new RegExp(`^\\s*${escapePattern(word)}(?=\\s|$)`, 'iu').exec(text);
++      if (match) {
++        text = text.slice(match[0].length).trimStart();
++        changed = true;
++        break;
++      }
++    }
++  }
++  return text;
++}
++
++export function startsWithItemSignal(value: string): boolean {
++  const text = stripIntentPrefix(applyFractions(normalizeInput(extractNotes(value).text)));
++  if (!text) return false;
++  return QUANTITY_AT_START_REGEX.test(text) || UNIT_AT_START_REGEX.test(text);
++}
++
++/** Options every entry point accepts. */
+diff --git a/src/utils/quick-add/text.ts b/src/utils/quick-add/text.ts
+new file mode 100644
+index 0000000..68718f0
+--- /dev/null
++++ b/src/utils/quick-add/text.ts
+@@ -0,0 +1,47 @@
++import { DIGITS, Span, isAnchoredNumberPhrase } from './vocabulary';
++import { spokenNumbersToDigits } from '../spokenNumbers';
++
++export function normalizeInput(value: string): string {
++  const folded = value
++    .replace(/[٠-٩۰-۹]/g, (digit) => DIGITS[digit] ?? digit)
++    .replace(/٫/g, '.')
++    .replace(/٬/g, '')
++    // Tatweel is decorative; removing it makes "بـ" match the plain "ب"
++    // preposition and prevents stray marks in product names.
++    .replace(/\u0640/g, '')
++    .replace(/\u00a0/g, ' ')
++    .replace(/\s+/g, ' ')
++    .trim();
++  // Number words are typed as often as they are dictated ("خمسة كيلو رز"),
++  // so the same converter runs here. The anchor keeps a word that is both a
++  // number and a product ("ميه" is a hundred and also water) as it was typed.
++  return spokenNumbersToDigits(folded, { anchor: isAnchoredNumberPhrase });
++}
++
++export function parseNumber(value: string): number {
++  const text = value.trim();
++  // `1,000` is a thousands separator; `2,5` is an Arabic decimal comma.
++  const normalized = /^\d{1,3}(?:,\d{3})+$/.test(text)
++    ? text.replaceAll(',', '')
++    : text.replace(',', '.');
++  return Number(normalized);
++}
++
++export function overlaps(span: Span, spans: readonly Span[]): boolean {
++  return spans.some((other) => span.start < other.end && other.start < span.end);
++}
++
++export function maskSpans(text: string, spans: readonly Span[]): string {
++  if (spans.length === 0) return text;
++  const characters = text.split('');
++  for (const span of spans) {
++    for (let index = span.start; index < span.end && index < characters.length; index += 1) {
++      characters[index] = ' ';
++    }
++  }
++  return characters.join('');
++}
++
++export function withoutSpans(text: string, spans: readonly Span[]): string {
++  return maskSpans(text, spans);
++}
+diff --git a/src/utils/quick-add/types.ts b/src/utils/quick-add/types.ts
+new file mode 100644
+index 0000000..ab8aeb6
+--- /dev/null
++++ b/src/utils/quick-add/types.ts
+@@ -0,0 +1,55 @@
++import type { QuantityUnit } from '@/types';
++
++export type QuickAddErrorReason = 'name' | 'quantity' | 'price';
++
++export type QuickAddWarningCode =
++  | 'ambiguousConjunction'
++  | 'unmatchedParenthesis'
++  | 'unparsedNumbers'
++  | 'missingProduct';
++
++export interface ParsedQuickAddCategory {
++  id?: string;
++  name: string;
++  /** Set by the preview resolver: the category does not exist yet. */
++  isNew?: boolean;
++}
++
++export interface ParsedQuickAddEntry {
++  raw: string;
++  name: string;
++  /** Variant or extra detail typed in parentheses, e.g. "للشعر الجاف". */
++  note?: string;
++  quantity: number;
++  unit: QuantityUnit;
++  /** False when the unit was defaulted because the user only typed a name. */
++  unitExplicit: boolean;
++  /** Total paid for the line. Missing when the user is only planning. */
++  totalPriceMinor?: number;
++  /** Best-known category id (explicit mention or inferred from the name). */
++  categoryId: string;
++  /** The category explicitly typed by the user, when any. */
++  category?: ParsedQuickAddCategory;
++  confidence: number;
++  requiresConfirmation: boolean;
++  warnings?: QuickAddWarningCode[];
++}
++
++export interface QuickAddParseError {
++  raw: string;
++  reason: QuickAddErrorReason;
++}
++
++export interface QuickAddParseResult {
++  entries: ParsedQuickAddEntry[];
++  errors: QuickAddParseError[];
++}
++
++export interface MultiItemParseResult {
++  items: ParsedQuickAddEntry[];
++  errors: QuickAddParseError[];
++  confidence: number;
++  requiresConfirmation: boolean;
++  warnings: QuickAddWarningCode[];
++  originalText: string;
++}
+diff --git a/src/utils/quick-add/vocabulary.ts b/src/utils/quick-add/vocabulary.ts
+new file mode 100644
+index 0000000..8f13c4d
+--- /dev/null
++++ b/src/utils/quick-add/vocabulary.ts
+@@ -0,0 +1,378 @@
++import type { QuantityUnit } from '@/types';
++import { foldWord } from '../spokenNumbers';
++import { type SpokenNumberAnchorContext } from '../spokenNumbers';
++
++export const FALLBACK_CATEGORY = 'groceries';
++
++export const DIGITS: Record<string, string> = {
++  '٠': '0',
++  '١': '1',
++  '٢': '2',
++  '٣': '3',
++  '٤': '4',
++  '٥': '5',
++  '٦': '6',
++  '٧': '7',
++  '٨': '8',
++  '٩': '9',
++  '۰': '0',
++  '۱': '1',
++  '۲': '2',
++  '۳': '3',
++  '۴': '4',
++  '۵': '5',
++  '۶': '6',
++  '۷': '7',
++  '۸': '8',
++  '۹': '9',
++};
++
++export const UNIT_ALIASES: readonly { unit: QuantityUnit; aliases: readonly string[] }[] = [
++  {
++    unit: 'kg',
++    aliases: [
++      'kilograms',
++      'kilogram',
++      'kilos',
++      'kilo',
++      'kgs',
++      'kg',
++      'كيلوجرام',
++      'كيلوغرام',
++      'كيلو',
++      'كجم',
++      'كج',
++      'كغ',
++    ],
++  },
++  { unit: 'g', aliases: ['grams', 'gram', 'gr', 'g', 'جرامات', 'جرام', 'غرام', 'جم'] },
++  { unit: 'L', aliases: ['litres', 'litre', 'liters', 'liter', 'ltr', 'lt', 'l', 'لترات', 'لتر'] },
++  { unit: 'ml', aliases: ['milliliters', 'millilitres', 'milliliter', 'millilitre', 'ml', 'مليلتر', 'مل'] },
++  {
++    unit: 'piece',
++    aliases: [
++      'pieces',
++      'piece',
++      'pcs',
++      'pc',
++      'حبات',
++      'حبة',
++      'حبه',
++      'قطع',
++      'قطعة',
++      'قطعه',
++      'فردة',
++      'فرده',
++      'فرد',
++      'أطباق',
++      'اطباق',
++      'طبق',
++      'فرخة',
++      'فرخات',
++    ],
++  },
++  {
++    unit: 'pack',
++    aliases: ['packets', 'packet', 'packs', 'pack', 'باكيت', 'باكت', 'باكو', 'عبوات', 'عبوة', 'عبوه'],
++  },
++  {
++    unit: 'bag',
++    aliases: ['bags', 'bag', 'أكياس', 'اكياس', 'شيكارة', 'شيكاره', 'شوال', 'شنطة', 'شنطه', 'كيس'],
++  },
++  {
++    unit: 'box',
++    aliases: ['boxes', 'box', 'صناديق', 'صندوق', 'علب', 'علبة', 'علبه'],
++  },
++  {
++    unit: 'bottle',
++    aliases: ['bottles', 'bottle', 'زجاجات', 'زجاجة', 'زجاجه', 'قزازة', 'قزازه', 'قزاز', 'إزازة', 'ازازه', 'ازازة'],
++  },
++  {
++    unit: 'carton',
++    aliases: ['cartons', 'carton', 'كراتين', 'كرتونة', 'كرتونه', 'كرتون'],
++  },
++  { unit: 'dozen', aliases: ['dozens', 'dozen', 'دستة', 'دسته', 'دست'] },
++  { unit: 'bunch', aliases: ['bunches', 'bunch', 'حزم', 'حزمة', 'حزمه', 'ربطات', 'ربطة', 'ربطه'] },
++  { unit: 'jar', aliases: ['jars', 'jar', 'جراكن', 'جركن', 'برطمانات', 'برطمان'] },
++  { unit: 'can', aliases: ['cans', 'can', 'كانز', 'كان'] },
++  { unit: 'bar', aliases: ['bars', 'bar', 'بار'] },
++];
++
++export const CURRENCY_ALIASES = [
++  'pounds',
++  'pound',
++  'dollars',
++  'dollar',
++  'ريال',
++  'دولار',
++  'جنيه',
++  'جنية',
++  'جنية',
++  'egp',
++  'usd',
++  'sar',
++  'le',
++  'e£',
++  'ج.م',
++  'ر.س',
++  '£',
++  '$',
++];
++
++/** Standalone Arabic `ج` is the everyday abbreviation for the Egyptian pound. */
++export const EGYPTIAN_POUND = 'ج';
++
++export const PRICE_PREPOSITIONS = [
++  'بسعر',
++  'بمبلغ',
++  'السعر',
++  'سعر',
++  'ثمن',
++  'بـ',
++  'for',
++  'by',
++  'at',
++  'ب',
++];
++
++export const UNIT_KEYS = new Set<string>();
++for (const entry of UNIT_ALIASES) {
++  for (const alias of entry.aliases) UNIT_KEYS.add(foldWord(alias));
++}
++
++export const CURRENCY_KEYS = new Set<string>([...CURRENCY_ALIASES, EGYPTIAN_POUND].map(foldWord));
++export const PRICE_PREPOSITION_KEYS = new Set<string>(PRICE_PREPOSITIONS.map(foldWord));
++
++/**
++ * Decides whether a spoken number word in *typed* text is really a number.
++ *
++ * Arabic number words double as ordinary words: "ميه" is a hundred and also
++ * water, "واحد" is one and also a name. A phrase is only converted when a unit,
++ * a currency or a price preposition sits beside it, or when it is a compound
++ * number such as "مية وخمسين" that cannot be a product name.
++ */
++export function isAnchoredNumberPhrase({ before, after, words }: SpokenNumberAnchorContext): boolean {
++  if (after && (UNIT_KEYS.has(after) || CURRENCY_KEYS.has(after))) return true;
++  if (before && PRICE_PREPOSITION_KEYS.has(before)) return true;
++  return words.length > 1;
++}
++
++export const FILLER_WORDS = [
++  'i',
++  'bought',
++  'buy',
++  'bay',
++  'purchased',
++  'purchase',
++  'got',
++  'get',
++  'please',
++  'add',
++  'new',
++  'of',
++  'the',
++  'a',
++  'an',
++  'with',
++  'from',
++  'category',
++];
++
++export const ARABIC_FILLER_WORDS = [
++  'اشتريت',
++  'أشتريت',
++  'شريت',
++  'جبت',
++  'مشتري',
++  'اشتري',
++  'أشتري',
++  'شراء',
++  'هات',
++  'عايز',
++  'عاوز',
++  'محتاج',
++  'محتاجه',
++  'محتاجة',
++  'أريد',
++  'اريد',
++  'من',
++  'قسم',
++  'فئة',
++  'فئه',
++  'تصنيف',
++];
++
++/** Words that introduce a new purchase when they follow a conjunction. */
++export const INTENT_WORDS = [
++  'i',
++  'bought',
++  'buy',
++  'purchased',
++  'got',
++  'please',
++  'add',
++  'اشتريت',
++  'أشتريت',
++  'شريت',
++  'جبت',
++  'هات',
++  'عايز',
++  'عاوز',
++  'محتاج',
++  'محتاجه',
++  'محتاجة',
++  'أريد',
++  'اريد',
++];
++
++export const LETTERS = 'A-Za-z\\u0600-\\u06FF';
++export const NON_LETTER_BEFORE = `(?:^|[^${LETTERS}])`;
++export const NOT_LETTER_AFTER = `(?![${LETTERS}])`;
++
++export const ESCAPE_REGEX = /[.*+?^${}()|[\]\\]/g;
++export function escapePattern(value: string): string {
++  return value.replace(ESCAPE_REGEX, '\\$&');
++}
++
++export const UNIT_PATTERN = UNIT_ALIASES.flatMap((entry) => entry.aliases)
++  .sort((a, b) => b.length - a.length)
++  .map(escapePattern)
++  .join('|');
++
++export const UNIT_BY_ALIAS = new Map<string, QuantityUnit>();
++for (const entry of UNIT_ALIASES) {
++  for (const alias of entry.aliases) UNIT_BY_ALIAS.set(alias.toLocaleLowerCase('en'), entry.unit);
++}
++
++export const QUANTITY_REGEX = new RegExp(
++  `(\\d+(?:[.,]\\d+)?)\\s*(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`,
++  'iu',
++);
++
++export const QUANTITY_AT_START_REGEX = new RegExp(
++  `^(\\d+(?:[.,]\\d+)?)\\s*(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`,
++  'iu',
++);
++
++export const UNIT_WORD_REGEX = new RegExp(
++  `${NON_LETTER_BEFORE}(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`,
++  'iu',
++);
++
++export const UNIT_AT_START_REGEX = new RegExp(`^(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`, 'iu');
++
++export const CURRENCY_PATTERN = [...CURRENCY_ALIASES, EGYPTIAN_POUND]
++  .sort((a, b) => b.length - a.length)
++  .map(escapePattern)
++  .join('|');
++
++export const CURRENCY_PRICE_REGEX = new RegExp(
++  `(\\d+(?:[.,]\\d+)?)\\s*(?:${CURRENCY_PATTERN})${NOT_LETTER_AFTER}`,
++  'iu',
++);
++
++export const PREPOSITION_PRICE_REGEX = new RegExp(
++  `${NON_LETTER_BEFORE}(?:${PRICE_PREPOSITIONS.map(escapePattern).join('|')})(?:\\s*)(\\d+(?:[.,]\\d+)?)`,
++  'iu',
++);
++
++export const NUMBER_AFTER_UNIT_REGEX = new RegExp(`^\\s*(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`, 'iu');
++
++export const NUMBER_REGEX = /\d+(?:[.,]\d+)?/g;
++
++export const FRACTION_WORDS = '(?:نص|نصف|نصفة)';
++
++export const CATEGORY_INDICATORS = new Set([
++  'من',
++  'قسم',
++  'فئة',
++  'فئه',
++  'تصنيف',
++  'category',
++  'department',
++  'dept',
++  'from',
++]);
++
++export const ENGLISH_CATEGORY_INDICATORS = new Set(['category', 'department', 'dept', 'from']);
++
++export interface Span {
++  start: number;
++  end: number;
++}
++
++export interface Word {
++  value: string;
++  bare: string;
++  start: number;
++  end: number;
++}
++
++export interface QuickAddSegment {
++  text: string;
++  start: number;
++  end: number;
++  /** True when the segment follows a hard separator such as a comma. */
++  continuation: boolean;
++}
++
++export interface CategoryMention {
++  span: Span;
++  name: string;
++  id?: string;
++}
++
++export const CATEGORY_KEYWORDS: readonly { id: string; words: readonly string[] }[] = [
++  {
++    id: 'vegetables',
++    words: ['tomato', 'tomatoes', 'طماطم', 'بندورة', 'cucumber', 'خيار', 'onion', 'بصل', 'potato', 'بطاطس', 'بطاطا', 'carrot', 'جزر', 'pepper', 'فلفل', 'lettuce', 'خس', 'eggplant', 'باذنجان', 'zucchini', 'كوسة', 'garlic', 'ثوم', 'spinach', 'سبانخ', 'mushroom', 'مشروم'],
++  },
++  {
++    id: 'fruits',
++    words: ['apple', 'تفاح', 'banana', 'موز', 'orange', 'برتقال', 'mango', 'مانجو', 'مانجا', 'grape', 'عنب', 'strawberry', 'فراولة', 'peach', 'خوخ', 'melon', 'بطيخ', 'شهد', 'dates', 'تمر', 'lemon', 'ليمون'],
++  },
++  {
++    id: 'meat',
++    words: ['chicken', 'فراخ', 'دجاج', 'meat', 'لحمة', 'لحم', 'beef', 'بقر', 'lamb', 'ضاني', 'fish', 'سمك', 'turkey', 'رومي', 'sausage', 'سجق', 'shrimp', 'جمبري'],
++  },
++  {
++    id: 'dairy',
++    words: ['milk', 'لبن', 'حليب', 'cheese', 'جبنة', 'جبن', 'egg', 'eggs', 'بيض', 'yogurt', 'زبادي', 'butter', 'زبدة', 'cream', 'قشطة', 'لبنة'],
++  },
++  {
++    id: 'bakery',
++    words: ['bread', 'عيش', 'خبز', 'toast', 'توست', 'croissant', 'كرواسون', 'cake', 'كيك', 'pastry', 'فطير', 'biscuit', 'بسكوت'],
++  },
++  {
++    id: 'pharmacy',
++    words: ['medicine', 'دوا', 'دواء', 'tablet', 'حبوب', 'pharmacy', 'صيدلية', 'vitamin', 'فيتامين', 'bandage', 'لاصق'],
++  },
++  {
++    id: 'household',
++    words: ['detergent', 'منظف', 'مسحوق', 'soap', 'صابون', 'tissue', 'مناديل', 'bleach', 'كلور', 'sponge', 'سلك', 'broom', 'مقشة', 'معطر', 'freshener'],
++  },
++  {
++    id: 'personal-care',
++    words: ['shampoo', 'شامبو', 'toothpaste', 'معجون', 'toothbrush', 'فرشاة', 'deodorant', 'مزيل', 'razor', 'شفرة', 'lotion', 'لوشن'],
++  },
++  {
++    id: 'fuel',
++    words: ['petrol', 'بنزين', 'diesel', 'سولار', 'gas', 'غاز'],
++  },
++  {
++    id: 'bills',
++    words: ['bill', 'فاتورة', 'electricity', 'كهرباء', 'water bill', 'فاتورة مياه', 'internet', 'نت', 'phone', 'تليفون'],
++  },
++  {
++    id: 'restaurants',
++    words: ['restaurant', 'مطعم', 'pizza', 'بيتزا', 'sandwich', 'ساندوتش', 'burger', 'برجر', 'coffee', 'قهوة'],
++  },
++  {
++    id: 'clothing',
++    words: ['shirt', 'قميص', 'pants', 'بنطلون', 'dress', 'فستان', 'shoes', 'جزمة', 'حذاء', 'socks', 'شراب'],
++  },
++  {
++    id: 'vehicles',
++    words: ['car', 'عربية', 'سيارة', 'motorcycle', 'موتوسيكل'],
++  },
++];
+diff --git a/src/utils/quick-add/words.ts b/src/utils/quick-add/words.ts
+new file mode 100644
+index 0000000..894f733
+--- /dev/null
++++ b/src/utils/quick-add/words.ts
+@@ -0,0 +1,44 @@
++import { ARABIC_FILLER_WORDS, CATEGORY_INDICATORS, ENGLISH_CATEGORY_INDICATORS, PRICE_PREPOSITIONS, UNIT_BY_ALIAS, Word } from './vocabulary';
++import { categoryKeyVariants } from '../categoryMatch';
++import { normalizeText } from '../search';
++
++export function tokenize(value: string): Word[] {
++  const words: Word[] = [];
++  for (const match of value.matchAll(/\S+/g)) {
++    const start = match.index ?? 0;
++    const token = match[0];
++    const bare = token.replace(/[.,;:!?،؛：()\[\]{}"'“”«»]+/g, '');
++    if (!bare) continue;
++    words.push({ value: token, bare, start, end: start + token.length });
++  }
++  return words;
++}
++
++export function wordKey(word: Word): string[] {
++  return categoryKeyVariants(word.bare);
++}
++
++export function isIndicator(word: Word): boolean {
++  return wordKey(word).some((key) => CATEGORY_INDICATORS.has(key));
++}
++
++export function isEnglishIndicator(word: Word): boolean {
++  return wordKey(word).some((key) => ENGLISH_CATEGORY_INDICATORS.has(key));
++}
++
++export function isUnitWord(word: Word): boolean {
++  return wordKey(word).some((key) => UNIT_BY_ALIAS.has(key));
++}
++
++export function isBoundaryWord(word: Word): boolean {
++  if (/\d/.test(word.bare)) return true;
++  if (isUnitWord(word)) return true;
++  if (wordKey(word).some((key) => ['نص', 'نصف', 'نصفه', 'ربع'].includes(key))) return true;
++  if (wordKey(word).some((key) => PRICE_PREPOSITIONS.includes(key))) return true;
++  if (wordKey(word).some((key) => ARABIC_FILLER_WORDS.some((value) => normalizeText(value) === key))) {
++    return true;
++  }
++  return false;
++}
++
++/** Reads the candidate category phrase after an indicator. */
+diff --git a/src/utils/quickAdd.ts b/src/utils/quickAdd.ts
+index 1fa6878..6f27879 100644
+--- a/src/utils/quickAdd.ts
++++ b/src/utils/quickAdd.ts
+@@ -1,9 +1,3 @@
+-import type { QuantityUnit } from '@/types';
+-import { categoryKeyVariants, defaultCategoryKeyIndex } from './categoryMatch';
+-import { normalizeText } from './search';
+-import { parseMoneyInput } from './input';
+-import { foldWord, spokenNumbersToDigits, type SpokenNumberAnchorContext } from './spokenNumbers';
+-
+ /**
+  * Free-text purchase parser for the Quick add screen.
+  *
+@@ -26,1460 +20,27 @@ import { foldWord, spokenNumbersToDigits, type SpokenNumberAnchorContext } from
+  * routine parses every detected segment, so there is only one parsing engine.
+  */
+ 
+-export type QuickAddErrorReason = 'name' | 'quantity' | 'price';
+-
+-export type QuickAddWarningCode =
+-  | 'ambiguousConjunction'
+-  | 'unmatchedParenthesis'
+-  | 'unparsedNumbers'
+-  | 'missingProduct';
+-
+-export interface ParsedQuickAddCategory {
+-  id?: string;
+-  name: string;
+-  /** Set by the preview resolver: the category does not exist yet. */
+-  isNew?: boolean;
+-}
+-
+-export interface ParsedQuickAddEntry {
+-  raw: string;
+-  name: string;
+-  /** Variant or extra detail typed in parentheses, e.g. "للشعر الجاف". */
+-  note?: string;
+-  quantity: number;
+-  unit: QuantityUnit;
+-  /** False when the unit was defaulted because the user only typed a name. */
+-  unitExplicit: boolean;
+-  /** Total paid for the line. Missing when the user is only planning. */
+-  totalPriceMinor?: number;
+-  /** Best-known category id (explicit mention or inferred from the name). */
+-  categoryId: string;
+-  /** The category explicitly typed by the user, when any. */
+-  category?: ParsedQuickAddCategory;
+-  confidence: number;
+-  requiresConfirmation: boolean;
+-  warnings?: QuickAddWarningCode[];
+-}
+-
+-export interface QuickAddParseError {
+-  raw: string;
+-  reason: QuickAddErrorReason;
+-}
+-
+-export interface QuickAddParseResult {
+-  entries: ParsedQuickAddEntry[];
+-  errors: QuickAddParseError[];
+-}
+-
+-export interface MultiItemParseResult {
+-  items: ParsedQuickAddEntry[];
+-  errors: QuickAddParseError[];
+-  confidence: number;
+-  requiresConfirmation: boolean;
+-  warnings: QuickAddWarningCode[];
+-  originalText: string;
+-}
+-
+-const FALLBACK_CATEGORY = 'groceries';
+-
+-const DIGITS: Record<string, string> = {
+-  '٠': '0',
+-  '١': '1',
+-  '٢': '2',
+-  '٣': '3',
+-  '٤': '4',
+-  '٥': '5',
+-  '٦': '6',
+-  '٧': '7',
+-  '٨': '8',
+-  '٩': '9',
+-  '۰': '0',
+-  '۱': '1',
+-  '۲': '2',
+-  '۳': '3',
+-  '۴': '4',
+-  '۵': '5',
+-  '۶': '6',
+-  '۷': '7',
+-  '۸': '8',
+-  '۹': '9',
+-};
+-
+-const UNIT_ALIASES: readonly { unit: QuantityUnit; aliases: readonly string[] }[] = [
+-  {
+-    unit: 'kg',
+-    aliases: [
+-      'kilograms',
+-      'kilogram',
+-      'kilos',
+-      'kilo',
+-      'kgs',
+-      'kg',
+-      'كيلوجرام',
+-      'كيلوغرام',
+-      'كيلو',
+-      'كجم',
+-      'كج',
+-      'كغ',
+-    ],
+-  },
+-  { unit: 'g', aliases: ['grams', 'gram', 'gr', 'g', 'جرامات', 'جرام', 'غرام', 'جم'] },
+-  { unit: 'L', aliases: ['litres', 'litre', 'liters', 'liter', 'ltr', 'lt', 'l', 'لترات', 'لتر'] },
+-  { unit: 'ml', aliases: ['milliliters', 'millilitres', 'milliliter', 'millilitre', 'ml', 'مليلتر', 'مل'] },
+-  {
+-    unit: 'piece',
+-    aliases: [
+-      'pieces',
+-      'piece',
+-      'pcs',
+-      'pc',
+-      'حبات',
+-      'حبة',
+-      'حبه',
+-      'قطع',
+-      'قطعة',
+-      'قطعه',
+-      'فردة',
+-      'فرده',
+-      'فرد',
+-      'أطباق',
+-      'اطباق',
+-      'طبق',
+-      'فرخة',
+-      'فرخات',
+-    ],
+-  },
+-  {
+-    unit: 'pack',
+-    aliases: ['packets', 'packet', 'packs', 'pack', 'باكيت', 'باكت', 'باكو', 'عبوات', 'عبوة', 'عبوه'],
+-  },
+-  {
+-    unit: 'bag',
+-    aliases: ['bags', 'bag', 'أكياس', 'اكياس', 'شيكارة', 'شيكاره', 'شوال', 'شنطة', 'شنطه', 'كيس'],
+-  },
+-  {
+-    unit: 'box',
+-    aliases: ['boxes', 'box', 'صناديق', 'صندوق', 'علب', 'علبة', 'علبه'],
+-  },
+-  {
+-    unit: 'bottle',
+-    aliases: ['bottles', 'bottle', 'زجاجات', 'زجاجة', 'زجاجه', 'قزازة', 'قزازه', 'قزاز', 'إزازة', 'ازازه', 'ازازة'],
+-  },
+-  {
+-    unit: 'carton',
+-    aliases: ['cartons', 'carton', 'كراتين', 'كرتونة', 'كرتونه', 'كرتون'],
+-  },
+-  { unit: 'dozen', aliases: ['dozens', 'dozen', 'دستة', 'دسته', 'دست'] },
+-  { unit: 'bunch', aliases: ['bunches', 'bunch', 'حزم', 'حزمة', 'حزمه', 'ربطات', 'ربطة', 'ربطه'] },
+-  { unit: 'jar', aliases: ['jars', 'jar', 'جراكن', 'جركن', 'برطمانات', 'برطمان'] },
+-  { unit: 'can', aliases: ['cans', 'can', 'كانز', 'كان'] },
+-  { unit: 'bar', aliases: ['bars', 'bar', 'بار'] },
+-];
+-
+-const CURRENCY_ALIASES = [
+-  'pounds',
+-  'pound',
+-  'dollars',
+-  'dollar',
+-  'ريال',
+-  'دولار',
+-  'جنيه',
+-  'جنية',
+-  'جنية',
+-  'egp',
+-  'usd',
+-  'sar',
+-  'le',
+-  'e£',
+-  'ج.م',
+-  'ر.س',
+-  '£',
+-  '$',
+-];
+-
+-/** Standalone Arabic `ج` is the everyday abbreviation for the Egyptian pound. */
+-const EGYPTIAN_POUND = 'ج';
+-
+-const PRICE_PREPOSITIONS = [
+-  'بسعر',
+-  'بمبلغ',
+-  'السعر',
+-  'سعر',
+-  'ثمن',
+-  'بـ',
+-  'for',
+-  'by',
+-  'at',
+-  'ب',
+-];
+-
+-const UNIT_KEYS = new Set<string>();
+-for (const entry of UNIT_ALIASES) {
+-  for (const alias of entry.aliases) UNIT_KEYS.add(foldWord(alias));
+-}
+-
+-const CURRENCY_KEYS = new Set<string>([...CURRENCY_ALIASES, EGYPTIAN_POUND].map(foldWord));
+-const PRICE_PREPOSITION_KEYS = new Set<string>(PRICE_PREPOSITIONS.map(foldWord));
+ 
+ /**
+- * Decides whether a spoken number word in *typed* text is really a number.
+- *
+- * Arabic number words double as ordinary words: "ميه" is a hundred and also
+- * water, "واحد" is one and also a name. A phrase is only converted when a unit,
+- * a currency or a price preposition sits beside it, or when it is a compound
+- * number such as "مية وخمسين" that cannot be a product name.
++ * The parser lives in `./quick-add`: vocabulary and regular expressions, text
++ * normalization, segmentation, word classification, category resolution,
++ * signals, the parsing engine and the draft rewriting helpers. This module is
++ * the stable public surface every screen and test imports.
+  */
+-function isAnchoredNumberPhrase({ before, after, words }: SpokenNumberAnchorContext): boolean {
+-  if (after && (UNIT_KEYS.has(after) || CURRENCY_KEYS.has(after))) return true;
+-  if (before && PRICE_PREPOSITION_KEYS.has(before)) return true;
+-  return words.length > 1;
+-}
+-
+-const FILLER_WORDS = [
+-  'i',
+-  'bought',
+-  'buy',
+-  'bay',
+-  'purchased',
+-  'purchase',
+-  'got',
+-  'get',
+-  'please',
+-  'add',
+-  'new',
+-  'of',
+-  'the',
+-  'a',
+-  'an',
+-  'with',
+-  'from',
+-  'category',
+-];
+-
+-const ARABIC_FILLER_WORDS = [
+-  'اشتريت',
+-  'أشتريت',
+-  'شريت',
+-  'جبت',
+-  'مشتري',
+-  'اشتري',
+-  'أشتري',
+-  'شراء',
+-  'هات',
+-  'عايز',
+-  'عاوز',
+-  'محتاج',
+-  'محتاجه',
+-  'محتاجة',
+-  'أريد',
+-  'اريد',
+-  'من',
+-  'قسم',
+-  'فئة',
+-  'فئه',
+-  'تصنيف',
+-];
+-
+-/** Words that introduce a new purchase when they follow a conjunction. */
+-const INTENT_WORDS = [
+-  'i',
+-  'bought',
+-  'buy',
+-  'purchased',
+-  'got',
+-  'please',
+-  'add',
+-  'اشتريت',
+-  'أشتريت',
+-  'شريت',
+-  'جبت',
+-  'هات',
+-  'عايز',
+-  'عاوز',
+-  'محتاج',
+-  'محتاجه',
+-  'محتاجة',
+-  'أريد',
+-  'اريد',
+-];
+-
+-const LETTERS = 'A-Za-z\\u0600-\\u06FF';
+-const NON_LETTER_BEFORE = `(?:^|[^${LETTERS}])`;
+-const NOT_LETTER_AFTER = `(?![${LETTERS}])`;
+-
+-const ESCAPE_REGEX = /[.*+?^${}()|[\]\\]/g;
+-function escapePattern(value: string): string {
+-  return value.replace(ESCAPE_REGEX, '\\$&');
+-}
+-
+-const UNIT_PATTERN = UNIT_ALIASES.flatMap((entry) => entry.aliases)
+-  .sort((a, b) => b.length - a.length)
+-  .map(escapePattern)
+-  .join('|');
+-
+-const UNIT_BY_ALIAS = new Map<string, QuantityUnit>();
+-for (const entry of UNIT_ALIASES) {
+-  for (const alias of entry.aliases) UNIT_BY_ALIAS.set(alias.toLocaleLowerCase('en'), entry.unit);
+-}
+-
+-const QUANTITY_REGEX = new RegExp(
+-  `(\\d+(?:[.,]\\d+)?)\\s*(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`,
+-  'iu',
+-);
+-
+-const QUANTITY_AT_START_REGEX = new RegExp(
+-  `^(\\d+(?:[.,]\\d+)?)\\s*(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`,
+-  'iu',
+-);
+-
+-const UNIT_WORD_REGEX = new RegExp(
+-  `${NON_LETTER_BEFORE}(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`,
+-  'iu',
+-);
+-
+-const UNIT_AT_START_REGEX = new RegExp(`^(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`, 'iu');
+-
+-const CURRENCY_PATTERN = [...CURRENCY_ALIASES, EGYPTIAN_POUND]
+-  .sort((a, b) => b.length - a.length)
+-  .map(escapePattern)
+-  .join('|');
+-
+-const CURRENCY_PRICE_REGEX = new RegExp(
+-  `(\\d+(?:[.,]\\d+)?)\\s*(?:${CURRENCY_PATTERN})${NOT_LETTER_AFTER}`,
+-  'iu',
+-);
+-
+-const PREPOSITION_PRICE_REGEX = new RegExp(
+-  `${NON_LETTER_BEFORE}(?:${PRICE_PREPOSITIONS.map(escapePattern).join('|')})(?:\\s*)(\\d+(?:[.,]\\d+)?)`,
+-  'iu',
+-);
+-
+-const NUMBER_AFTER_UNIT_REGEX = new RegExp(`^\\s*(?:${UNIT_PATTERN})${NOT_LETTER_AFTER}`, 'iu');
+-
+-const NUMBER_REGEX = /\d+(?:[.,]\d+)?/g;
+-
+-const FRACTION_WORDS = '(?:نص|نصف|نصفة)';
+-
+-const CATEGORY_INDICATORS = new Set([
+-  'من',
+-  'قسم',
+-  'فئة',
+-  'فئه',
+-  'تصنيف',
+-  'category',
+-  'department',
+-  'dept',
+-  'from',
+-]);
+-
+-const ENGLISH_CATEGORY_INDICATORS = new Set(['category', 'department', 'dept', 'from']);
+-
+-interface Span {
+-  start: number;
+-  end: number;
+-}
+-
+-interface Word {
+-  value: string;
+-  bare: string;
+-  start: number;
+-  end: number;
+-}
+-
+-interface QuickAddSegment {
+-  text: string;
+-  start: number;
+-  end: number;
+-  /** True when the segment follows a hard separator such as a comma. */
+-  continuation: boolean;
+-}
+-
+-interface CategoryMention {
+-  span: Span;
+-  name: string;
+-  id?: string;
+-}
+-
+-function normalizeInput(value: string): string {
+-  const folded = value
+-    .replace(/[٠-٩۰-۹]/g, (digit) => DIGITS[digit] ?? digit)
+-    .replace(/٫/g, '.')
+-    .replace(/٬/g, '')
+-    // Tatweel is decorative; removing it makes "بـ" match the plain "ب"
+-    // preposition and prevents stray marks in product names.
+-    .replace(/\u0640/g, '')
+-    .replace(/\u00a0/g, ' ')
+-    .replace(/\s+/g, ' ')
+-    .trim();
+-  // Number words are typed as often as they are dictated ("خمسة كيلو رز"),
+-  // so the same converter runs here. The anchor keeps a word that is both a
+-  // number and a product ("ميه" is a hundred and also water) as it was typed.
+-  return spokenNumbersToDigits(folded, { anchor: isAnchoredNumberPhrase });
+-}
+-
+-function parseNumber(value: string): number {
+-  const text = value.trim();
+-  // `1,000` is a thousands separator; `2,5` is an Arabic decimal comma.
+-  const normalized = /^\d{1,3}(?:,\d{3})+$/.test(text)
+-    ? text.replaceAll(',', '')
+-    : text.replace(',', '.');
+-  return Number(normalized);
+-}
+-
+-function overlaps(span: Span, spans: readonly Span[]): boolean {
+-  return spans.some((other) => span.start < other.end && other.start < span.end);
+-}
+-
+-function maskSpans(text: string, spans: readonly Span[]): string {
+-  if (spans.length === 0) return text;
+-  const characters = text.split('');
+-  for (const span of spans) {
+-    for (let index = span.start; index < span.end && index < characters.length; index += 1) {
+-      characters[index] = ' ';
+-    }
+-  }
+-  return characters.join('');
+-}
+-
+-function withoutSpans(text: string, spans: readonly Span[]): string {
+-  return maskSpans(text, spans);
+-}
+-
+-function trimSegment(
+-  input: string,
+-  start: number,
+-  end: number,
+-  continuation: boolean,
+-): QuickAddSegment | null {
+-  const raw = input.slice(start, end);
+-  const leading = raw.length - raw.trimStart().length;
+-  const trailing = raw.length - raw.trimEnd().length;
+-  const text = raw.trim();
+-  if (!text) return null;
+-  return {
+-    text,
+-    start: start + leading,
+-    end: end - trailing,
+-    continuation,
+-  };
+-}
+-
+-function isHardSeparator(input: string, index: number): boolean {
+-  const character = input[index];
+-  if (character === '\n' || character === '\r') return true;
+-  if (character === ';' || character === '؛' || character === '،' || character === '+') return true;
+-  if (character === '|' || character === '｜') return true;
+-  if (character === ',') {
+-    const previous = input[index - 1];
+-    const next = input[index + 1];
+-    // Keep decimal and thousands separators inside a number.
+-    return !(previous && next && /\d/.test(previous) && /\d/.test(next));
+-  }
+-  return false;
+-}
+-
+-/** Splits on line breaks, semicolons, commas and other hard separators. */
+-function hardSplit(input: string): QuickAddSegment[] {
+-  const segments: QuickAddSegment[] = [];
+-  const push = (start: number, end: number, continuation: boolean) => {
+-    const segment = trimSegment(input, start, end, continuation);
+-    if (segment) segments.push(segment);
+-  };
+-
+-  let depth = 0;
+-  let start = 0;
+-  for (let index = 0; index < input.length; index += 1) {
+-    const character = input[index];
+-    if (character === '(' || character === '（') {
+-      depth += 1;
+-    } else if ((character === ')' || character === '）') && depth > 0) {
+-      depth -= 1;
+-    }
+-    if (depth === 0 && isHardSeparator(input, index)) {
+-      push(start, index, segments.length > 0);
+-      start = index + 1;
+-    }
+-  }
+-  push(start, input.length, segments.length > 0);
+-  return segments;
+-}
+-
+-/** Parenthesis spans for every well-formed `(…)` group. */
+-function findNoteSpans(value: string): Span[] {
+-  const stack: number[] = [];
+-  const spans: Span[] = [];
+-  for (let index = 0; index < value.length; index += 1) {
+-    const character = value[index];
+-    if (character === '(' || character === '（') {
+-      stack.push(index);
+-    } else if ((character === ')' || character === '）') && stack.length > 0) {
+-      const start = stack.pop()!;
+-      // Only the outermost group is one note; nested text stays part of it.
+-      if (stack.length === 0) spans.push({ start, end: index + 1 });
+-    }
+-  }
+-  return spans;
+-}
+-
+-interface NoteExtraction {
+-  text: string;
+-  note?: string;
+-  unmatched: boolean;
+-}
+-
+-/**
+- * Removes parenthetical notes from the parsing text while preserving their
+- * content. Unmatched opening parentheses are kept as normal text so no
+- * meaningful input is silently discarded.
+- */
+-function extractNotes(value: string): NoteExtraction {
+-  const stack: number[] = [];
+-  const spans: Span[] = [];
+-  const notes: string[] = [];
+-  let unmatched = false;
+-
+-  for (let index = 0; index < value.length; index += 1) {
+-    const character = value[index];
+-    if (character === '(' || character === '（') {
+-      stack.push(index);
+-    } else if ((character === ')' || character === '）') && stack.length > 0) {
+-      const start = stack.pop()!;
+-      if (stack.length === 0) {
+-        spans.push({ start, end: index + 1 });
+-        const inner = value.slice(start + 1, index).replace(/\s+/g, ' ').trim();
+-        if (inner) notes.push(inner);
+-      }
+-    }
+-  }
+-
+-  if (stack.length > 0) unmatched = true;
+-
+-  return {
+-    text: maskSpans(value, spans),
+-    note: notes.length > 0 ? notes.join(' · ') : undefined,
+-    unmatched,
+-  };
+-}
+-
+-/**
+- * Removes a conjunction that is glued to the first word of a continuation
+- * segment, but only when what follows is recognisably a new item (a catalogue
+- * product, a quantity or a unit-first phrase).
+- *
+- * Arabic writes the conjunction attached ("وخيار"), so "ورق" looks exactly like
+- * "و" + "رق". Stripping blindly turned real product names into their last
+- * letters; when there is no evidence the "و" is a conjunction, the word is left
+- * exactly as the user typed it.
+- */
+-function stripAttachedConjunction(
+-  text: string,
+-  catalogue: ReadonlySet<string> | undefined,
+-): string {
+-  const match = /^\s*و(?=[\p{L}])/u.exec(text);
+-  if (!match) return text;
+-
+-  const remainder = text.slice(match[0].length);
+-  if (!remainder) return text;
+-
+-  // The typed word may itself be a product that starts with "و" ("ورق",
+-  // "وسادة"). The catalogue is the only reliable way to tell that apart from a
+-  // conjunction in front of a known product.
+-  const typed = tokenize(text)[0];
+-  if (typed && catalogue?.has(catalogueKey(typed.bare))) return text;
+-
+-  return startsWithKnownProduct(remainder, catalogue) || startsWithItemSignal(remainder)
+-    ? remainder
+-    : text;
+-}
+-
+-function stripLeadingConjunction(
+-  value: string,
+-  continuation: boolean,
+-  catalogue?: ReadonlySet<string>,
+-): string {
+-  // A standalone token ("و ٢ كيلو", "و خيار") is never part of a word.
+-  let text = value.replace(/^\s*(?:و|and|then|ثم)\s+/iu, '');
+-  // "و٣ كيلو" only has a conjunction when a number follows it.
+-  text = text.replace(/^\s*و(?=\d)/u, '');
+-  if (continuation) text = stripAttachedConjunction(text, catalogue);
+-  return text.trim();
+-}
+-
+-function applyFractions(value: string): string {
+-  let text = value;
+-  // "٢ كيلو إلا ربع" → "1.75 كيلو". Spoken and typed Egyptian keeps the unit
+-  // first and subtracts, which the "ربع كيلو" rule below cannot read.
+-  text = text.replace(
+-    new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*ربع${NOT_LETTER_AFTER}`, 'giu'),
+-    (_match, amount: string, unit: string) => `${parseNumber(amount) - 0.25} ${unit}`,
+-  );
+-  text = text.replace(
+-    new RegExp(`(${NON_LETTER_BEFORE})(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*ربع${NOT_LETTER_AFTER}`, 'giu'),
+-    (_match, prefix: string, unit: string) => `${prefix}0.75 ${unit}`,
+-  );
+-  text = text.replace(
+-    new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
+-    (_match, amount: string, unit: string) => `${parseNumber(amount) - 0.5} ${unit}`,
+-  );
+-  text = text.replace(
+-    new RegExp(`(${NON_LETTER_BEFORE})(${UNIT_PATTERN})\\s*(?:إلا|الا)\\s*${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
+-    (_match, prefix: string, unit: string) => `${prefix}0.5 ${unit}`,
+-  );
+-  // "2 كيلو ونص" → "2.5 كيلو"
+-  text = text.replace(
+-    new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})\\s*(?:و\\s*)?${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
+-    (_match, amount: string, unit: string) => `${parseNumber(amount) + 0.5} ${unit}`,
+-  );
+-  // "كيلو ونص" → "1.5 كيلو". The captured prefix is re-emitted so a word
+-  // before the unit ("فراخ كيلو ونص") is not glued to the number.
+-  text = text.replace(
+-    new RegExp(`(${NON_LETTER_BEFORE})(${UNIT_PATTERN})\\s*(?:و\\s*)?${FRACTION_WORDS}${NOT_LETTER_AFTER}`, 'giu'),
+-    (_match, prefix: string, unit: string) => `${prefix}1.5 ${unit}`,
+-  );
+-  // "نص كيلو" → "0.5 كيلو"
+-  text = text.replace(
+-    new RegExp(`(${NON_LETTER_BEFORE})نص(?:ف|فة)?\\s*(${UNIT_PATTERN})${NOT_LETTER_AFTER}`, 'giu'),
+-    (_match, prefix: string, unit: string) => `${prefix}0.5 ${unit}`,
+-  );
+-  // "ربع كيلو" → "0.25 كيلو"
+-  text = text.replace(
+-    new RegExp(`(${NON_LETTER_BEFORE})ربع\\s*(${UNIT_PATTERN})${NOT_LETTER_AFTER}`, 'giu'),
+-    (_match, prefix: string, unit: string) => `${prefix}0.25 ${unit}`,
+-  );
+-  return text;
+-}
+-
+-function tokenize(value: string): Word[] {
+-  const words: Word[] = [];
+-  for (const match of value.matchAll(/\S+/g)) {
+-    const start = match.index ?? 0;
+-    const token = match[0];
+-    const bare = token.replace(/[.,;:!?،؛：()\[\]{}"'“”«»]+/g, '');
+-    if (!bare) continue;
+-    words.push({ value: token, bare, start, end: start + token.length });
+-  }
+-  return words;
+-}
+-
+-function wordKey(word: Word): string[] {
+-  return categoryKeyVariants(word.bare);
+-}
+-
+-function isIndicator(word: Word): boolean {
+-  return wordKey(word).some((key) => CATEGORY_INDICATORS.has(key));
+-}
+-
+-function isEnglishIndicator(word: Word): boolean {
+-  return wordKey(word).some((key) => ENGLISH_CATEGORY_INDICATORS.has(key));
+-}
+-
+-function isUnitWord(word: Word): boolean {
+-  return wordKey(word).some((key) => UNIT_BY_ALIAS.has(key));
+-}
+-
+-function isBoundaryWord(word: Word): boolean {
+-  if (/\d/.test(word.bare)) return true;
+-  if (isUnitWord(word)) return true;
+-  if (wordKey(word).some((key) => ['نص', 'نصف', 'نصفه', 'ربع'].includes(key))) return true;
+-  if (wordKey(word).some((key) => PRICE_PREPOSITIONS.includes(key))) return true;
+-  if (wordKey(word).some((key) => ARABIC_FILLER_WORDS.some((value) => normalizeText(value) === key))) {
+-    return true;
+-  }
+-  return false;
+-}
+-
+-/** Reads the candidate category phrase after an indicator. */
+-function readCategoryPhrase(
+-  words: readonly Word[],
+-  startIndex: number,
+-): { count: number; newCount: number } | null {
+-  if (startIndex >= words.length) return null;
+-  // The next word is another indicator or filler ("من قسم …"): let the loop
+-  // advance to that indicator instead of absorbing it into the category name.
+-  if (isBoundaryWord(words[startIndex]!)) return null;
+-  let count = 0;
+-  for (let index = startIndex; index < words.length && count < 4; index += 1) {
+-    const word = words[index]!;
+-    const previous = index > startIndex ? words[index - 1]! : undefined;
+-    if (previous) {
+-      // A masked price/quantity leaves a visible gap; it marks the boundary.
+-      if (word.start - previous.end > 1) break;
+-      if (isBoundaryWord(word)) break;
+-    }
+-    count += 1;
+-  }
+-  if (count === 0) return null;
+-  return { count, newCount: Math.min(count, 3) };
+-}
+-
+-function matchKnownCategoryPhrase(
+-  words: readonly Word[],
+-  startIndex: number,
+-  maxCount: number,
+-): { id: string; count: number } | null {
+-  const index = defaultCategoryKeyIndex();
+-  for (let count = Math.min(maxCount, words.length - startIndex); count >= 1; count -= 1) {
+-    const slice = words.slice(startIndex, startIndex + count);
+-    if (slice.length !== count) continue;
+-    const contiguous = slice.every(
+-      (word, position) => position === 0 || word.start - slice[position - 1]!.end <= 1,
+-    );
+-    if (!contiguous) continue;
+-    const phrase = slice.map((word) => word.bare).join(' ');
+-    for (const variant of categoryKeyVariants(phrase)) {
+-      const id = index.get(variant);
+-      if (id) return { id, count };
+-    }
+-  }
+-  return null;
+-}
+-
+-function matchKnownCategoryName(name: string): string | undefined {
+-  const index = defaultCategoryKeyIndex();
+-  for (const variant of categoryKeyVariants(name)) {
+-    const id = index.get(variant);
+-    if (id) return id;
+-  }
+-  return undefined;
+-}
+-
+-function isUsableCategoryName(name: string): boolean {
+-  const trimmed = name.trim();
+-  if (trimmed.length < 2) return false;
+-  if (/\d/.test(trimmed)) return false;
+-  if (!/[\p{L}]/u.test(trimmed)) return false;
+-  const words = trimmed.split(/\s+/).filter(Boolean);
+-  if (words.length === 0 || words.length > 3) return false;
+-  const key = categoryKeyVariants(trimmed);
+-  if (key.some((variant) => UNIT_BY_ALIAS.has(variant))) return false;
+-  return true;
+-}
+-
+-function hasItemDetails(value: string): boolean {
+-  const text = normalizeInput(extractNotes(value).text);
+-  if (!text) return false;
+-  if (QUANTITY_REGEX.test(applyFractions(text))) return true;
+-  if (UNIT_WORD_REGEX.test(applyFractions(text))) return true;
+-  if (PREPOSITION_PRICE_REGEX.test(text)) return true;
+-  return false;
+-}
+-
+-/**
+- * Finds an explicit category and the exact span it occupies.
+- *
+- * It supports the forms from the specification:
+- *   - `من الخضار`, `قسم الخضار`, `فئة الخضار`, `تصنيف الخضار`
+- *   - `المنظفات: ...`
+- *   - category first: `البقالة ٣ أكياس مكرونة`
+- *
+- * Only a recognized built-in alias or an unmistakable indicator creates a
+- * category, so ordinary product names are never turned into categories.
+- */
+-function extractCategory(text: string, masked: string): CategoryMention | undefined {
+-  const words = tokenize(masked);
+-
+-  // 1. Indicator followed by a category phrase.
+-  for (let index = 0; index < words.length; index += 1) {
+-    const word = words[index]!;
+-    if (!isIndicator(word)) continue;
+-    const phrase = readCategoryPhrase(words, index + 1);
+-    if (!phrase) continue;
+-
+-    const known = matchKnownCategoryPhrase(words, index + 1, phrase.count);
+-    if (known) {
+-      const startWord = words[index + 1]!;
+-      const endWord = words[index + known.count]!;
+-      return {
+-        id: known.id,
+-        name: text.slice(startWord.start, endWord.end).trim(),
+-        span: { start: word.start, end: endWord.end },
+-      };
+-    }
+-
+-    // English "from"/"category" only accepts a known category name; creating a
+-    // category from free English prose would be too eager.
+-    if (isEnglishIndicator(word)) continue;
+-
+-    const nameWords = words.slice(index + 1, index + 1 + phrase.newCount);
+-    if (nameWords.length === 0) continue;
+-    const name = text.slice(nameWords[0]!.start, nameWords[nameWords.length - 1]!.end).trim();
+-    if (!isUsableCategoryName(name)) continue;
+-    return {
+-      name,
+-      span: { start: word.start, end: nameWords[nameWords.length - 1]!.end },
+-    };
+-  }
+-
+-  // 2. `Category: product …`
+-  const colon = /^\s*([^:：]{2,40})\s*[:：]/.exec(masked);
+-  if (colon) {
+-    const name = colon[1]!.trim();
+-    const leadingSpace = colon[0].length - colon[0].trimStart().length;
+-    const span = { start: leadingSpace, end: colon[0].length };
+-    const known = matchKnownCategoryName(name);
+-    if (known) return { id: known, name, span };
+-    const after = masked.slice(colon[0].length);
+-    if (isUsableCategoryName(name) && name.split(/\s+/).length <= 3 && hasItemDetails(after)) {
+-      return { name, span };
+-    }
+-  }
+-
+-  // 3. Category first without an indicator: `البقالة ٣ أكياس مكرونة`.
+-  // Require a product word after the quantity, otherwise "لحوم ٢ كيلو" (a
+-  // product with a quantity) would be mistaken for a category declaration.
+-  const knownLeading = matchKnownCategoryPhrase(words, 0, 4);
+-  if (knownLeading) {
+-    const next = words[knownLeading.count];
+-    const nextIsQuantity =
+-      next &&
+-      (/\d/.test(next.bare) ||
+-        isUnitWord(next) ||
+-        wordKey(next).some((key) => ['نص', 'نصف', 'نصفه', 'ربع'].includes(key)));
+-    if (nextIsQuantity) {
+-      const quantityHasProduct = (() => {
+-        const after = words.slice(knownLeading.count);
+-        if (after.length === 0) return false;
+-        const first = after[0]!;
+-        if (/\d/.test(first.bare)) {
+-          // digit + unit + product
+-          return after.length >= 3 && isUnitWord(after[1]!);
+-        }
+-        // unit + product
+-        return after.length >= 2 && isUnitWord(first);
+-      })();
+-      if (quantityHasProduct) {
+-        const endWord = words[knownLeading.count - 1]!;
+-        return {
+-          id: knownLeading.id,
+-          name: text.slice(words[0]!.start, endWord.end).trim(),
+-          span: { start: words[0]!.start, end: endWord.end },
+-        };
+-      }
+-    }
+-  }
+-
+-  return undefined;
+-}
+-
+-function stripFiller(value: string): string {
+-  let text = value;
+-  for (const word of FILLER_WORDS) {
+-    text = text.replace(new RegExp(`\\b${escapePattern(word)}\\b`, 'giu'), ' ');
+-  }
+-  for (const word of ARABIC_FILLER_WORDS) {
+-    text = text.replace(
+-      new RegExp(`${NON_LETTER_BEFORE}${escapePattern(word)}${NOT_LETTER_AFTER}`, 'gu'),
+-      ' ',
+-    );
+-  }
+-  // Remaining standalone Arabic prepositions/currency abbreviations.
+-  text = text.replace(
+-    new RegExp(`${NON_LETTER_BEFORE}(?:ب|ج|جنيه|جنية|ريال|دولار)${NOT_LETTER_AFTER}`, 'gu'),
+-    ' ',
+-  );
+-  return text
+-    .replace(/[.,;:!?،؛\-–—]+/g, ' ')
+-    .replace(/\s+/g, ' ')
+-    .trim();
+-}
+-
+-function displayName(value: string): string {
+-  const trimmed = value.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim();
+-  if (/^[a-z]/.test(trimmed)) {
+-    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+-  }
+-  return trimmed;
+-}
+-
+-const ARABIC_WORD_PREFIXES = ['وال', 'بال', 'كال', 'فال', 'لل', 'ال'];
+-
+-/** "اللحوم" and "لحوم" are the same word; "للشعر" and "شعر" too. */
+-function categoryWordKey(word: string): string {
+-  for (const prefix of ARABIC_WORD_PREFIXES) {
+-    if (word.startsWith(prefix) && word.length - prefix.length >= 3) {
+-      return word.slice(prefix.length);
+-    }
+-  }
+-  return word;
+-}
+-
+-function categoryNameWords(value: string): string[] {
+-  return normalizeText(value)
+-    .split(/[^\p{L}\p{N}]+/u)
+-    .filter(Boolean)
+-    .map(categoryWordKey);
+-}
+-
+-/**
+- * Picks a category from the product name.
+- *
+- * Matching is per whole word and the earliest word wins, so a qualifier cannot
+- * drag a product into the wrong category: "جبنة رومي" is dairy because "جبنة"
+- * comes first, even though "رومي" (turkey) is a meat keyword. A longer phrase
+- * wins over a shorter one at the same position.
+- */
+-function inferCategory(name: string): string {
+-  const words = categoryNameWords(name);
+-  if (words.length === 0) return FALLBACK_CATEGORY;
+-
+-  let best: { id: string; position: number; length: number } | undefined;
+-  for (const category of CATEGORY_KEYWORDS) {
+-    for (const keyword of category.words) {
+-      const parts = categoryNameWords(keyword);
+-      if (parts.length === 0 || parts.length > words.length) continue;
+-      for (let start = 0; start + parts.length <= words.length; start += 1) {
+-        if (!parts.every((part, offset) => words[start + offset] === part)) continue;
+-        const candidate = { id: category.id, position: start, length: parts.join(' ').length };
+-        if (
+-          !best ||
+-          candidate.position < best.position ||
+-          (candidate.position === best.position && candidate.length > best.length)
+-        ) {
+-          best = candidate;
+-        }
+-      }
+-    }
+-  }
+-  return best?.id ?? FALLBACK_CATEGORY;
+-}
+-
+-function isNumberFollowedByUnit(text: string, end: number): boolean {
+-  return NUMBER_AFTER_UNIT_REGEX.test(text.slice(end));
+-}
+-
+-function hasPriceLikeNumber(value: string): boolean {
+-  const text = normalizeInput(extractNotes(value).text);
+-  if (!text) return false;
+-  if (CURRENCY_PRICE_REGEX.test(text) || PREPOSITION_PRICE_REGEX.test(text)) return true;
+-  for (const match of text.matchAll(NUMBER_REGEX)) {
+-    const end = (match.index ?? 0) + match[0].length;
+-    if (!isNumberFollowedByUnit(text, end)) return true;
+-  }
+-  return false;
+-}
+-
+-function hasQuantityUnit(value: string): boolean {
+-  const text = applyFractions(normalizeInput(extractNotes(value).text));
+-  if (!text) return false;
+-  return QUANTITY_REGEX.test(text) || UNIT_WORD_REGEX.test(text);
+-}
+-
+-function stripIntentPrefix(value: string): string {
+-  let text = value;
+-  let changed = true;
+-  while (changed) {
+-    changed = false;
+-    for (const word of INTENT_WORDS) {
+-      const match = new RegExp(`^\\s*${escapePattern(word)}(?=\\s|$)`, 'iu').exec(text);
+-      if (match) {
+-        text = text.slice(match[0].length).trimStart();
+-        changed = true;
+-        break;
+-      }
+-    }
+-  }
+-  return text;
+-}
+-
+-function startsWithItemSignal(value: string): boolean {
+-  const text = stripIntentPrefix(applyFractions(normalizeInput(extractNotes(value).text)));
+-  if (!text) return false;
+-  return QUANTITY_AT_START_REGEX.test(text) || UNIT_AT_START_REGEX.test(text);
+-}
+-
+-/** Options every entry point accepts. */
+-export interface QuickAddParseOptions {
+-  /**
+-   * Product names already in the catalogue. A known product name right after
+-   * "و" is the strongest boundary signal there is, so "٢ كيلو طماطم وخيار"
+-   * splits while "شامبو وبلسم" stays one name until the catalogue knows it.
+-   */
+-  knownProducts?: readonly string[];
+-}
+-
+-function catalogueKey(name: string): string {
+-  return foldWord(normalizeText(name));
+-}
+-
+-function buildCatalogue(names: readonly string[] | undefined): ReadonlySet<string> | undefined {
+-  if (!names || names.length === 0) return undefined;
+-  const keys = new Set<string>();
+-  for (const name of names) {
+-    const key = catalogueKey(name);
+-    if (key) keys.add(key);
+-  }
+-  return keys.size > 0 ? keys : undefined;
+-}
+-
+-/** True when the text right after a conjunction starts with a known product. */
+-function startsWithKnownProduct(
+-  remainder: string,
+-  catalogue: ReadonlySet<string> | undefined,
+-): boolean {
+-  if (!catalogue) return false;
+-  const words = tokenize(remainder)
+-    .slice(0, 2)
+-    .map((word) => catalogueKey(word.bare))
+-    .filter(Boolean);
+-  if (words.length === 0) return false;
+-  if (catalogue.has(words[0]!)) return true;
+-  return words.length > 1 && catalogue.has(`${words[0]} ${words[1]}`);
+-}
+-
+-/** Finds `و`/`and` positions that separate two items (not product words). */
+-function findConjunctionBoundaries(
+-  text: string,
+-  noteSpans: readonly Span[],
+-  catalogue: ReadonlySet<string> | undefined,
+-): Span[] {
+-  const masked = maskSpans(text, noteSpans);
+-  const words = tokenize(masked);
+-  const boundaries: Span[] = [];
+-  let cursor = 0;
+-
+-  for (const word of words) {
+-    const bare = word.bare.toLocaleLowerCase('en');
+-    let after: number | null = null;
+-
+-    if (bare === 'و' || bare === 'and' || bare === 'then' || bare === 'ثم') {
+-      after = word.end;
+-    } else if (/^[\s"'«»]*و/u.test(word.value)) {
+-      const conjunctionIndex = word.value.indexOf('و');
+-      after = word.start + conjunctionIndex + 1;
+-    }
+-
+-    if (after === null) continue;
+-    // Never create an empty leading segment.
+-    if (text.slice(cursor, word.start).trim().length === 0) continue;
+-
+-    const before = text.slice(cursor, word.start);
+-    const remainder = text.slice(after);
+-    if (!remainder.trim()) continue;
+-
+-    const split =
+-      startsWithKnownProduct(remainder, catalogue) ||
+-      startsWithItemSignal(remainder) ||
+-      ((hasQuantityUnit(before) || hasPriceLikeNumber(before)) &&
+-        (hasPriceLikeNumber(remainder) || hasQuantityUnit(remainder)));
+-
+-    if (split) {
+-      boundaries.push({ start: word.start, end: after });
+-      cursor = after;
+-    }
+-  }
+-
+-  return boundaries;
+-}
+-
+-function conjunctionSplit(
+-  segment: QuickAddSegment,
+-  catalogue: ReadonlySet<string> | undefined,
+-): QuickAddSegment[] {
+-  const noteSpans = findNoteSpans(segment.text);
+-  const boundaries = findConjunctionBoundaries(segment.text, noteSpans, catalogue);
+-  if (boundaries.length === 0) return [segment];
+-
+-  const result: QuickAddSegment[] = [];
+-  let cursor = 0;
+-  let continuation = segment.continuation;
+-
+-  const push = (from: number, to: number) => {
+-    const part = trimSegment(segment.text, from, to, continuation);
+-    if (part) {
+-      result.push({
+-        text: part.text,
+-        start: segment.start + part.start,
+-        end: segment.start + part.end,
+-        continuation,
+-      });
+-    }
+-  };
+-
+-  for (const boundary of boundaries) {
+-    push(cursor, boundary.start);
+-    cursor = boundary.end;
+-    continuation = false;
+-  }
+-  push(cursor, segment.text.length);
+-  return result;
+-}
+-
+-function splitSegments(input: string, catalogue?: ReadonlySet<string>): QuickAddSegment[] {
+-  return hardSplit(input).flatMap((segment) => conjunctionSplit(segment, catalogue));
+-}
+-
+-function parseLine(
+-  line: string,
+-  continuation: boolean,
+-  catalogue?: ReadonlySet<string>,
+-): ParsedQuickAddEntry | QuickAddErrorReason {
+-  const notes = extractNotes(line);
+-  let text = normalizeInput(notes.text);
+-  if (!text) return 'name';
+-  text = stripLeadingConjunction(text, continuation, catalogue);
+-  if (!text) return 'name';
+-  text = applyFractions(text);
+-
+-  const spans: Span[] = [];
+-  const priceSpans: Span[] = [];
+-  let quantity: number | undefined;
+-  let unit: QuantityUnit | undefined;
+-  let unitExplicit = false;
+-  let price: number | undefined;
+-
+-  const quantityMatch = QUANTITY_REGEX.exec(text);
+-  if (quantityMatch?.index !== undefined) {
+-    quantity = parseNumber(quantityMatch[1] ?? '');
+-    const alias = text
+-      .slice(quantityMatch.index, quantityMatch.index + quantityMatch[0].length)
+-      .replace(/^\d+(?:[.,]\d+)?\s*/u, '')
+-      .trim()
+-      .toLocaleLowerCase('en');
+-    unit = UNIT_BY_ALIAS.get(alias);
+-    if (unit) unitExplicit = true;
+-    spans.push({ start: quantityMatch.index, end: quantityMatch.index + quantityMatch[0].length });
+-  }
+-
+-  const currencyMatch = CURRENCY_PRICE_REGEX.exec(text);
+-  if (
+-    currencyMatch?.index !== undefined &&
+-    !overlaps(
+-      { start: currencyMatch.index, end: currencyMatch.index + currencyMatch[0].length },
+-      spans,
+-    )
+-  ) {
+-    price = parseNumber(currencyMatch[1] ?? '');
+-    spans.push({ start: currencyMatch.index, end: currencyMatch.index + currencyMatch[0].length });
+-    priceSpans.push({
+-      start: currencyMatch.index,
+-      end: currencyMatch.index + currencyMatch[0].length,
+-    });
+-  }
+-
+-  if (price === undefined) {
+-    const prepositionMatch = PREPOSITION_PRICE_REGEX.exec(text);
+-    if (prepositionMatch?.index !== undefined) {
+-      const span = {
+-        start: prepositionMatch.index,
+-        end: prepositionMatch.index + prepositionMatch[0].length,
+-      };
+-      if (!overlaps(span, spans)) {
+-        price = parseNumber(prepositionMatch[1] ?? '');
+-        spans.push(span);
+-        priceSpans.push(span);
+-      }
+-    }
+-  }
+-
+-  if (quantity === undefined) {
+-    // A unit word without a number, e.g. "كيلو طماطم بـ 50" or "علبة مسكن".
+-    const unitWordMatch = UNIT_WORD_REGEX.exec(text);
+-    if (unitWordMatch?.index !== undefined) {
+-      const span = {
+-        start: unitWordMatch.index,
+-        end: unitWordMatch.index + unitWordMatch[0].length,
+-      };
+-      if (!overlaps(span, spans)) {
+-        const alias = unitWordMatch[0]
+-          .replace(new RegExp(`^[^${LETTERS}]+`, 'u'), '')
+-          .trim()
+-          .toLocaleLowerCase('en');
+-        unit = UNIT_BY_ALIAS.get(alias);
+-        if (unit) {
+-          unitExplicit = true;
+-          quantity = 1;
+-          spans.push(span);
+-        }
+-      }
+-    }
+-  }
+-
+-  const category = extractCategory(text, maskSpans(text, priceSpans));
+-  if (category) spans.push(category.span);
+-
+-  const remainingNumbers: { value: number; span: Span }[] = [];
+-  for (const match of text.matchAll(NUMBER_REGEX)) {
+-    const span = { start: match.index ?? 0, end: (match.index ?? 0) + match[0].length };
+-    if (overlaps(span, spans)) continue;
+-    remainingNumbers.push({ value: parseNumber(match[0]), span });
+-  }
+-
+-  if (quantity === undefined) {
+-    if (remainingNumbers.length >= 2) {
+-      const [first, ...rest] = remainingNumbers;
+-      quantity = first!.value;
+-      spans.push(first!.span);
+-      if (price === undefined) {
+-        const last = rest[rest.length - 1]!;
+-        // A number that a unit follows is a quantity, never money. Leaving its
+-        // span in place raises the unparsed-numbers warning instead of
+-        // recording a price nobody said.
+-        if (!isNumberFollowedByUnit(text, last.span.end)) {
+-          price = last.value;
+-          spans.push(last.span);
+-        }
+-      }
+-    } else if (remainingNumbers.length === 1) {
+-      const only = remainingNumbers[0]!;
+-      const before = text.slice(0, only.span.start).trim();
+-      if (price === undefined && before.length > 0 && !isNumberFollowedByUnit(text, only.span.end)) {
+-        price = only.value;
+-        spans.push(only.span);
+-      } else {
+-        quantity = only.value;
+-        spans.push(only.span);
+-      }
+-    }
+-  } else if (price === undefined && remainingNumbers.length > 0) {
+-    const last = remainingNumbers[remainingNumbers.length - 1]!;
+-    if (!isNumberFollowedByUnit(text, last.span.end)) {
+-      price = last.value;
+-      spans.push(last.span);
+-    }
+-  }
+-
+-  const name = displayName(stripFiller(withoutSpans(text, spans)));
+-  if (!name) return 'name';
+-
+-  // A bare product name is a valid one-piece plan entry. This keeps quick add
+-  // forgiving: "Milk" adds 1 piece, while "Milk 50" records 1 piece for 50.
+-  const resolvedQuantity = quantity ?? 1;
+-  if (!Number.isFinite(resolvedQuantity) || resolvedQuantity <= 0) return 'quantity';
+-
+-  let roundedPrice: number | undefined;
+-  if (price !== undefined) {
+-    if (!Number.isFinite(price) || price <= 0) return 'price';
+-    // Build the minor value from the typed digits with the same parser every
+-    // form uses, so 12.345 cannot round one way here and another way on the
+-    // purchase screen, and a third decimal is refused in both.
+-    const priceSpan = priceSpans.at(-1);
+-    const priceSlice = priceSpan ? text.slice(priceSpan.start, priceSpan.end) : '';
+-    const priceDigits = /(\d+(?:[.,]\d+)?)/.exec(priceSlice)?.[1];
+-    const minor = parseMoneyInput((priceDigits ?? String(price)).replace(',', '.'));
+-    if (minor === undefined) return 'price';
+-    roundedPrice = minor;
+-  }
+-
+-  const warnings: QuickAddWarningCode[] = [];
+-  if (notes.unmatched) warnings.push('unmatchedParenthesis');
+-  if (/(?:^|\s)(?:و|and|then)(?:\s|$)/iu.test(name)) warnings.push('ambiguousConjunction');
+-  if (remainingNumbers.some((entry) => !overlaps(entry.span, spans))) {
+-    warnings.push('unparsedNumbers');
+-  }
+-
+-  const categoryId = category?.id ?? inferCategory(name);
+-  const confidence = Math.max(0.1, 1 - warnings.length * 0.25);
+-
+-  return {
+-    raw: line.trim(),
+-    name,
+-    note: notes.note,
+-    quantity: resolvedQuantity,
+-    unit: unit ?? 'piece',
+-    unitExplicit,
+-    totalPriceMinor: roundedPrice,
+-    categoryId,
+-    category: category ? { id: category.id, name: category.name } : undefined,
+-    confidence,
+-    requiresConfirmation: warnings.length > 0,
+-    warnings: warnings.length > 0 ? warnings : undefined,
+-  };
+-}
+-
+-/**
+- * Parses every item in the input. Multi-item segmentation uses contextual
+- * signals (a new quantity+unit, a new price expression, a new purchase phrase)
+- * instead of blindly splitting on "و".
+- */
+-export function parseMultipleQuickAddItems(
+-  input: string,
+-  options: QuickAddParseOptions = {},
+-): MultiItemParseResult {
+-  const items: ParsedQuickAddEntry[] = [];
+-  const errors: QuickAddParseError[] = [];
+-  const warnings = new Set<QuickAddWarningCode>();
+-  const catalogue = buildCatalogue(options.knownProducts);
+-
+-  for (const segment of splitSegments(input, catalogue)) {
+-    const result = parseLine(segment.text, segment.continuation, catalogue);
+-    if (typeof result === 'string') {
+-      errors.push({ raw: segment.text, reason: result });
+-      warnings.add('missingProduct');
+-    } else {
+-      items.push(result);
+-      result.warnings?.forEach((warning) => warnings.add(warning));
+-    }
+-  }
+-
+-  const confidence = items.length === 0
+-    ? 0
+-    : items.reduce((total, item) => total + item.confidence, 0) / items.length;
+-
+-  return {
+-    items,
+-    errors,
+-    confidence,
+-    requiresConfirmation:
+-      errors.length > 0 ||
+-      warnings.size > 0 ||
+-      items.some((item) => item.requiresConfirmation),
+-    warnings: [...warnings],
+-    originalText: input,
+-  };
+-}
+-
+-export function parseQuickAdd(text: string, options: QuickAddParseOptions = {}): QuickAddParseResult {
+-  const result = parseMultipleQuickAddItems(text, options);
+-  return { entries: result.items, errors: result.errors };
+-}
+-
+-const CATEGORY_KEYWORDS: readonly { id: string; words: readonly string[] }[] = [
+-  {
+-    id: 'vegetables',
+-    words: ['tomato', 'tomatoes', 'طماطم', 'بندورة', 'cucumber', 'خيار', 'onion', 'بصل', 'potato', 'بطاطس', 'بطاطا', 'carrot', 'جزر', 'pepper', 'فلفل', 'lettuce', 'خس', 'eggplant', 'باذنجان', 'zucchini', 'كوسة', 'garlic', 'ثوم', 'spinach', 'سبانخ', 'mushroom', 'مشروم'],
+-  },
+-  {
+-    id: 'fruits',
+-    words: ['apple', 'تفاح', 'banana', 'موز', 'orange', 'برتقال', 'mango', 'مانجو', 'مانجا', 'grape', 'عنب', 'strawberry', 'فراولة', 'peach', 'خوخ', 'melon', 'بطيخ', 'شهد', 'dates', 'تمر', 'lemon', 'ليمون'],
+-  },
+-  {
+-    id: 'meat',
+-    words: ['chicken', 'فراخ', 'دجاج', 'meat', 'لحمة', 'لحم', 'beef', 'بقر', 'lamb', 'ضاني', 'fish', 'سمك', 'turkey', 'رومي', 'sausage', 'سجق', 'shrimp', 'جمبري'],
+-  },
+-  {
+-    id: 'dairy',
+-    words: ['milk', 'لبن', 'حليب', 'cheese', 'جبنة', 'جبن', 'egg', 'eggs', 'بيض', 'yogurt', 'زبادي', 'butter', 'زبدة', 'cream', 'قشطة', 'لبنة'],
+-  },
+-  {
+-    id: 'bakery',
+-    words: ['bread', 'عيش', 'خبز', 'toast', 'توست', 'croissant', 'كرواسون', 'cake', 'كيك', 'pastry', 'فطير', 'biscuit', 'بسكوت'],
+-  },
+-  {
+-    id: 'pharmacy',
+-    words: ['medicine', 'دوا', 'دواء', 'tablet', 'حبوب', 'pharmacy', 'صيدلية', 'vitamin', 'فيتامين', 'bandage', 'لاصق'],
+-  },
+-  {
+-    id: 'household',
+-    words: ['detergent', 'منظف', 'مسحوق', 'soap', 'صابون', 'tissue', 'مناديل', 'bleach', 'كلور', 'sponge', 'سلك', 'broom', 'مقشة', 'معطر', 'freshener'],
+-  },
+-  {
+-    id: 'personal-care',
+-    words: ['shampoo', 'شامبو', 'toothpaste', 'معجون', 'toothbrush', 'فرشاة', 'deodorant', 'مزيل', 'razor', 'شفرة', 'lotion', 'لوشن'],
+-  },
+-  {
+-    id: 'fuel',
+-    words: ['petrol', 'بنزين', 'diesel', 'سولار', 'gas', 'غاز'],
+-  },
+-  {
+-    id: 'bills',
+-    words: ['bill', 'فاتورة', 'electricity', 'كهرباء', 'water bill', 'فاتورة مياه', 'internet', 'نت', 'phone', 'تليفون'],
+-  },
+-  {
+-    id: 'restaurants',
+-    words: ['restaurant', 'مطعم', 'pizza', 'بيتزا', 'sandwich', 'ساندوتش', 'burger', 'برجر', 'coffee', 'قهوة'],
+-  },
+-  {
+-    id: 'clothing',
+-    words: ['shirt', 'قميص', 'pants', 'بنطلون', 'dress', 'فستان', 'shoes', 'جزمة', 'حذاء', 'socks', 'شراب'],
+-  },
+-  {
+-    id: 'vehicles',
+-    words: ['car', 'عربية', 'سيارة', 'motorcycle', 'موتوسيكل'],
+-  },
+-];
+-
+-export interface QuickAddDraft {
+-  name: string;
+-  quantity: number;
+-  unit: QuantityUnit;
+-  totalPriceMinor?: number;
+-  note?: string;
+-  categoryName?: string;
+-}
+-
+-/** Formats minor units as a price input value: 5050 → "50.5", 5000 → "50". */
+-function formatPriceInput(minor: number): string {
+-  const major = minor / 100;
+-  if (Number.isInteger(major)) return String(major);
+-  return major.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+-}
+-
+-/**
+- * Rewrites a draft entry into a canonical line that `parseQuickAdd` reads back
+- * with the same name, note, quantity, unit, price and category. Used when the
+- * user edits a preview row, so the text area and the preview stay one source of
+- * truth.
+- */
+-export function serializeQuickAddEntry(entry: QuickAddDraft): string {
+-  const note = entry.note?.trim() ? ` (${entry.note.trim()})` : '';
+-  const price =
+-    entry.totalPriceMinor === undefined ? '' : ` ${formatPriceInput(entry.totalPriceMinor)}`;
+-  const category = entry.categoryName?.trim() ? ` من ${entry.categoryName.trim()}` : '';
+-  return `${entry.quantity} ${entry.unit} ${entry.name}${note}${price}${category}`
+-    .replace(/\s+/g, ' ')
+-    .trim();
+-}
+-
+-function parsedEntrySegments(
+-  text: string,
+-  catalogue?: ReadonlySet<string>,
+-): { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] {
+-  const result: { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] = [];
+-  for (const segment of splitSegments(text, catalogue)) {
+-    const parsed = parseLine(segment.text, segment.continuation, catalogue);
+-    if (typeof parsed !== 'string') result.push({ entry: parsed, segment });
+-  }
+-  return result;
+-}
+-
+-function rewriteEntry(
+-  text: string,
+-  entryIndex: number,
+-  replacement: string | null,
+-  catalogue?: ReadonlySet<string>,
+-): string {
+-  const target = parsedEntrySegments(text, catalogue)[entryIndex];
+-  if (!target) return text;
+-
+-  let start = target.segment.start;
+-  let end = target.segment.end;
+-  const before = text.slice(0, start);
+-  const after = text.slice(end);
+-  if (replacement === null) {
+-    // Remove one adjacent separator so the remaining text stays well formed.
+-    const separator = /^\s*(?:[,;؛،\n]|و(?=[\s\p{L}\p{N}]))/u.exec(after);
+-    if (separator) {
+-      end += separator[0].length;
+-    } else if (/[,;؛،]$/.test(before)) {
+-      start -= 1;
+-    }
+-    const next = `${text.slice(0, start)}${text.slice(end)}`;
+-    return next.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+-  }
+-
+-  // A conjunction segment may touch the neighbouring text directly ("… و…").
+-  // Keep a space so the rewritten line stays parseable.
+-  const prefix = before && !/[\s,;؛،\n]$/.test(before) ? ' ' : '';
+-  const suffix = after && !/^[\s,;؛،\n]/.test(after) ? ' ' : '';
+-  const next = `${before}${prefix}${replacement.trim()}${suffix}${after}`;
+-  return next.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+-}
+-
+-/** Replaces one parsed preview entry in the raw text, keeping other items as-is. */
+-export function replaceQuickAddEntry(
+-  text: string,
+-  entryIndex: number,
+-  replacement: string,
+-  options: QuickAddParseOptions = {},
+-): string {
+-  return rewriteEntry(text, entryIndex, replacement.trim(), buildCatalogue(options.knownProducts));
+-}
++export type {
++  QuickAddErrorReason,
++  QuickAddWarningCode,
++  ParsedQuickAddCategory,
++  ParsedQuickAddEntry,
++  QuickAddParseError,
++  QuickAddParseResult,
++  MultiItemParseResult,
++} from './quick-add/types';
+ 
+-/** Removes one parsed preview entry from the raw text. */
+-export function removeQuickAddEntry(
+-  text: string,
+-  entryIndex: number,
+-  options: QuickAddParseOptions = {},
+-): string {
+-  return rewriteEntry(text, entryIndex, null, buildCatalogue(options.knownProducts));
+-}
++export { parseQuickAdd, parseMultipleQuickAddItems, type QuickAddParseOptions } from './quick-add/parse';
++export {
++  serializeQuickAddEntry,
++  replaceQuickAddEntry,
++  removeQuickAddEntry,
++  type QuickAddDraft,
++} from './quick-add/rewrite';

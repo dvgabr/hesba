@@ -2,7 +2,8 @@ import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Alert, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/common/Alert';
 
 import {
   AppText,

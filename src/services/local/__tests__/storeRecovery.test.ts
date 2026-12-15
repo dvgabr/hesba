@@ -61,9 +61,11 @@ describe('a failed save', () => {
     const db = await started();
     const rowsBefore = dbRows('shoppingLists');
 
-    // Fail the second statement of the transaction: the first one must roll back.
+    // Fail the write. Rows of one collection travel in a single statement, so
+    // this refuses the whole collection; nothing may land and memory must go
+    // back to what is on disk.
     let writes = 0;
-    failWrites((sql) => sql.includes('shoppingLists') && (writes += 1) === 2);
+    failWrites((sql) => sql.includes('shoppingLists') && (writes += 1) === 1);
     await expect(
       db.mutateLocalData((data) => {
         data.shoppingLists[0]!.name = 'Should not land';

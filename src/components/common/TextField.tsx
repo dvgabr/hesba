@@ -1,9 +1,10 @@
-import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { AppText } from './AppText';
+import { useFormFocus, type FieldHandle } from './formFocus';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage } from '@/hooks/useStrings';
 import { inputTextAlign } from '@/utils/textAlign';
@@ -40,6 +41,8 @@ export function TextField({
   containerClassName,
   onFocus,
   onBlur,
+  onSubmitEditing,
+  returnKeyType,
   editable = true,
   multiline,
   ...props
@@ -47,6 +50,18 @@ export function TextField({
   const { palette } = useAppTheme();
   const language = useLanguage();
   const [focused, setFocused] = useState(false);
+  const form = useFormFocus();
+  const inputRef = useRef<FieldHandle>(null);
+  // The last field of a form says "done"; every other one says "next".
+  const [chainedKey, setChainedKey] = useState<TextInputProps['returnKeyType']>('next');
+  // A field that sets its own key or handler is not part of the chain: a search
+  // box keeps its search key and its own submit.
+  const chained = Boolean(form) && !multiline && returnKeyType === undefined && !onSubmitEditing;
+
+  useEffect(() => {
+    if (!form) return undefined;
+    return form.register(inputRef);
+  }, [form]);
   // Ties the message to the input, so the error is announced with the field
   // instead of appearing as unrelated text under it.
   const generatedId = useId();
@@ -82,11 +97,24 @@ export function TextField({
         ) : null}
         <TextInput
           {...props}
+          ref={inputRef}
           testID={testID}
           value={value}
           onChangeText={onChangeText}
+          returnKeyType={chained ? chainedKey : returnKeyType}
+          // Keep the keyboard open when moving on, instead of dismissing it
+          // after every field.
+          submitBehavior={multiline ? 'newline' : chained ? 'submit' : undefined}
+          onSubmitEditing={(event) => {
+            onSubmitEditing?.(event);
+            if (chained) form?.focusNext(inputRef);
+          }}
           onFocus={(event) => {
             setFocused(true);
+            if (chained) setChainedKey(form?.hasNext(inputRef) ? 'next' : 'done');
+            // Bring the field above the keyboard, which is what stops a form
+            // from typing into a field nobody can see.
+            form?.revealField(inputRef);
             onFocus?.(event);
           }}
           onBlur={(event) => {

@@ -21,7 +21,6 @@
     },
     "android": {
       "package": "com.hesba.app",
-      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#17745E",
         "foregroundImage": "./assets/android-icon-foreground.png",

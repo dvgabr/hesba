@@ -1,7 +1,8 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 
 import { router } from 'expo-router';
-import { Alert, FlatList, Platform, View } from 'react-native';
+import { FlatList, Platform, View } from 'react-native';
+import { Alert } from '@/components/common/Alert';
 
 import {
   AppText,
