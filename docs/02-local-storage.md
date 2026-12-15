@@ -2,9 +2,12 @@
 
 ## Storage
 
-`src/services/local/db.ts` is the only durable data gateway. It stores one JSON
-document in AsyncStorage under `family-expenses-local-db-v1` and keeps an
-in-memory cache so watchers can read synchronously.
+`src/services/local/db.ts` is the only durable data gateway. `src/services/local/sqliteStore.ts`
+keeps every collection in its own SQLite table (`rid`, `ord`, `json`) and `db.ts`
+holds an in-memory cache so watchers can read synchronously. A save writes only
+the rows that changed, inside one transaction, with `PRAGMA journal_mode = WAL`
+and `synchronous = FULL`, so a crash or a full disk leaves either the old state
+or the new one.
 
 - First launch seeds 14 default categories.
 - Categories support create, update and delete from Settings → Manage categories;
@@ -13,7 +16,11 @@ in-memory cache so watchers can read synchronously.
 - `replaceLocalData()` swaps the whole document (used by backup restore): the new
   state is normalized, published so mounted screens re-read it, then persisted.
 - `watchLocalRows()` lets repositories expose the existing live-query API.
-- Data survives app restarts because AsyncStorage is durable on device.
+- Data survives app restarts because SQLite is durable on device, so a committed
+  purchase survives a battery pull rather than only an app crash.
+- A store written by an earlier build in AsyncStorage is imported once into SQLite
+  on first launch (`src/services/local/legacyStore.ts`). The old values stay in
+  place as a safety copy, and unreadable rows are quarantined, never overwritten.
 
 The internal constants `local-user` and `local-household` exist only to keep
 domain records well-formed; they are not accounts or shared workspaces.
@@ -61,5 +68,6 @@ preferences to one JSON file (`family-expenses.backup`, version 1).
 - Data belongs to one device. There is no automatic cross-device sync; move data
   with a full backup file.
 - Clearing app data removes the local database; export a backup before uninstalling.
-- OS-level storage pressure or a faulty AsyncStorage write can lose data, so
-  periodic full backups are recommended for important records.
+- A failed write is rolled back and reported to the caller, but a wiped device or
+  a reinstalled app still loses the data, so periodic full backups are
+  recommended for important records.

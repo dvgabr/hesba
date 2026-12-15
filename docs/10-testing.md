@@ -7,7 +7,7 @@ Verification levels:
    idempotency, CSV generation, quick-add parsing, purchased-last item ordering
    inside category groups, plus product matching and spoken-number conversion
    for voice input.
-2. **Local repository tests:** AsyncStorage is mocked in memory; tests verify
+2. **Local repository tests:** `jest.sqlite-shim.js` stands in for `expo-sqlite`; tests verify
    persistence, quick-add writes (items, purchases and catalog reuse) and that
    retrying a purchase creates exactly one purchase.
 3. **Static verification:** `npx tsc --noEmit` and `npx expo lint` must pass.

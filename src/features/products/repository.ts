@@ -16,9 +16,14 @@ import type { ProductEditFormValues, ProductFormValues } from '@/utils/validatio
 
 const byName = (a: Product, b: Product) => compareText(a.name, b.name);
 
-/** Pure selector shared by every catalog consumer through `useLocalQuery`. */
+/**
+ * Rows in the local store are updated in place (a purchase rewrites
+ * `lastKnownPriceMinor` on the product object), so the catalog projection
+ * copies each row. Memoized product cards then receive a new prop identity when
+ * the row changed and stay put when it did not.
+ */
 export function selectProducts(data: LocalData): Product[] {
-  return [...data.products].sort(byName);
+  return data.products.map((product) => ({ ...product })).sort(byName);
 }
 
 export function watchProducts(

@@ -457,9 +457,46 @@ describe('multi-item parsing', () => {
   });
 
   it('splits on Arabic and Latin commas', () => {
-    const result = parseMultipleQuickAddItems('اشتريت ٢ كيلو طماطم، و٣ كيلو بطاطس، ولبن ب ٤٠');
+    // The catalogue knows لبن, which is what makes the attached "و" a
+    // conjunction rather than the first letter of the product name.
+    const result = parseMultipleQuickAddItems('اشتريت ٢ كيلو طماطم، و٣ كيلو بطاطس، ولبن ب ٤٠', {
+      knownProducts: ['لبن'],
+    });
 
     expect(result.items.map((item) => item.name)).toEqual(['طماطم', 'بطاطس', 'لبن']);
+  });
+
+  it('keeps a following line that begins with "و" when it is part of the word', () => {
+    const result = parseMultipleQuickAddItems('طماطم\nورق\nوسادة\nورد');
+
+    expect(result.items.map((item) => item.name)).toEqual(['طماطم', 'ورق', 'وسادة', 'ورد']);
+  });
+
+  it('does not turn a "و" word into its suffix after a comma', () => {
+    const result = parseMultipleQuickAddItems('طماطم، ورق، وجبة');
+
+    expect(result.items.map((item) => item.name)).toEqual(['طماطم', 'ورق', 'وجبة']);
+  });
+
+  it('still removes an attached conjunction that introduces a known product', () => {
+    const knownProducts = ['طماطم', 'خيار', 'ورق'];
+    const result = parseMultipleQuickAddItems('طماطم، وخيار', { knownProducts });
+
+    expect(result.items.map((item) => item.name)).toEqual(['طماطم', 'خيار']);
+    // The typed word wins when the catalogue knows it with the "و".
+    const withWaw = parseMultipleQuickAddItems('طماطم، وورق', { knownProducts });
+    expect(withWaw.items.map((item) => item.name)).toEqual(['طماطم', 'ورق']);
+  });
+
+  it('still removes an attached conjunction before a quantity or unit', () => {
+    const digits = parseMultipleQuickAddItems('طماطم\nو٢ كيلو بصل');
+    expect(digits.items.map((item) => [item.name, item.quantity])).toEqual([
+      ['طماطم', 1],
+      ['بصل', 2],
+    ]);
+
+    const unitFirst = parseMultipleQuickAddItems('طماطم\nوكيلو بصل');
+    expect(unitFirst.items.map((item) => item.name)).toEqual(['طماطم', 'بصل']);
   });
 
   it('splits price-first items', () => {

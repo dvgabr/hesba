@@ -561,12 +561,47 @@ function extractNotes(value: string): NoteExtraction {
   };
 }
 
-function stripLeadingConjunction(value: string, continuation: boolean): string {
+/**
+ * Removes a conjunction that is glued to the first word of a continuation
+ * segment, but only when what follows is recognisably a new item (a catalogue
+ * product, a quantity or a unit-first phrase).
+ *
+ * Arabic writes the conjunction attached ("وخيار"), so "ورق" looks exactly like
+ * "و" + "رق". Stripping blindly turned real product names into their last
+ * letters; when there is no evidence the "و" is a conjunction, the word is left
+ * exactly as the user typed it.
+ */
+function stripAttachedConjunction(
+  text: string,
+  catalogue: ReadonlySet<string> | undefined,
+): string {
+  const match = /^\s*و(?=[\p{L}])/u.exec(text);
+  if (!match) return text;
+
+  const remainder = text.slice(match[0].length);
+  if (!remainder) return text;
+
+  // The typed word may itself be a product that starts with "و" ("ورق",
+  // "وسادة"). The catalogue is the only reliable way to tell that apart from a
+  // conjunction in front of a known product.
+  const typed = tokenize(text)[0];
+  if (typed && catalogue?.has(catalogueKey(typed.bare))) return text;
+
+  return startsWithKnownProduct(remainder, catalogue) || startsWithItemSignal(remainder)
+    ? remainder
+    : text;
+}
+
+function stripLeadingConjunction(
+  value: string,
+  continuation: boolean,
+  catalogue?: ReadonlySet<string>,
+): string {
+  // A standalone token ("و ٢ كيلو", "و خيار") is never part of a word.
   let text = value.replace(/^\s*(?:و|and|then|ثم)\s+/iu, '');
+  // "و٣ كيلو" only has a conjunction when a number follows it.
   text = text.replace(/^\s*و(?=\d)/u, '');
-  if (continuation) {
-    text = text.replace(/^\s*و(?=[\p{L}])/u, '');
-  }
+  if (continuation) text = stripAttachedConjunction(text, catalogue);
   return text.trim();
 }
 
@@ -1076,11 +1111,12 @@ function splitSegments(input: string, catalogue?: ReadonlySet<string>): QuickAdd
 function parseLine(
   line: string,
   continuation: boolean,
+  catalogue?: ReadonlySet<string>,
 ): ParsedQuickAddEntry | QuickAddErrorReason {
   const notes = extractNotes(line);
   let text = normalizeInput(notes.text);
   if (!text) return 'name';
-  text = stripLeadingConjunction(text, continuation);
+  text = stripLeadingConjunction(text, continuation, catalogue);
   if (!text) return 'name';
   text = applyFractions(text);
 
@@ -1265,7 +1301,7 @@ export function parseMultipleQuickAddItems(
   const catalogue = buildCatalogue(options.knownProducts);
 
   for (const segment of splitSegments(input, catalogue)) {
-    const result = parseLine(segment.text, segment.continuation);
+    const result = parseLine(segment.text, segment.continuation, catalogue);
     if (typeof result === 'string') {
       errors.push({ raw: segment.text, reason: result });
       warnings.add('missingProduct');
@@ -1390,7 +1426,7 @@ function parsedEntrySegments(
 ): { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] {
   const result: { entry: ParsedQuickAddEntry; segment: QuickAddSegment }[] = [];
   for (const segment of splitSegments(text, catalogue)) {
-    const parsed = parseLine(segment.text, segment.continuation);
+    const parsed = parseLine(segment.text, segment.continuation, catalogue);
     if (typeof parsed !== 'string') result.push({ entry: parsed, segment });
   }
   return result;

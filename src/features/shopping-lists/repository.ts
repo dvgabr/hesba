@@ -14,8 +14,17 @@ import type { ItemFormValues, ListFormValues } from '@/utils/validation';
 import { assertItemEditable, assertListEditable } from './conflicts';
 import type { ImportedListInput } from './transfer';
 
+/**
+ * The store mutates rows in place (`recalculateListTotals` and friends), so a
+ * selector that returned the stored objects would hand memoized cards the same
+ * prop identity after an update and React would skip their re-render. Copying
+ * each row here means a changed list is a changed prop, while the snapshot
+ * cache keeps unchanged reads referentially stable.
+ */
 function sortLists(lists: readonly ShoppingList[]): ShoppingList[] {
-  return [...lists].sort((a, b) => b.updatedAt - a.updatedAt);
+  return lists
+    .map((list) => ({ ...list }))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 function sortItems(items: readonly ShoppingListItem[]): ShoppingListItem[] {

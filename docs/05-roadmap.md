@@ -24,7 +24,7 @@ Status legend: `[x]` implemented, `[ ]` next.
 
 ## Device-only conversion `[x]`
 - Removed Firebase, auth, households, push notifications, NetInfo and sync code
-- AsyncStorage-backed repositories and watchers
+- SQLite-backed repositories and watchers
 - CSV export of all local data via `expo-file-system` + `expo-sharing`
 - One fixed UI language; names accept Arabic or any script
 - Bottom navigation stays visible on detail screens
@@ -52,12 +52,12 @@ Status legend: `[x]` implemented, `[ ]` next.
 - The batch is written in one local mutation and is refused for completed/archived lists
 
 ## Verification `[x]`
-- `npx tsc --noEmit`, `npx expo lint`, `npm test` and `npx expo export --platform web` pass
-- 41 test suites / 153 tests cover pure logic, local repository behavior, quick add parsing/matching, spoken number conversion, permission states, backup round-trips and navigation
+- `npx tsc --noEmit`, `npx expo lint`, `npm test` and `npx expo export --platform web` pass (the web export needs `wasm` in `metro.config.js` `assetExts`, because `expo-sqlite`'s web build imports a WebAssembly module)
+- 58 test suites / 423 tests cover pure logic, local repository behavior, quick add parsing/matching, spoken number conversion, permission states, backup round-trips and navigation
 - Browser-verified floating quick-add action, list picker, English/Arabic preview, purchase write, blocked-microphone messaging and recovery; voice recognition needs a development build for native speech modules
 - The speech package is validated before use, so a build whose package resolves without the native module reports "voice not available" instead of crashing on `addListener`
 
 ## Remaining `[ ]`
-- Real-device smoke test for CSV share sheet and AsyncStorage restart persistence
+- Real-device smoke test for CSV share sheet and SQLite restart persistence
 - Optional CSV restore flow
 - Optional budgets, receipt attachments and recurring templates
