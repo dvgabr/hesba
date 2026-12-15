@@ -87,6 +87,41 @@ describe('QuickAddView', () => {
     });
   }, 20000);
 
+  it('edits one entry in place before saving it', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Editing list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    await render(<QuickAddView />);
+    const input = await screen.findByTestId('quick-add-input');
+    await fireEvent.changeText(input, 'milk 2 L');
+    await screen.findByTestId('quick-add-entry-0', {}, { timeout: 3000 });
+
+    await fireEvent.press(screen.getByTestId('quick-add-edit-0'));
+    expect(screen.getByTestId('quick-add-edit-form')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId('quick-add-edit-name'), 'oat milk');
+    await fireEvent.changeText(screen.getByTestId('quick-add-edit-quantity'), '3');
+    await fireEvent.press(screen.getByTestId('quick-add-edit-save'));
+
+    // The form closes and the preview shows the corrected line.
+    expect(screen.queryByTestId('quick-add-edit-form')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('quick-add-submit'));
+
+    await waitFor(async () => {
+      const data = await readLocalData();
+      const list = data.shoppingLists.find((candidate) => candidate.name === 'Editing list');
+      const items = selectListItems(data, list?.id ?? '');
+      expect(items).toHaveLength(1);
+      expect(items[0]?.productNameSnapshot.toLowerCase()).toContain('oat milk');
+      expect(items[0]?.quantity).toBe(3);
+    });
+  }, 20000);
+
   it('keeps the submit button disabled while there is nothing to add', async () => {
     await createShoppingList('local', 'local-user', {
       name: 'Empty list',

@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, usePathname, type Href } from 'expo-router';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   AppText,
@@ -29,6 +28,13 @@ import {
 } from '@/features/quick-add/matching';
 import { addQuickEntries, undoQuickEntries } from '@/features/quick-add/repository';
 import { QuickAddEntryCard } from '@/features/quick-add/components/QuickAddEntryCard';
+import { QuickAddEntryForm } from '@/features/quick-add/components/QuickAddEntryForm';
+import { QuickAddSuggestions } from '@/features/quick-add/components/QuickAddSuggestions';
+import {
+  VoiceButton,
+  VoiceLanguagePicker,
+  VoiceStatusPanel,
+} from '@/features/quick-add/components/QuickAddVoice';
 import { useVoiceInput, type VoiceInputError } from '@/features/quick-add/useVoiceInput';
 import { useProducts } from '@/features/products/useProducts';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
@@ -39,7 +45,7 @@ import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import type { Category } from '@/types';
 import { createId } from '@/utils/id';
-import { formatMoney, fromMinor, toMinor } from '@/utils/money';
+import { fromMinor, toMinor } from '@/utils/money';
 import { goBackTo, listDetailHref } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
 import { normalizeText } from '@/utils/search';
@@ -594,107 +600,25 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
           autoCapitalize="sentences"
           testID="quick-add-input"
           rightAccessory={
-            <Pressable
-              testID="quick-add-voice-button"
-              accessibilityRole="button"
-              accessibilityLabel={voice.listening ? t.voiceStop : t.voiceAdd}
-              accessibilityState={{ busy: voice.listening }}
+            <VoiceButton
+              listening={voice.listening}
+              permissionBlocked={voice.permissionBlocked}
               onPress={voice.listening ? voice.stop : () => void voice.start()}
-              className="h-9 w-9 items-center justify-center rounded-full active:opacity-70"
-              style={{
-                backgroundColor: voice.listening
-                  ? palette.danger
-                  : voice.permissionBlocked
-                    ? `${palette.danger}18`
-                    : `${palette.primary}18`,
-              }}
-            >
-              <Ionicons
-                name={
-                  voice.listening ? 'stop' : voice.permissionBlocked ? 'mic-off-outline' : 'mic-outline'
-                }
-                size={19}
-                color={
-                  voice.listening
-                    ? '#FFFFFF'
-                    : voice.permissionBlocked
-                      ? palette.danger
-                      : palette.primary
-                }
-              />
-            </Pressable>
+            />
           }
         />
 
-        {suggestions.length > 0 ? (
-          <View className="mb-4">
-            <AppText variant="caption" muted className="mb-2">
-              {t.quickAddSuggestions}
-            </AppText>
-            <View className="flex-row flex-wrap gap-2">
-              {suggestions.map((suggestion) => (
-                <Pressable
-                  key={suggestion.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={suggestion.name}
-                  onPress={() => applySuggestion(suggestion)}
-                  className="min-h-11 flex-row items-center gap-2 rounded-full border px-3 active:opacity-70"
-                  style={{ borderColor: palette.border, backgroundColor: palette.surface }}
-                  testID={`quick-add-suggestion-${suggestion.id}`}
-                >
-                  <Ionicons name="add-circle-outline" size={16} color={palette.primary} />
-                  <AppText variant="caption">{suggestion.name}</AppText>
-                  {suggestion.lastPriceMinor !== undefined ? (
-                    <AppText variant="caption" muted>
-                      {t.quickAddSuggestionPrice.replace(
-                        '{price}',
-                        formatMoney(suggestion.lastPriceMinor, currency),
-                      )}
-                    </AppText>
-                  ) : null}
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ) : null}
+        <QuickAddSuggestions
+          suggestions={suggestions}
+          currency={currency}
+          onPick={applySuggestion}
+        />
 
-        {voice.supported ? (
-          <View className="mb-4 flex-row flex-wrap items-center gap-2">
-            <AppText variant="caption" muted>
-              {t.voiceLanguage}
-            </AppText>
-            {(
-              [
-                { locale: 'ar-EG', label: t.voiceLanguageArabic },
-                { locale: 'en-US', label: t.voiceLanguageEnglish },
-              ] as const
-            ).map((choice) => {
-              const active = voice.locale === choice.locale;
-              return (
-                <Pressable
-                  key={choice.locale}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={`${t.voiceLanguage}: ${choice.label}`}
-                  onPress={() => voice.setLocale(choice.locale)}
-                  className="min-h-11 items-center justify-center rounded-full border px-3 active:opacity-70"
-                  style={{
-                    borderColor: active ? palette.primary : palette.border,
-                    backgroundColor: active ? `${palette.primary}14` : 'transparent',
-                  }}
-                  testID={`quick-add-voice-locale-${choice.locale}`}
-                >
-                  <AppText
-                    variant="caption"
-                    style={{ color: active ? palette.primary : palette.textMuted }}
-                  >
-                    {choice.label}
-                  </AppText>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
+        <VoiceLanguagePicker
+          supported={voice.supported}
+          locale={voice.locale}
+          onChange={voice.setLocale}
+        />
         </>
       ) : (
         <Card className="mb-4">
@@ -785,34 +709,12 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
         </Card>
       )}
 
-      {voice.listening ? (
-        <View
-          className="mb-4 flex-row items-center gap-2 rounded-xl border px-3 py-2.5"
-          style={{ borderColor: `${palette.primary}44`, backgroundColor: `${palette.primary}0F` }}
-        >
-          <ActivityIndicator size="small" color={palette.primary} />
-          <View className="min-w-0 flex-1">
-            <AppText variant="caption" style={{ color: palette.primary }}>
-              {t.voiceListening}
-            </AppText>
-            {voice.interim ? (
-              <AppText variant="caption" muted className="mt-0.5" numberOfLines={2}>
-                {voice.interim}
-              </AppText>
-            ) : null}
-            {interimNames.length > 0 ? (
-              <AppText variant="caption" muted className="mt-0.5" numberOfLines={1}>
-                {`${t.quickAddInterim}: ${interimNames.join(' · ')}`}
-              </AppText>
-            ) : null}
-            {voice.online ? (
-              <AppText variant="caption" muted className="mt-1">
-                {t.voiceOnline}
-              </AppText>
-            ) : null}
-          </View>
-        </View>
-      ) : null}
+      <VoiceStatusPanel
+        listening={voice.listening}
+        interim={voice.interim}
+        interimNames={interimNames}
+        online={voice.online}
+      />
 
       {voice.error ? (
         <StatePanel
@@ -881,110 +783,16 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
             {entries.map((entry, index) => {
               if (editingIndex === index && draft) {
                 return (
-                  <View
+                  <QuickAddEntryForm
                     key={`edit-${index}`}
-                    className="gap-3 rounded-xl border p-3"
-                    style={{ borderColor: palette.border }}
-                    testID="quick-add-edit-form"
-                  >
-                    <TextField
-                      label={t.productName}
-                      value={draft.name}
-                      onChangeText={(value) =>
-                        setDraft((current) => (current ? { ...current, name: value } : current))
-                      }
-                      containerClassName="mb-0"
-                      testID="quick-add-edit-name"
-                    />
-                    <TextField
-                      label={t.quickAddNoteLabel}
-                      value={draft.note}
-                      onChangeText={(value) =>
-                        setDraft((current) => (current ? { ...current, note: value } : current))
-                      }
-                      placeholder={t.quickAddNoteHint}
-                      containerClassName="mb-0"
-                      testID="quick-add-edit-note"
-                    />
-                    <View className="flex-row gap-3">
-                      <View className="flex-1">
-                        <TextField
-                          label={t.quantity}
-                          value={draft.quantity}
-                          onChangeText={(value) =>
-                            setDraft((current) =>
-                              current ? { ...current, quantity: value } : current,
-                            )
-                          }
-                          keyboardType="decimal-pad"
-                          containerClassName="mb-0"
-                          testID="quick-add-edit-quantity"
-                        />
-                      </View>
-                      <View className="flex-1">
-                        <TextField
-                          label={t.quickAddPriceLabel}
-                          value={draft.price}
-                          onChangeText={(value) =>
-                            setDraft((current) =>
-                              current ? { ...current, price: value } : current,
-                            )
-                          }
-                          keyboardType="decimal-pad"
-                          containerClassName="mb-0"
-                          testID="quick-add-edit-price"
-                        />
-                      </View>
-                    </View>
-                    <TextField
-                      label={t.quickAddCategoryLabel}
-                      value={draft.categoryName}
-                      onChangeText={(value) =>
-                        setDraft((current) =>
-                          current ? { ...current, categoryName: value } : current,
-                        )
-                      }
-                      hint={t.quickAddCategoryHint}
-                      containerClassName="mb-0"
-                      testID="quick-add-edit-category"
-                    />
-                    <View>
-                      <AppText variant="caption" className="mb-2">
-                        {t.unit}
-                      </AppText>
-                      <UnitPicker
-                        units={EDITABLE_UNITS}
-                        value={draft.unit}
-                        onChange={(unit) =>
-                          setDraft((current) => (current ? { ...current, unit } : current))
-                        }
-                      />
-                    </View>
-                    {editError ? (
-                      <AppText variant="caption" style={{ color: palette.danger }}>
-                        {editError}
-                      </AppText>
-                    ) : null}
-                    <View className="flex-row gap-2">
-                      <View className="flex-1">
-                        <PrimaryButton
-                          label={t.save}
-                          size="sm"
-                          onPress={saveEdit}
-                          testID="quick-add-edit-save"
-                        />
-                      </View>
-                      <View className="flex-1">
-                        <PrimaryButton
-                          label={t.cancel}
-                          size="sm"
-                          variant="secondary"
-                          onPress={closeEditor}
-                          testID="quick-add-edit-cancel"
-                        />
-                      </View>
-                    </View>
-                  </View>
+                    draft={draft}
+                    error={editError}
+                    onChange={(patch) =>
+                      setDraft((current) => (current ? { ...current, ...patch } : current))
+                    }
+                    onSave={saveEdit}
+                    onCancel={closeEditor}
+                  />
                 );
               }
 
