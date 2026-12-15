@@ -70,6 +70,12 @@
         {
           "faceIDPermission": "Hesba uses Face ID to unlock your records."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#187A5B"
+        }
       ]
     ],
     "extra": {

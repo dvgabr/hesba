@@ -28,6 +28,7 @@ import {
   exportFullBackup,
   pickBackupFile,
 } from '@/services/transfer/backup';
+import { ensureReminderPermission } from '@/services/reminders';
 import { getLockAvailability } from '@/services/security/appLock';
 import { importShoppingListFromFile } from '@/services/transfer/listFiles';
 import { backupSummary, backupToLocalData, type BackupFile } from '@/utils/backup';
@@ -65,6 +66,8 @@ export default function SettingsScreen() {
   const liveRates = usePreferencesStore((state) => state.liveRates);
   const appLock = usePreferencesStore((state) => state.appLock);
   const setAppLock = usePreferencesStore((state) => state.setAppLock);
+  const reminders = usePreferencesStore((state) => state.reminders);
+  const setReminders = usePreferencesStore((state) => state.setReminders);
   const homeShowTrend = usePreferencesStore((state) => state.homeShowTrend);
   const homeShowCategory = usePreferencesStore((state) => state.homeShowCategory);
   const homeShowDues = usePreferencesStore((state) => state.homeShowDues);
@@ -138,6 +141,7 @@ export default function SettingsScreen() {
         hideAmounts,
         liveRates,
         appLock,
+        reminders,
         homeShowSavings,
         homeShowZakat,
         homeShowTrend,
@@ -164,6 +168,7 @@ export default function SettingsScreen() {
           hideAmounts,
           liveRates,
           appLock,
+          reminders,
           homeShowSavings,
           homeShowZakat,
           homeShowTrend,
@@ -219,6 +224,7 @@ export default function SettingsScreen() {
             hideAmounts,
             liveRates,
             appLock,
+            reminders,
             homeShowSavings,
             homeShowZakat,
             homeShowTrend,
@@ -262,6 +268,19 @@ export default function SettingsScreen() {
       return;
     }
     setAppLock(true);
+  };
+
+  const toggleReminders = async () => {
+    if (reminders) {
+      setReminders(false);
+      return;
+    }
+    const granted = await ensureReminderPermission();
+    if (!granted) {
+      Alert.alert(t.reminders, t.remindersBlocked);
+      return;
+    }
+    setReminders(true);
   };
 
   const confirmRestore = (backup: BackupFile) => {
@@ -485,6 +504,24 @@ export default function SettingsScreen() {
             />
           }
           testID="app-lock-row"
+        />
+        <ListRow
+          icon={reminders ? 'notifications' : 'notifications-off-outline'}
+          tint={COLORS.skyBlue}
+          title={t.reminders}
+          subtitle={reminders ? t.remindersOn : t.remindersHint}
+          onPress={() => void toggleReminders()}
+          showChevron={false}
+          right={
+            <Switch
+              value={reminders}
+              onValueChange={() => void toggleReminders()}
+              trackColor={{ false: palette.border, true: `${palette.primary}88` }}
+              thumbColor={reminders ? palette.primary : palette.surface}
+              accessibilityLabel={t.reminders}
+            />
+          }
+          testID="reminders-row"
         />
         <ListRow
           icon={hideAmounts ? 'eye-off-outline' : 'eye-outline'}

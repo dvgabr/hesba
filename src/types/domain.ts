@@ -312,6 +312,8 @@ export interface AppSettings {
   liveRates: boolean;
   /** Ask for the device's own fingerprint, face or passcode before the app opens. */
   appLock: boolean;
+  /** Schedule local reminders for dues, shopping days and the Zakat Hawl. */
+  reminders: boolean;
   /** Home dashboard: the savings total card. */
   homeShowSavings: boolean;
   /** Home dashboard: the current Zakat card. */

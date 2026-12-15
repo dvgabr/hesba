@@ -392,6 +392,8 @@ export const backupPreferencesSchema = z.object({
   liveRates: z.boolean().default(true),
   // A restored backup never turns the app lock on by itself.
   appLock: z.boolean().default(false),
+  // Reminders are a device choice too, and asking the OS again is cheap.
+  reminders: z.boolean().default(false),
   // Dashboard sections default to visible for the same reason.
   homeShowSavings: z.boolean().default(true),
   homeShowZakat: z.boolean().default(true),

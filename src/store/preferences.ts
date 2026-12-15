@@ -13,6 +13,7 @@ interface PreferencesState extends AppSettings {
   toggleHideAmounts: () => void;
   setLiveRates: (liveRates: boolean) => void;
   setAppLock: (appLock: boolean) => void;
+  setReminders: (reminders: boolean) => void;
   setHomeShowSavings: (show: boolean) => void;
   setHomeShowZakat: (show: boolean) => void;
   setHomeShowTrend: (show: boolean) => void;
@@ -32,6 +33,8 @@ export const usePreferencesStore = create<PreferencesState>()(
       // Off until the owner turns it on: a lock that appears by surprise after
       // an update is worse than the risk it removes.
       appLock: false,
+      // Reminders ask the OS for permission, so they stay off until asked for.
+      reminders: false,
       // Dashboard sections are opt-out too, so the home screen keeps its
       // original layout until the user hides something.
       homeShowSavings: true,
@@ -46,6 +49,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       toggleHideAmounts: () => set((state) => ({ hideAmounts: !state.hideAmounts })),
       setLiveRates: (liveRates) => set({ liveRates }),
       setAppLock: (appLock) => set({ appLock }),
+      setReminders: (reminders) => set({ reminders }),
       setHomeShowSavings: (homeShowSavings) => set({ homeShowSavings }),
       setHomeShowZakat: (homeShowZakat) => set({ homeShowZakat }),
       setHomeShowTrend: (homeShowTrend) => set({ homeShowTrend }),
@@ -62,6 +66,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         hideAmounts: state.hideAmounts,
         liveRates: state.liveRates,
         appLock: state.appLock,
+        reminders: state.reminders,
         homeShowSavings: state.homeShowSavings,
         homeShowZakat: state.homeShowZakat,
         homeShowTrend: state.homeShowTrend,
@@ -79,6 +84,7 @@ export const usePreferencesStore = create<PreferencesState>()(
           // Turning live rates off is a privacy choice and must survive a restart.
           liveRates: saved.liveRates ?? current.liveRates,
           appLock: saved.appLock ?? current.appLock,
+          reminders: saved.reminders ?? current.reminders,
           homeShowSavings: saved.homeShowSavings ?? current.homeShowSavings,
           homeShowZakat: saved.homeShowZakat ?? current.homeShowZakat,
           homeShowTrend: saved.homeShowTrend ?? current.homeShowTrend,

@@ -51,6 +51,7 @@ describe('backup restore', () => {
           hideAmounts: true,
           liveRates: true,
           appLock: false,
+          reminders: false,
           homeShowSavings: true,
           homeShowZakat: true,
           homeShowTrend: true,
