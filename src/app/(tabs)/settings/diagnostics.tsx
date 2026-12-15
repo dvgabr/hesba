@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 
 import { AppText, Card, ListRow, PrimaryButton, Screen, ScreenHeader, StatePanel } from '@/components/common';
 import { COLORS } from '@/theme';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { clearErrorLog, readErrorLog, type ErrorEntry } from '@/services/errorLog';
+import {
+  buildErrorReport,
+  mailReportUrl,
+  shareErrorReport,
+  whatsappReportUrl,
+} from '@/services/errorReport';
 
 function when(at: number): string {
   const date = new Date(at);
@@ -21,6 +28,8 @@ function when(at: number): string {
  * cleared by the owner.
  */
 export default function DiagnosticsScreen() {
+  const t = useStrings();
+  const language = useLanguage();
   const [entries, setEntries] = useState<ErrorEntry[] | null>(null);
 
   const load = useCallback(async () => {
@@ -71,6 +80,43 @@ export default function DiagnosticsScreen() {
               />
             ))}
           </Card>
+          <View className="mb-4 gap-2">
+            <PrimaryButton
+              label={t.sendProblem}
+              icon="share-outline"
+              onPress={() => {
+                const newest = entries[0];
+                if (newest) void shareErrorReport(buildErrorReport(newest, language, entries));
+              }}
+              testID="diagnostics-share"
+            />
+            <PrimaryButton
+              label={t.sendWhatsApp}
+              variant="secondary"
+              icon="logo-whatsapp"
+              onPress={() => {
+                const newest = entries[0];
+                if (newest) {
+                  void Linking.openURL(whatsappReportUrl(buildErrorReport(newest, language, entries)));
+                }
+              }}
+              testID="diagnostics-whatsapp"
+            />
+            <PrimaryButton
+              label={t.sendEmail}
+              variant="ghost"
+              icon="mail-outline"
+              onPress={() => {
+                const newest = entries[0];
+                const url = newest ? mailReportUrl(buildErrorReport(newest, language, entries)) : undefined;
+                if (url) void Linking.openURL(url);
+              }}
+              testID="diagnostics-email"
+            />
+            <AppText variant="caption" muted className="text-[11px]">
+              {t.sendProblemHint}
+            </AppText>
+          </View>
           <View className="mb-6">
             <PrimaryButton label="Clear the log" variant="secondary" onPress={clear} />
           </View>

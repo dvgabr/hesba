@@ -1,8 +1,6 @@
 import { Component, type ReactNode } from 'react';
-import { View } from 'react-native';
 
-import { AppText } from './AppText';
-import { PrimaryButton } from './PrimaryButton';
+import { ErrorFallback } from './ErrorFallback';
 import { recordError } from '@/services/errorLog';
 
 interface Props {
@@ -38,19 +36,6 @@ export class ErrorBoundary extends Component<Props, State> {
   render(): ReactNode {
     const { error } = this.state;
     if (!error) return this.props.children;
-    return (
-      <View className="flex-1 items-center justify-center gap-4 bg-surface px-6">
-        <AppText variant="heading" className="text-center">
-          Something went wrong
-        </AppText>
-        <AppText variant="caption" muted className="text-center">
-          {error.message || 'The screen could not be drawn.'}
-        </AppText>
-        <AppText variant="caption" muted className="text-center">
-          The error was saved under Settings, Diagnostics.
-        </AppText>
-        <PrimaryButton label="Try again" icon="refresh-outline" onPress={this.retry} />
-      </View>
-    );
+    return <ErrorFallback error={error} onRetry={this.retry} />;
   }
 }

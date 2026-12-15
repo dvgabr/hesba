@@ -8,6 +8,7 @@ export * from './CategoryIcon';
 export * from './DatePicker';
 export * from './DetailRow';
 export * from './ErrorBoundary';
+export * from './ErrorFallback';
 export * from './DrawerMenuButton';
 export * from './IconBadge';
 export * from './IconButton';
