@@ -31,6 +31,7 @@ export default function DiagnosticsScreen() {
   const t = useStrings();
   const language = useLanguage();
   const [entries, setEntries] = useState<ErrorEntry[] | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
 
   const load = useCallback(async () => {
     setEntries(await readErrorLog());
@@ -41,6 +42,9 @@ export default function DiagnosticsScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  const newest = entries?.[0];
+  const reportText = newest ? buildErrorReport(newest, language, entries ?? []) : '';
 
   const clear = () => {
     Alert.alert('Clear the error log', 'The recorded errors are deleted from this device.', [
@@ -82,11 +86,27 @@ export default function DiagnosticsScreen() {
           </Card>
           <View className="mb-4 gap-2">
             <PrimaryButton
+              label={showPreview ? t.previewHide : t.previewReport}
+              variant="ghost"
+              icon="eye-outline"
+              onPress={() => setShowPreview((open) => !open)}
+              testID="diagnostics-preview"
+            />
+            {showPreview ? (
+              <Card variant="muted">
+                <AppText variant="caption" muted className="mb-1">
+                  {t.previewHint}
+                </AppText>
+                <AppText variant="caption" selectable testID="diagnostics-report-text">
+                  {reportText}
+                </AppText>
+              </Card>
+            ) : null}
+            <PrimaryButton
               label={t.sendProblem}
               icon="share-outline"
               onPress={() => {
-                const newest = entries[0];
-                if (newest) void shareErrorReport(buildErrorReport(newest, language, entries));
+                if (newest) void shareErrorReport(reportText);
               }}
               testID="diagnostics-share"
             />
@@ -95,10 +115,7 @@ export default function DiagnosticsScreen() {
               variant="secondary"
               icon="logo-whatsapp"
               onPress={() => {
-                const newest = entries[0];
-                if (newest) {
-                  void Linking.openURL(whatsappReportUrl(buildErrorReport(newest, language, entries)));
-                }
+                if (newest) void Linking.openURL(whatsappReportUrl(reportText));
               }}
               testID="diagnostics-whatsapp"
             />
@@ -107,8 +124,7 @@ export default function DiagnosticsScreen() {
               variant="ghost"
               icon="mail-outline"
               onPress={() => {
-                const newest = entries[0];
-                const url = newest ? mailReportUrl(buildErrorReport(newest, language, entries)) : undefined;
+                const url = mailReportUrl(reportText);
                 if (url) void Linking.openURL(url);
               }}
               testID="diagnostics-email"

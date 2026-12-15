@@ -9,34 +9,53 @@ There is no crash reporter and no backend. When something fails, the app keeps
 the error locally and gives the owner a way to send it themselves:
 
 - **The error screen** (`ErrorFallback`, shown by `ErrorBoundary`) offers
-  **Send the problem** and **Send on WhatsApp** next to **Try again**.
-- **Settings → Diagnostics** lists the recorded errors and has the same two
-  buttons, which send the newest entry together with up to three recent ones.
+  **Preview the report**, **Send the problem**, **Send on WhatsApp** and
+  **Send by email** next to **Try again**.
+- **Settings → Diagnostics** lists the recorded errors and has the same buttons;
+  they send the newest entry together with up to three recent ones.
 
-The report is built by `src/services/errorReport.ts` and contains only:
+### What the report contains
+
+`src/services/errorReport.ts` builds the report from an allowlist instead of
+copying the log entry:
 
 - the app version and build number,
 - the device model and OS version,
 - when the error happened,
-- the error message and where it was caught.
+- the **kind** of failure: Storage, Network, Screen, Input or Unknown,
+- **where** it happened, and only when the context is a source path or a
+  component name; free text is dropped,
+- the error message **after scrubbing**, and up to three recent errors the same way.
 
-No amount, name, list, product, payment or database row is included: the text is
-built from the log entry alone. Nothing leaves the device until the owner picks
-**Send the problem** (system share sheet: WhatsApp, mail or anything else) or
-**Send on WhatsApp** (opens a chat with the support number and the report
-prefilled).
+Scrubbing (`scrubText`) replaces emails, links, quoted values, any number of two
+digits or more, and every Arabic run, each with a placeholder: `<email>`,
+`<url>`, `<number>`, `<text>`. Latin words survive only when they are technical:
+dotted or underscored identifiers, ALL-CAPS tokens, or words from a fixed error
+vocabulary. Everything else becomes `<text>`. A recorded message such as
+
+    فشل حفظ الفاتورة لـ أحمد جبر بمبلغ 12,500.00 على الكارت 4111 1111 1111 1111
+
+leaves as `<text>`, and a stack line leaves as its component name only.
+
+The report is built once per render, so **Preview the report** shows exactly the
+text the three send buttons use. Nothing leaves the device until the owner picks
+one of them.
+
+`src/services/__tests__/errorReport.test.ts` is the regression guard: it feeds
+messages holding a name, an amount, a card number, a phone and an email, and
+fails if any of them reaches the report.
 
 ### Where the report goes
 
 One file: `src/constants/support.ts`.
 
 ```
-SUPPORT_WHATSAPP = '+201027952165'   # the wa.me chat the button opens
-SUPPORT_EMAIL    = ''                # hidden while empty; fill it to add mail
+SUPPORT_WHATSAPP = '201120223494'         # the wa.me chat the button opens
+SUPPORT_EMAIL    = 'ahmdgabrr@gmail.com'  # the mail button's address
 ```
 
-`SUPPORT_EMAIL` is deliberately empty: the mail button only appears once an
-address is confirmed for publication.
+Both are the contacts the owner gave for reports. Change them there and nowhere
+else; an empty `SUPPORT_EMAIL` hides the mail button.
 
 ## 2. Over-the-air updates (expo-updates)
 
