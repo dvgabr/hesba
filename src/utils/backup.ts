@@ -13,6 +13,7 @@ import {
   LIST_STATUSES,
   QUANTITY_UNITS,
   SAVINGS_KINDS,
+  TEMPLATE_REPEATS,
   THEMES,
   ZAKAT_ASSET_TYPES,
   ZAKAT_AUDIT_ACTIONS,
@@ -49,6 +50,15 @@ const isoDate = (max: number) =>
   text(max).refine((value) => isValidIsoDate(value), 'Use YYYY-MM-DD');
 const quantity = z.number().finite().nonnegative();
 
+/** One row of a list template: what to buy, never a price. */
+const templateItemSchema = z.object({
+  productName: text(200).min(1),
+  quantity,
+  unit: z.enum(QUANTITY_UNITS),
+  customUnit: text(40).optional(),
+  categoryId: id,
+});
+
 const shoppingListSchema = z.object({
   id,
   householdId: id,
@@ -65,6 +75,10 @@ const shoppingListSchema = z.object({
   purchasedCount: z.number().int().nonnegative(),
   estimatedTotalMinor: money,
   actualTotalMinor: money,
+  isTemplate: z.boolean().optional(),
+  templateItems: z.array(templateItemSchema).max(2000).optional(),
+  templateRepeat: z.enum(TEMPLATE_REPEATS).optional(),
+  templateNextDate: isoDate(40).optional(),
 });
 
 const shoppingListItemSchema = z.object({
@@ -103,6 +117,7 @@ const categorySchema = z.object({
   color: text(40),
   isActive: z.boolean(),
   isDefault: z.boolean(),
+  monthlyBudgetMinor: money.positive().optional(),
   createdAt: stamp,
   updatedAt: stamp,
 });

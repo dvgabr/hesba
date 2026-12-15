@@ -32,7 +32,12 @@ import { undoPurchase } from '@/features/purchases/repository';
 import { useListPurchases } from '@/features/purchases/useListPurchases';
 import { useRecentActivity } from '@/features/activity/useRecentActivity';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
-import { deleteListItem, deleteShoppingList, setListStatus } from '@/features/shopping-lists/repository';
+import {
+  deleteListItem,
+  deleteShoppingList,
+  saveListAsTemplate,
+  setListStatus,
+} from '@/features/shopping-lists/repository';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
@@ -65,6 +70,7 @@ export default function ListDetailScreen() {
   const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -170,6 +176,19 @@ export default function ListDetailScreen() {
     ]);
   };
 
+  const saveTemplate = async () => {
+    if (!list) return;
+    setSavingTemplate(true);
+    try {
+      await saveListAsTemplate(list.id, 'manual', uid);
+      Alert.alert(t.saveAsTemplate, t.templateSaved);
+    } catch (cause) {
+      Alert.alert(t.saveAsTemplate, friendlyError(cause, t.saveError, t.errors));
+    } finally {
+      setSavingTemplate(false);
+    }
+  };
+
   const exportList = async () => {
     if (!list) return;
     setExporting(true);
@@ -262,6 +281,15 @@ export default function ListDetailScreen() {
     disabled: exporting,
     onPress: () => void exportList(),
   });
+  if (canManageList && items.length > 0) {
+    menuActions.push({
+      key: 'save-template',
+      label: t.saveAsTemplate,
+      icon: 'repeat-outline',
+      disabled: savingTemplate,
+      onPress: () => void saveTemplate(),
+    });
+  }
 
   // Flat sections for the virtualised list: one per category, with the items
   // only present while the category is expanded.

@@ -27,6 +27,7 @@ import { shareMonthlyReportPdf } from '@/services/export/monthlyReport';
 import { friendlyError } from '@/services/errors';
 import { formatMoney, formatMoneyCompact, percentChange, sumMinor } from '@/utils/money';
 import { aggregateByCategory, aggregateByMonth, topProducts } from '@/utils/prices';
+import { budgetRows } from '@/utils/budgets';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { COLORS } from '@/theme';
 import { usePreferencesStore } from '@/store/preferences';
@@ -135,6 +136,13 @@ export default function ExpensesScreen() {
       maxProductSpend,
     };
   }, [categories, language, month, monthlyTotals, palette.textMuted, purchases, t.other, year]);
+
+  // Budgets belong to the month on screen, not to today: the picker above moves
+  // them with everything else on this page.
+  const budgets = useMemo(
+    () => budgetRows(categories, purchases, selectedKey),
+    [categories, purchases, selectedKey],
+  );
 
   const [sharingReport, setSharingReport] = useState(false);
 
@@ -373,6 +381,40 @@ export default function ExpensesScreen() {
               </>
             )}
           </Card>
+
+          {budgets.length > 0 ? (
+            <Card className="mb-4" tint={COLORS.emerald}>
+              <SectionHeader title={t.budgets} icon="pie-chart-outline" className="mb-2" />
+              <View className="gap-3">
+                {budgets.map((row) => {
+                  const category = categories.find((item) => item.id === row.categoryId);
+                  return (
+                    <View key={row.categoryId} className="gap-1">
+                      <View className="flex-row items-center gap-2">
+                        <AppText variant="caption" numberOfLines={1} className="min-w-0 flex-1">
+                          {category ? categoryName(category, language) : ''}
+                        </AppText>
+                        <AppText
+                          variant="caption"
+                          muted
+                          className="shrink-0"
+                          style={row.over ? { color: palette.danger } : undefined}
+                        >
+                          {`${formatMoney(row.spentMinor, currency)} / ${formatMoney(row.budgetMinor, currency)}`}
+                        </AppText>
+                      </View>
+                      <ProgressBar
+                        value={row.spentMinor}
+                        max={Math.max(1, row.budgetMinor)}
+                        color={row.over ? palette.danger : palette.primary}
+                        height={4}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+            </Card>
+          ) : null}
 
           <Card className="mb-4" tint={COLORS.amber}>
             <SectionHeader title={t.categoryComparison} icon="bar-chart-outline" className="mb-2" />

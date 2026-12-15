@@ -1,4 +1,11 @@
-import type { ItemStatus, ListStatus, Product, ShoppingList, ShoppingListItem } from '@/types';
+import type {
+  ItemStatus,
+  ListStatus,
+  Product,
+  ShoppingList,
+  ShoppingListItem,
+  TemplateRepeat,
+} from '@/types';
 import { AppError, toAppError } from '@/services/errors';
 import {
   LOCAL_HOUSEHOLD_ID,
@@ -9,6 +16,8 @@ import {
   type LocalData,
 } from '@/services/local/db';
 import { createId } from '@/utils/id';
+import { localIsoDate } from '@/utils/dates';
+import { nextTemplateDate, templateItemsFrom } from '@/utils/listTemplates';
 import { normalizeText } from '@/utils/search';
 import type { ItemFormValues, ListFormValues } from '@/utils/validation';
 import { assertItemEditable, assertListEditable } from './conflicts';
@@ -23,6 +32,8 @@ import type { ImportedListInput } from './transfer';
  */
 function sortLists(lists: readonly ShoppingList[]): ShoppingList[] {
   return lists
+    // A template is a blueprint, not a list: it never appears among the lists.
+    .filter((list) => list.isTemplate !== true)
     .map((list) => ({ ...list }))
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
@@ -54,6 +65,29 @@ export function selectListDetail(data: LocalData, listId: string): ListDetailSna
     list: selectShoppingList(data, listId),
     items: selectListItems(data, listId),
   };
+}
+
+/** Templates, newest first. Kept apart from the lists screens. */
+function sortTemplates(lists: readonly ShoppingList[]): ShoppingList[] {
+  return lists
+    .filter((list) => list.isTemplate === true)
+    .map((list) => ({ ...list }))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export function selectTemplates(data: LocalData): ShoppingList[] {
+  return sortTemplates(data.shoppingLists);
+}
+
+export function watchTemplates(
+  listener: (templates: ShoppingList[]) => void,
+  onError?: (error: unknown) => void,
+): () => void {
+  return watchLocalRows(
+    (data) => data.shoppingLists,
+    (lists) => listener(sortTemplates(lists)),
+    onError,
+  );
 }
 
 export function watchShoppingLists(
@@ -397,5 +431,146 @@ export async function deleteListItem(
     }, ['items', 'shoppingLists', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to remove the product');
+  }
+}
+
+/**
+ * Saves a list's items as a reusable blueprint. The list itself is left alone;
+ * the template is a separate row, so editing or deleting the list later does not
+ * change what the next shopping run starts from.
+ */
+export async function saveListAsTemplate(
+  listId: string,
+  repeat: TemplateRepeat,
+  uid: string,
+): Promise<string> {
+  const id = createId();
+  try {
+    await mutateLocalData((data) => {
+      const list = data.shoppingLists.find((candidate) => candidate.id === listId);
+      if (!list) throw new AppError('list/missing', 'This list no longer exists.');
+      const now = Date.now();
+      const today = localIsoDate(new Date());
+      data.shoppingLists.unshift({
+        id,
+        householdId: LOCAL_HOUSEHOLD_ID,
+        name: list.name,
+        description: list.description,
+        status: 'draft',
+        createdBy: uid,
+        createdAt: now,
+        updatedAt: now,
+        updatedBy: uid,
+        itemCount: 0,
+        purchasedCount: 0,
+        estimatedTotalMinor: 0,
+        actualTotalMinor: 0,
+        isTemplate: true,
+        templateItems: templateItemsFrom(data.items.filter((item) => item.listId === listId)),
+        templateRepeat: repeat,
+        templateNextDate: nextTemplateDate(repeat, today),
+      });
+      logActivity(data, 'list_created', 'listTemplate', id, { name: list.name, repeat });
+    }, ['shoppingLists', 'activityLogs']);
+    return id;
+  } catch (error) {
+    throw toAppError(error, 'Unable to save the template');
+  }
+}
+
+/**
+ * Makes a real list from a template. A repeating template moves its own next
+ * date forward in the same transaction, so one due copy can never be made twice.
+ */
+export async function createListFromTemplate(
+  templateId: string,
+  uid: string,
+  today: string = localIsoDate(new Date()),
+): Promise<string> {
+  const id = createId();
+  try {
+    await mutateLocalData((data) => {
+      const template = data.shoppingLists.find(
+        (candidate) => candidate.id === templateId && candidate.isTemplate === true,
+      );
+      if (!template) throw new AppError('template/missing', 'This template no longer exists.');
+      const now = Date.now();
+      const list: ShoppingList = {
+        id,
+        householdId: LOCAL_HOUSEHOLD_ID,
+        name: template.name,
+        description: template.description,
+        shoppingDate: today,
+        status: 'active',
+        createdBy: uid,
+        createdAt: now,
+        updatedAt: now,
+        updatedBy: uid,
+        itemCount: 0,
+        purchasedCount: 0,
+        estimatedTotalMinor: 0,
+        actualTotalMinor: 0,
+      };
+      data.shoppingLists.unshift(list);
+      for (const entry of template.templateItems ?? []) {
+        data.items.push({
+          id: createId(),
+          householdId: LOCAL_HOUSEHOLD_ID,
+          listId: id,
+          productNameSnapshot: entry.productName,
+          quantity: entry.quantity,
+          unit: entry.unit,
+          customUnit: entry.customUnit,
+          categoryId: entry.categoryId,
+          status: 'pending',
+          addedBy: uid,
+          addedAt: now,
+          updatedAt: now,
+          updatedBy: uid,
+        });
+      }
+      recalculateListTotals(data, list);
+      if (template.templateRepeat === 'weekly' || template.templateRepeat === 'monthly') {
+        template.templateNextDate = nextTemplateDate(template.templateRepeat, today);
+        template.updatedAt = now;
+      }
+      logActivity(data, 'list_created', 'shoppingList', id, { name: template.name, templateId });
+    }, ['shoppingLists', 'items', 'activityLogs']);
+    return id;
+  } catch (error) {
+    throw toAppError(error, 'Unable to create the list');
+  }
+}
+
+/** Changes how often a template repeats, keeping the date it already has. */
+export async function setTemplateRepeat(templateId: string, repeat: TemplateRepeat): Promise<void> {
+  try {
+    await mutateLocalData((data) => {
+      const template = data.shoppingLists.find(
+        (candidate) => candidate.id === templateId && candidate.isTemplate === true,
+      );
+      if (!template) throw new AppError('template/missing', 'This template no longer exists.');
+      template.templateRepeat = repeat;
+      const next = nextTemplateDate(repeat, localIsoDate(new Date()));
+      if (next) template.templateNextDate = next;
+      else delete template.templateNextDate;
+      template.updatedAt = Date.now();
+      logActivity(data, 'list_updated', 'listTemplate', templateId, { repeat });
+    }, ['shoppingLists', 'activityLogs']);
+  } catch (error) {
+    throw toAppError(error, 'Unable to change the template');
+  }
+}
+
+export async function deleteTemplate(templateId: string): Promise<void> {
+  try {
+    await mutateLocalData((data) => {
+      data.shoppingLists = data.shoppingLists.filter(
+        (candidate) => !(candidate.id === templateId && candidate.isTemplate === true),
+      );
+      logActivity(data, 'list_updated', 'listTemplate', templateId, { deleted: true });
+    }, ['shoppingLists', 'activityLogs']);
+  } catch (error) {
+    throw toAppError(error, 'Unable to delete the template');
   }
 }

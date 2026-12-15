@@ -661,6 +661,24 @@ export default function SettingsScreen() {
           onPress={() => router.push('/settings/categories')}
           testID="manage-categories-button"
         />
+        <ListRow
+          icon="pie-chart-outline"
+          tint={COLORS.amber}
+          title={t.budgets}
+          subtitle={t.budgetsHint}
+          onPress={() => router.push('/settings/budgets')}
+          divided
+          testID="manage-budgets-button"
+        />
+        <ListRow
+          icon="repeat-outline"
+          tint={COLORS.amber}
+          title={t.templates}
+          subtitle={t.templatesHint}
+          onPress={() => router.push('/list/templates')}
+          divided
+          testID="manage-templates-button"
+        />
       </Card>
 
       <AppText variant="label" muted className="mb-2 ms-1">

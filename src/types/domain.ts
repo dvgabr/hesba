@@ -10,6 +10,10 @@ export type UserRole = (typeof USER_ROLES)[number];
 export const LIST_STATUSES = ['draft', 'active', 'completed', 'archived'] as const;
 export type ListStatus = (typeof LIST_STATUSES)[number];
 
+/** How often a list template makes a new list on its own. */
+export const TEMPLATE_REPEATS = ['manual', 'weekly', 'monthly'] as const;
+export type TemplateRepeat = (typeof TEMPLATE_REPEATS)[number];
+
 export const ITEM_STATUSES = [
   'pending',
   'partially_purchased',
@@ -95,6 +99,27 @@ export interface ShoppingList {
   estimatedTotalMinor: number;
   /** Sum of actual purchase prices; authoritative expense value. */
   actualTotalMinor: number;
+  /**
+   * A saved blueprint rather than a real list. Templates are kept out of the
+   * lists screens and only ever produce copies, so they never collect items or
+   * spending of their own.
+   */
+  isTemplate?: boolean;
+  /** Items copied into every list made from this template. */
+  templateItems?: TemplateItem[];
+  /** How often a list is created without being asked. `manual` means never. */
+  templateRepeat?: TemplateRepeat;
+  /** Local `YYYY-MM-DD` of the next automatic list; absent means on demand only. */
+  templateNextDate?: string;
+}
+
+/** One row of a list template: what to buy and how much, never a price. */
+export interface TemplateItem {
+  productName: string;
+  quantity: number;
+  unit: QuantityUnit;
+  customUnit?: string;
+  categoryId: string;
 }
 
 export interface ShoppingListItem {
@@ -138,6 +163,8 @@ export interface Category {
   color: string;
   isActive: boolean;
   isDefault: boolean;
+  /** Optional monthly spending limit for this category, in minor units. */
+  monthlyBudgetMinor?: number;
   createdAt: number;
   updatedAt: number;
 }

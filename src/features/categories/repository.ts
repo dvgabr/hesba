@@ -150,3 +150,19 @@ export async function deleteCategory(id: string): Promise<void> {
     logActivity(data, 'category_deleted', 'category', id, { name: category.name });
   }, ['categories', 'activityLogs']);
 }
+
+/**
+ * Sets or clears the monthly budget of a category. Clearing removes the field
+ * rather than storing a zero, so "no budget" and "a budget of nothing" stay
+ * different things.
+ */
+export async function setCategoryBudget(id: string, amountMinor: number | null): Promise<void> {
+  await mutateLocalData((data) => {
+    const category = data.categories.find((candidate) => candidate.id === id);
+    if (!category) throw new AppError('category/missing', 'This category no longer exists.');
+    if (amountMinor && amountMinor > 0) category.monthlyBudgetMinor = amountMinor;
+    else delete category.monthlyBudgetMinor;
+    category.updatedAt = Date.now();
+    logActivity(data, 'category_updated', 'category', id, { monthlyBudgetMinor: amountMinor ?? 0 });
+  }, ['categories', 'activityLogs']);
+}
