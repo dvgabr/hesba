@@ -20,6 +20,7 @@ import {
 import { createDue, updateDue, type DueInput } from '@/features/dues/repository';
 import { useDues } from '@/features/dues/useDues';
 import { useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
 import { COLORS } from '@/theme';
 import type { Due, DueCategory, DueType } from '@/types';
@@ -48,6 +49,7 @@ function toFormValues(due: Due | undefined): DueFormInput {
 
 export default function DueFormScreen() {
   const t = useStrings();
+  const fieldError = useFieldError();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = paramValue(params.id);
   const currency = usePreferencesStore((state) => state.currency);
@@ -174,7 +176,7 @@ export default function DueFormScreen() {
               value={person}
               onChangeText={(value) => form.setValue('person', value)}
               onBlur={() => void form.trigger('person')}
-              error={form.formState.errors.person?.message}
+              error={fieldError(form.formState.errors.person?.message)}
               hint={t.duePersonHint}
               icon="person-outline"
               autoFocus={!id}
@@ -186,7 +188,7 @@ export default function DueFormScreen() {
               value={amount}
               onChangeText={(value) => form.setValue('amount', value)}
               onBlur={() => void form.trigger('amount')}
-              error={form.formState.errors.amount?.message}
+              error={fieldError(form.formState.errors.amount?.message)}
               keyboardType="decimal-pad"
               direction="ltr"
               icon="cash-outline"
@@ -203,7 +205,7 @@ export default function DueFormScreen() {
               value={description}
               onChangeText={(value) => form.setValue('description', value)}
               onBlur={() => void form.trigger('description')}
-              error={form.formState.errors.description?.message}
+              error={fieldError(form.formState.errors.description?.message)}
               icon="document-text-outline"
               testID="due-description-input"
             />
@@ -215,7 +217,7 @@ export default function DueFormScreen() {
                 form.setValue('dueDate', value);
                 void form.trigger('dueDate');
               }}
-              error={form.formState.errors.dueDate?.message}
+              error={fieldError(form.formState.errors.dueDate?.message)}
               containerClassName="mb-0"
               testID="due-date-input"
             />

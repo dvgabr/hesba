@@ -19,6 +19,7 @@ import { CategoryPicker, UnitPicker } from '@/components/shopping';
 import { useCategories } from '@/features/categories/useCategories';
 import { createProduct } from '@/features/products/repository';
 import { useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
 import { paramValue } from '@/utils/params';
 import { goBackTo } from '@/utils/navigation';
@@ -31,6 +32,7 @@ import { useSessionStore } from '@/store/session';
 
 export default function CreateProductScreen() {
   const t = useStrings();
+  const fieldError = useFieldError();
   const pathname = usePathname();
   const params = useLocalSearchParams<{ listId?: string | string[]; name?: string | string[] }>();
   const listId = paramValue(params.listId);
@@ -121,7 +123,7 @@ export default function CreateProductScreen() {
           value={name}
           onChangeText={(value) => form.setValue('name', value)}
           onBlur={() => void form.trigger('name')}
-          error={form.formState.errors.name?.message}
+          error={fieldError(form.formState.errors.name?.message)}
           icon="basket-outline"
           autoFocus
           testID="product-name-input"
@@ -170,7 +172,7 @@ export default function CreateProductScreen() {
               value={customUnit}
               onChangeText={(value) => form.setValue('customUnit', value)}
               onBlur={() => void form.trigger('customUnit')}
-              error={form.formState.errors.customUnit?.message}
+              error={fieldError(form.formState.errors.customUnit?.message)}
               containerClassName="mb-0"
               testID="product-custom-unit-input"
             />

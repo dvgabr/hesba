@@ -20,6 +20,7 @@ import {
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
 import { updateShoppingList } from '@/features/shopping-lists/repository';
 import { useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
 import { listFormSchema, type ListFormInput, type ListFormValues } from '@/utils/validation';
 import { goBackTo } from '@/utils/navigation';
@@ -29,6 +30,7 @@ import type { ShoppingList } from '@/types';
 
 function EditForm({ list, householdId, uid }: { list: ShoppingList; householdId: string; uid: string }) {
   const t = useStrings();
+  const fieldError = useFieldError();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const form = useForm<ListFormInput, unknown, ListFormValues>({
@@ -91,14 +93,14 @@ function EditForm({ list, householdId, uid }: { list: ShoppingList; householdId:
           value={name}
           onChangeText={(value) => form.setValue('name', value)}
           onBlur={() => void form.trigger('name')}
-          error={form.formState.errors.name?.message}
+          error={fieldError(form.formState.errors.name?.message)}
         />
         <TextField
           label={t.listDescription}
           value={description}
           onChangeText={(value) => form.setValue('description', value)}
           onBlur={() => void form.trigger('description')}
-          error={form.formState.errors.description?.message}
+          error={fieldError(form.formState.errors.description?.message)}
           multiline
         />
         <DatePicker
@@ -108,7 +110,7 @@ function EditForm({ list, householdId, uid }: { list: ShoppingList; householdId:
             form.setValue('shoppingDate', value);
             void form.trigger('shoppingDate');
           }}
-          error={form.formState.errors.shoppingDate?.message}
+          error={fieldError(form.formState.errors.shoppingDate?.message)}
           containerClassName="mb-0"
           testID="shopping-date-input"
         />

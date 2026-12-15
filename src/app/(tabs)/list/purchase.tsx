@@ -18,6 +18,7 @@ import { useProducts } from '@/features/products/useProducts';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
 import { unitLabel } from '@/constants/units';
 import type {
@@ -75,6 +76,7 @@ function PurchaseForm({
   existingPurchase,
 }: PurchaseFormProps) {
   const t = useStrings();
+  const fieldError = useFieldError();
   const language = useLanguage();
   const { palette } = useAppTheme();
   const currency = usePreferencesStore((state) => state.currency);
@@ -236,7 +238,7 @@ function PurchaseForm({
             value={quantity}
             onChangeText={(value) => form.setValue('quantity', value)}
             onBlur={() => void form.trigger('quantity')}
-            error={form.formState.errors.quantity?.message}
+            error={fieldError(form.formState.errors.quantity?.message)}
             keyboardType="decimal-pad"
             editable={!unavailable}
             testID="purchase-quantity-input"
@@ -248,7 +250,7 @@ function PurchaseForm({
             value={unitPrice}
             onChangeText={(value) => form.setValue('unitPrice', value)}
             onBlur={() => void form.trigger('unitPrice')}
-            error={form.formState.errors.unitPrice?.message}
+            error={fieldError(form.formState.errors.unitPrice?.message)}
             keyboardType="decimal-pad"
             editable={!unavailable}
             testID="purchase-unit-price-input"

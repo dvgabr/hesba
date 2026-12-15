@@ -44,6 +44,7 @@ import {
 import { useZakat } from '@/features/zakat/useZakat';
 import { useZakatStrings } from '@/features/zakat/useZakatStrings';
 import { useAppTheme } from '@/hooks/useAppTheme';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
 import { useSessionStore } from '@/store/session';
 import type {
@@ -105,6 +106,7 @@ function liabilityDefaults(liability: ZakatLiability | undefined): LiabilityForm
 
 export default function ZakatEntryFormScreen() {
   const t = useZakatStrings();
+  const fieldError = useFieldError();
   const { palette } = useAppTheme();
   const params = useLocalSearchParams<{ id?: string | string[]; kind?: string | string[] }>();
   const id = paramValue(params.id);
@@ -390,7 +392,7 @@ export default function ZakatEntryFormScreen() {
                   value={name}
                   onChangeText={(value) => assetForm.setValue('name', value)}
                   onBlur={() => void assetForm.trigger('name')}
-                  error={assetForm.formState.errors.name?.message}
+                  error={fieldError(assetForm.formState.errors.name?.message)}
                   hint={t.assetNameHint}
                   icon="pricetag-outline"
                   autoFocus={!id}
@@ -406,7 +408,7 @@ export default function ZakatEntryFormScreen() {
                       value={grams}
                       onChangeText={(value) => assetForm.setValue('grams', value)}
                       onBlur={() => void assetForm.trigger('grams')}
-                      error={assetForm.formState.errors.grams?.message}
+                      error={fieldError(assetForm.formState.errors.grams?.message)}
                       keyboardType="decimal-pad"
                       direction="ltr"
                       rightAccessory={<AppText variant="caption" muted>{t.grams}</AppText>}
@@ -417,7 +419,7 @@ export default function ZakatEntryFormScreen() {
                       value={karat}
                       onChangeText={(value) => assetForm.setValue('karat', value)}
                       onBlur={() => void assetForm.trigger('karat')}
-                      error={assetForm.formState.errors.karat?.message}
+                      error={fieldError(assetForm.formState.errors.karat?.message)}
                       keyboardType="number-pad"
                       direction="ltr"
                       testID="zakat-gold-karat-input"
@@ -427,7 +429,7 @@ export default function ZakatEntryFormScreen() {
                       value={goldPrice}
                       onChangeText={(value) => assetForm.setValue('pricePerGram', value)}
                       onBlur={() => void assetForm.trigger('pricePerGram')}
-                      error={assetForm.formState.errors.pricePerGram?.message}
+                      error={fieldError(assetForm.formState.errors.pricePerGram?.message)}
                       keyboardType="decimal-pad"
                       direction="ltr"
                       rightAccessory={<AppText variant="caption" muted>{baseCurrency}</AppText>}
@@ -452,7 +454,7 @@ export default function ZakatEntryFormScreen() {
                       value={grams}
                       onChangeText={(value) => assetForm.setValue('grams', value)}
                       onBlur={() => void assetForm.trigger('grams')}
-                      error={assetForm.formState.errors.grams?.message}
+                      error={fieldError(assetForm.formState.errors.grams?.message)}
                       keyboardType="decimal-pad"
                       direction="ltr"
                       rightAccessory={<AppText variant="caption" muted>{t.grams}</AppText>}
@@ -463,7 +465,7 @@ export default function ZakatEntryFormScreen() {
                       value={purity}
                       onChangeText={(value) => assetForm.setValue('purity', value)}
                       onBlur={() => void assetForm.trigger('purity')}
-                      error={assetForm.formState.errors.purity?.message}
+                      error={fieldError(assetForm.formState.errors.purity?.message)}
                       hint={t.silverPurityHint}
                       keyboardType="decimal-pad"
                       direction="ltr"
@@ -489,7 +491,7 @@ export default function ZakatEntryFormScreen() {
                       value={amount}
                       onChangeText={(value) => assetForm.setValue('amount', value)}
                       onBlur={() => void assetForm.trigger('amount')}
-                      error={assetForm.formState.errors.amount?.message}
+                      error={fieldError(assetForm.formState.errors.amount?.message)}
                       keyboardType="decimal-pad"
                       direction="ltr"
                       rightAccessory={<AppText variant="caption" muted>{currency}</AppText>}
@@ -501,7 +503,7 @@ export default function ZakatEntryFormScreen() {
                         value={fxRate}
                         onChangeText={(value) => assetForm.setValue('fxRate', value)}
                         onBlur={() => void assetForm.trigger('fxRate')}
-                        error={assetForm.formState.errors.fxRate?.message}
+                        error={fieldError(assetForm.formState.errors.fxRate?.message)}
                         hint={t.exchangeRateHint.replace('{currency}', baseCurrency)}
                         keyboardType="decimal-pad"
                         direction="ltr"
@@ -545,7 +547,7 @@ export default function ZakatEntryFormScreen() {
                   value={description}
                   onChangeText={(value) => liabilityForm.setValue('description', value)}
                   onBlur={() => void liabilityForm.trigger('description')}
-                  error={liabilityForm.formState.errors.description?.message}
+                  error={fieldError(liabilityForm.formState.errors.description?.message)}
                   icon="document-text-outline"
                   autoFocus={!id}
                   testID="zakat-liability-description-input"
@@ -555,7 +557,7 @@ export default function ZakatEntryFormScreen() {
                   value={total}
                   onChangeText={(value) => liabilityForm.setValue('total', value)}
                   onBlur={() => void liabilityForm.trigger('total')}
-                  error={liabilityForm.formState.errors.total?.message}
+                  error={fieldError(liabilityForm.formState.errors.total?.message)}
                   keyboardType="decimal-pad"
                   direction="ltr"
                   rightAccessory={<AppText variant="caption" muted>{baseCurrency}</AppText>}
@@ -566,7 +568,7 @@ export default function ZakatEntryFormScreen() {
                   value={due}
                   onChangeText={(value) => liabilityForm.setValue('due', value)}
                   onBlur={() => void liabilityForm.trigger('due')}
-                  error={liabilityForm.formState.errors.due?.message}
+                  error={fieldError(liabilityForm.formState.errors.due?.message)}
                   hint={t.liabilityDueHint}
                   keyboardType="decimal-pad"
                   direction="ltr"

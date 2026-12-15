@@ -5,12 +5,9 @@ import {
   ZAKAT_ASSET_TYPES,
   ZAKAT_COLLECTABILITY,
   ZAKAT_INVESTMENT_KINDS,
-  ZAKAT_LIABILITY_DEDUCTIONS,
   ZAKAT_LIABILITY_TYPES,
-  ZAKAT_NISAB_STANDARDS,
   ZAKAT_PAYMENT_METHODS,
   ZAKAT_RECIPIENT_CATEGORIES,
-  ZAKAT_SCHEDULING_MODES,
 } from '@/types';
 import { MONEY_TEXT, QUANTITY_TEXT, normalizeNumericInput } from '@/utils/input';
 import { isValidIsoDate } from '@/utils/dates';
@@ -39,12 +36,6 @@ const positiveMoney = z
   .refine((value) => MONEY_TEXT.test(value), 'Enter a valid amount')
   .transform(Number)
   .refine((value) => Number.isFinite(value) && value > 0, 'Amount must be greater than zero');
-
-const optionalMoney = z
-  .string()
-  .transform(normalizeNumericInput)
-  .refine((value) => value === '' || MONEY_TEXT.test(value), 'Enter a valid amount')
-  .transform((value) => (value === '' ? undefined : Number(value)));
 
 export const assetFormSchema = z
   .object({
@@ -199,46 +190,6 @@ export const paymentFormSchema = z.object({
 
 export type PaymentFormInput = z.input<typeof paymentFormSchema>;
 export type PaymentFormValues = z.output<typeof paymentFormSchema>;
-
-export const profileFormSchema = z.object({
-  schedulingMode: z.enum(ZAKAT_SCHEDULING_MODES),
-  calendar: z.enum(['hijri', 'gregorian']),
-  fixedHijriMonth: z.string(),
-  fixedHijriDay: z.string(),
-  nisabReachedDate: optionalDate,
-  hawlStartDate: optionalDate,
-  manualDueDate: optionalDate,
-  nisabStandard: z.enum(ZAKAT_NISAB_STANDARDS),
-  nisabGoldGrams: z
-    .string()
-    .transform(normalizeNumericInput)
-    .refine((value) => /^\d+(?:\.\d{1,2})?$/.test(value), 'Enter the gold Nisab in grams')
-    .transform(Number),
-  nisabSilverGrams: z
-    .string()
-    .transform(normalizeNumericInput)
-    .refine((value) => /^\d+(?:\.\d{1,2})?$/.test(value), 'Enter the silver Nisab in grams')
-    .transform(Number),
-  goldPrice: optionalMoney,
-  silverPrice: optionalMoney,
-  liabilityDeduction: z.enum(ZAKAT_LIABILITY_DEDUCTIONS),
-  longTermInvestments: z.enum(['include', 'exclude']),
-  doubtfulReceivables: z.enum(['include', 'exclude']),
-  hawlContinuity: z.enum(['start_and_end', 'continuous']),
-  reminders: z.object({
-    nisabReached: z.boolean(),
-    hawlStarted: z.boolean(),
-    days30: z.boolean(),
-    days7: z.boolean(),
-    dueDay: z.boolean(),
-    unpaidBalance: z.boolean(),
-    partialPayment: z.boolean(),
-    annualAssetReview: z.boolean(),
-  }),
-});
-
-export type ProfileFormInput = z.input<typeof profileFormSchema>;
-export type ProfileFormValues = z.output<typeof profileFormSchema>;
 
 /** Converts validated money text to minor units without throwing. */
 export function toPositiveMinor(value: string): number | undefined {

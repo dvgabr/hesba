@@ -122,9 +122,11 @@ stored profile instead of syncing state in an effect. No default is defined
 there; every value comes from the profile or from the field.
 
 Two things stay out of the screen: the rate, and the eight
-`ZakatReminderSettings` flags, which the dashboard's event list reads but no
-screen shows yet. Confirmed cycles are unaffected by any change here — they keep
-their own snapshot, and the screen says so.
+`ZakatReminderSettings` flags. The flags are stored and validated for backup
+compatibility, but nothing builds a dashboard event list from them any more, so
+they have no visible effect and are not offered as switches. Confirmed cycles
+are unaffected by any change here — they keep their own snapshot, and the screen
+says so.
 
 Payments are recorded in a bottom sheet on the history screen; over-payment asks
 for confirmation and a payment dated before the due date is flagged as an
@@ -196,10 +198,9 @@ stored amounts, so the app currency picker is locked while money records exist.
   Manual holdings are unaffected.
 - Liabilities are recorded in the Zakat profile currency; only assets carry a
   per-record currency and exchange rate.
-- The eight per-reminder flags in `ZakatReminderSettings` are stored and read by
-  the dashboard's event list, but the settings screen does not expose them yet;
-  they are not part of the calculation, so changing them cannot change an
-  amount.
+- The eight per-reminder flags in `ZakatReminderSettings` are stored for backup
+  compatibility only: no screen reads them and the settings screen does not
+  expose them. They are not part of the calculation.
 - Archived (superseded) cycles stay in history but reject new payments and the
   correction action; there is no explicit archive button in the UI.
 - Payments carry an optional `receiptUri`, but there is no attachment picker.

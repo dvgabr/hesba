@@ -21,6 +21,7 @@ import { updateProduct } from '@/features/products/repository';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLocalQuery } from '@/hooks/useLocalQuery';
 import { useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
 import { useSessionStore } from '@/store/session';
 import { fromMinor } from '@/utils/money';
@@ -45,6 +46,7 @@ function priceText(minor: number | undefined): string {
  */
 export default function EditProductScreen() {
   const t = useStrings();
+  const fieldError = useFieldError();
   const pathname = usePathname();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = paramValue(params.id);
@@ -159,7 +161,7 @@ export default function EditProductScreen() {
           value={name}
           onChangeText={(value) => form.setValue('name', value)}
           onBlur={() => void form.trigger('name')}
-          error={form.formState.errors.name?.message}
+          error={fieldError(form.formState.errors.name?.message)}
           icon="basket-outline"
           testID="product-name-input"
         />
@@ -200,7 +202,7 @@ export default function EditProductScreen() {
               value={customUnit}
               onChangeText={(value) => form.setValue('customUnit', value)}
               onBlur={() => void form.trigger('customUnit')}
-              error={form.formState.errors.customUnit?.message}
+              error={fieldError(form.formState.errors.customUnit?.message)}
               containerClassName="mb-0"
               testID="product-custom-unit-input"
             />
@@ -214,7 +216,7 @@ export default function EditProductScreen() {
           value={lastKnownPrice}
           onChangeText={(value) => form.setValue('lastKnownPrice', value)}
           onBlur={() => void form.trigger('lastKnownPrice')}
-          error={form.formState.errors.lastKnownPrice?.message}
+          error={fieldError(form.formState.errors.lastKnownPrice?.message)}
           hint={t.lastKnownPriceHint}
           keyboardType="decimal-pad"
           direction="ltr"
@@ -241,7 +243,7 @@ export default function EditProductScreen() {
           value={notes}
           onChangeText={(value) => form.setValue('notes', value)}
           onBlur={() => void form.trigger('notes')}
-          error={form.formState.errors.notes?.message}
+          error={fieldError(form.formState.errors.notes?.message)}
           multiline
           containerClassName="mb-0"
           testID="product-notes-input"

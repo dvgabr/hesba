@@ -27,8 +27,6 @@ const en = {
   kindWealth: 'Wealth',
   kindDebt: 'Debt',
   setup: 'Prices and Hawl',
-  setupHint:
-    'Set the Hawl start date and the metal prices. The app uses the silver Nisab (595 g) and deducts debts that are currently due.',
   hawlStartHint:
     'The day your zakatable wealth first reached Nisab. Leave it empty if that has not happened yet.',
   liabilityDueHint: 'The part of this debt due now; only that part is deducted.',
@@ -46,8 +44,6 @@ const en = {
     'Zakat holdings that came from Savings will be overwritten with the current Savings values. Savings records are not changed.',
   syncDone: 'Zakat updated from Savings.',
   syncNothing: 'Nothing to sync — Zakat already matches Savings.',
-  syncResult: '{added} added · {updated} updated · {removed} removed',
-  manualAsset: 'Manual holding',
   removeLinkedHint: 'Only the Zakat copy is removed; the Savings record stays.',
   goldPricePerGram: 'Gold price per gram (24K)',
   goldValue: 'Gold value',
@@ -289,8 +285,6 @@ const ar: ZakatStrings = {
   kindWealth: 'أموال',
   kindDebt: 'دين',
   setup: 'الأسعار والحول',
-  setupHint:
-    'حدد بداية الحول وأسعار الذهب والفضة. يستخدم التطبيق نصاب الفضة (595 غراماً) ويخصم الديون المستحقة حالياً.',
   hawlStartHint: 'اليوم الذي بلغت فيه أموالك النصاب لأول مرة. اتركه فارغاً إن لم يحدث بعد.',
   liabilityDueHint: 'الجزء المستحق حالياً من هذا الدين؛ لا يُخصم سواه.',
   invalidDate: 'أدخل تاريخاً صحيحاً بصيغة YYYY-MM-DD',
@@ -307,8 +301,6 @@ const ar: ZakatStrings = {
     'ستُستبدل قيم أصول الزكاة المرتبطة بالمدخرات بالقيم الحالية في المدخرات. سجلات المدخرات نفسها لا تتغير.',
   syncDone: 'تم تحديث الزكاة من المدخرات.',
   syncNothing: 'لا شيء للمزامنة — الزكاة مطابقة للمدخرات.',
-  syncResult: '{added} مضاف · {updated} محدث · {removed} محذوف',
-  manualAsset: 'أصل يدوي',
   removeLinkedHint: 'تُحذف نسخة الزكاة فقط، ويبقى سجل المدخرات.',
   goldPricePerGram: 'سعر جرام الذهب (عيار 24)',
   goldValue: 'قيمة الذهب',

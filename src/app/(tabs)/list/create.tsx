@@ -19,6 +19,7 @@ import {
 } from '@/components/common';
 import { createShoppingList } from '@/features/shopping-lists/repository';
 import { useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
 import { listFormSchema, type ListFormInput, type ListFormValues } from '@/utils/validation';
 import { goBackTo } from '@/utils/navigation';
@@ -26,6 +27,7 @@ import { useSessionStore } from '@/store/session';
 
 export default function CreateListScreen() {
   const t = useStrings();
+  const fieldError = useFieldError();
   const session = useSessionStore((state) => state.session);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export default function CreateListScreen() {
           value={name}
           onChangeText={(value) => form.setValue('name', value)}
           onBlur={() => void form.trigger('name')}
-          error={form.formState.errors.name?.message}
+          error={fieldError(form.formState.errors.name?.message)}
           icon="cart-outline"
           autoFocus
           returnKeyType="next"
@@ -100,7 +102,7 @@ export default function CreateListScreen() {
           value={description}
           onChangeText={(value) => form.setValue('description', value)}
           onBlur={() => void form.trigger('description')}
-          error={form.formState.errors.description?.message}
+          error={fieldError(form.formState.errors.description?.message)}
           multiline
           testID="list-description-input"
         />
@@ -111,7 +113,7 @@ export default function CreateListScreen() {
             form.setValue('shoppingDate', value);
             void form.trigger('shoppingDate');
           }}
-          error={form.formState.errors.shoppingDate?.message}
+          error={fieldError(form.formState.errors.shoppingDate?.message)}
           containerClassName="mb-0"
           testID="shopping-date-input"
         />

@@ -30,6 +30,7 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useIsagha } from '@/hooks/useIsagha';
 import { useRates } from '@/hooks/useRates';
 import { useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
 import { COLORS } from '@/theme';
 import {
@@ -90,6 +91,7 @@ function toFormValues(asset: SavingsAsset | undefined, fallbackCurrency: Currenc
 
 export default function SavingsFormScreen() {
   const t = useStrings();
+  const fieldError = useFieldError();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = paramValue(params.id);
   const { palette } = useAppTheme();
@@ -336,7 +338,7 @@ export default function SavingsFormScreen() {
               value={name}
               onChangeText={(value) => form.setValue('name', value)}
               onBlur={() => void form.trigger('name')}
-              error={form.formState.errors.name?.message}
+              error={fieldError(form.formState.errors.name?.message)}
               hint={t.savingNameHint}
               icon="pricetag-outline"
               autoFocus={!id}
@@ -364,7 +366,7 @@ export default function SavingsFormScreen() {
                   value={grams}
                   onChangeText={(value) => form.setValue('grams', value)}
                   onBlur={() => void form.trigger('grams')}
-                  error={form.formState.errors.grams?.message}
+                  error={fieldError(form.formState.errors.grams?.message)}
                   keyboardType="decimal-pad"
                   direction="ltr"
                   icon="scale-outline"
@@ -391,7 +393,7 @@ export default function SavingsFormScreen() {
                     form.setValue('pricePerGram', value);
                   }}
                   onBlur={() => void form.trigger('pricePerGram')}
-                  error={form.formState.errors.pricePerGram?.message}
+                  error={fieldError(form.formState.errors.pricePerGram?.message)}
                   keyboardType="decimal-pad"
                   direction="ltr"
                   hint={t.goldValueHint}
@@ -484,7 +486,7 @@ export default function SavingsFormScreen() {
                   value={amount}
                   onChangeText={(value) => form.setValue('amount', value)}
                   onBlur={() => void form.trigger('amount')}
-                  error={form.formState.errors.amount?.message}
+                  error={fieldError(form.formState.errors.amount?.message)}
                   keyboardType="decimal-pad"
                   direction="ltr"
                   icon="cash-outline"

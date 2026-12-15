@@ -28,7 +28,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "versionCode": 1,
-      "allowBackup": false
+      "allowBackup": true
     },
     "web": {
       "favicon": "./assets/favicon.png"

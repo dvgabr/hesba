@@ -7,6 +7,7 @@ import { AppText, Card, PrimaryButton, StatePanel, TextField } from '@/component
 import { CategoryPicker, UnitPicker } from './Pickers';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import type { Category, QuantityUnit } from '@/types';
 import { itemFormSchema, type ItemFormInput, type ItemFormValues } from '@/utils/validation';
 
@@ -32,6 +33,7 @@ export function ItemForm({
   onCancel,
 }: ItemFormProps) {
   const t = useStrings();
+  const fieldError = useFieldError();
   const { palette } = useAppTheme();
   const form = useForm<ItemFormInput, unknown, ItemFormValues>({
     resolver: zodResolver(itemFormSchema),
@@ -62,7 +64,7 @@ export function ItemForm({
           value={productName}
           onChangeText={(value) => form.setValue('productNameSnapshot', value)}
           onBlur={() => void form.trigger('productNameSnapshot')}
-          error={form.formState.errors.productNameSnapshot?.message}
+          error={fieldError(form.formState.errors.productNameSnapshot?.message)}
           editable={!isEditing}
           hint={isEditing ? t.productLocked : undefined}
           testID="product-name-input"
@@ -75,7 +77,7 @@ export function ItemForm({
               value={quantity === undefined ? '' : String(quantity)}
               onChangeText={(value) => form.setValue('quantity', value)}
               onBlur={() => void form.trigger('quantity')}
-              error={form.formState.errors.quantity?.message}
+              error={fieldError(form.formState.errors.quantity?.message)}
               keyboardType="decimal-pad"
               containerClassName="mb-0"
               testID="quantity-input"
@@ -100,7 +102,7 @@ export function ItemForm({
               value={customUnit}
               onChangeText={(value) => form.setValue('customUnit', value)}
               onBlur={() => void form.trigger('customUnit')}
-              error={form.formState.errors.customUnit?.message}
+              error={fieldError(form.formState.errors.customUnit?.message)}
               containerClassName="mb-0"
               testID="custom-unit-input"
             />
@@ -125,7 +127,7 @@ export function ItemForm({
           value={notes}
           onChangeText={(value) => form.setValue('notes', value)}
           onBlur={() => void form.trigger('notes')}
-          error={form.formState.errors.notes?.message}
+          error={fieldError(form.formState.errors.notes?.message)}
           multiline
           containerClassName="mb-0"
           testID="notes-input"

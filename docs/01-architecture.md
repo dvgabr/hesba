@@ -17,6 +17,8 @@
 | Currency | Integer minor units (piasters) | Avoids floating-point drift; EGP is the default display currency. |
 | Live rates | Public gold/FX quotes, shown read-only | Savings are always valued from the latest fetched market data; users cannot accidentally diverge from the live rate. |
 | Privacy | Settings → Privacy screen | States that records are stored only on the device, explains optional public rate calls, and lists support contacts. |
+| Screenshots | `enableScreenCaptureGuard()` in `services/security/screenCapture.ts`, called once from `AppEffects` | Balances must not leak through a screenshot or the app switcher. Android sets `FLAG_SECURE`; iOS hides the content from captures. The module loads lazily, so web and an older binary simply run without the guard. |
+| Validation text | Zod messages are keys into `src/localization/validation.ts`, read through `useFieldError()` | An Arabic form never answers in English; an untranslated message falls back to a short localized sentence instead of English. |
 
 ## Layers
 

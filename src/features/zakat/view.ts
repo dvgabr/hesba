@@ -19,26 +19,6 @@ import {
   todayIso,
 } from './calculations';
 
-export type ZakatEventKind =
-  | 'nisab_reached'
-  | 'hawl_start'
-  | 'due_30'
-  | 'due_7'
-  | 'due_today'
-  | 'unpaid_balance'
-  | 'partial_payment'
-  | 'asset_review';
-
-export interface ZakatEvent {
-  key: string;
-  kind: ZakatEventKind;
-  /** `YYYY-MM-DD` when the event has a date. */
-  date?: string;
-  daysRemaining?: number;
-  /** Some events require an action before they have a date. */
-  actionable: boolean;
-}
-
 export interface ZakatTotals {
   dueMinor: number;
   paidMinor: number;
@@ -60,7 +40,6 @@ export interface ZakatDashboard {
   assets: ZakatAsset[];
   liabilities: ZakatLiability[];
   assetsNeedingReview: ZakatAsset[];
-  events: ZakatEvent[];
   warnings: ZakatWarning[];
   hawlProgress: number;
 }
@@ -104,88 +83,6 @@ export function assetsNeedingReview(assets: readonly ZakatAsset[], today: string
     if (!Number.isFinite(asset.updatedAt)) return true;
     return daysBetween(isoFromTimestamp(asset.updatedAt), today) >= LUNAR_YEAR_DAYS;
   });
-}
-
-function eventsFor(
-  profile: ZakatProfile,
-  schedule: ZakatSchedule,
-  breakdown: ZakatCalculationBreakdown,
-  current: ZakatCycle | undefined,
-  assets: readonly ZakatAsset[],
-  today: string,
-): ZakatEvent[] {
-  const events: ZakatEvent[] = [];
-  const reminders = profile.reminders;
-  const days = schedule.daysRemaining;
-
-  if (
-    reminders.nisabReached &&
-    profile.schedulingMode === 'dynamic' &&
-    !profile.hawlStartDate &&
-    breakdown.nisabReached
-  ) {
-    events.push({ key: 'nisab', kind: 'nisab_reached', actionable: true });
-  }
-
-  if (reminders.hawlStarted && profile.hawlStartDate) {
-    events.push({
-      key: 'hawl-start',
-      kind: 'hawl_start',
-      date: profile.hawlStartDate,
-      daysRemaining: daysBetween(today, profile.hawlStartDate),
-      actionable: false,
-    });
-  }
-
-  if (schedule.dueDate) {
-    if (days !== undefined) {
-      if (reminders.days30 && days <= 30 && days > 7) {
-        events.push({
-          key: 'due-30',
-          kind: 'due_30',
-          date: schedule.dueDate,
-          daysRemaining: days,
-          actionable: false,
-        });
-      }
-      if (reminders.days7 && days <= 7 && days > 0) {
-        events.push({
-          key: 'due-7',
-          kind: 'due_7',
-          date: schedule.dueDate,
-          daysRemaining: days,
-          actionable: false,
-        });
-      }
-      if (reminders.dueDay && days <= 0) {
-        events.push({
-          key: 'due-today',
-          kind: 'due_today',
-          date: schedule.dueDate,
-          daysRemaining: days,
-          actionable: false,
-        });
-      }
-    }
-  }
-
-  if (current && current.remainingMinor > 0 && reminders.unpaidBalance) {
-    events.push({ key: 'unpaid', kind: 'unpaid_balance', actionable: true });
-    if (current.status === 'partially_paid' && reminders.partialPayment) {
-      events.push({ key: 'partial', kind: 'partial_payment', actionable: true });
-    }
-  }
-
-  const stale = assetsNeedingReview(assets, today);
-  if (stale.length > 0 && reminders.annualAssetReview) {
-    events.push({
-      key: 'asset-review',
-      kind: 'asset_review',
-      actionable: true,
-    });
-  }
-
-  return events;
 }
 
 /**
@@ -238,7 +135,6 @@ export function buildZakatDashboard(state: ZakatState, today = todayIso()): Zaka
     assets: state.assets,
     liabilities: state.liabilities,
     assetsNeedingReview: assetsNeedingReview(state.assets, today),
-    events: eventsFor(profile, schedule, breakdown, current, state.assets, today),
     warnings,
     hawlProgress:
       profile.hawlStartDate && schedule.dueDate

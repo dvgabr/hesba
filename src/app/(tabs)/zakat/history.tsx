@@ -47,6 +47,7 @@ import { useZakatDashboard } from '@/features/zakat/useZakat';
 import { useZakatStrings } from '@/features/zakat/useZakatStrings';
 import { lifetimeZakatTotals } from '@/features/zakat/view';
 import { useLanguage } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError, toAppError } from '@/services/errors';
 import { useSessionStore } from '@/store/session';
 import type {
@@ -90,6 +91,7 @@ function ZakatPaymentSheet({
   onClose: () => void;
 }) {
   const t = useZakatStrings();
+  const fieldError = useFieldError();
   const language = useLanguage();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,7 +186,7 @@ function ZakatPaymentSheet({
         value={amount}
         onChangeText={(value) => form.setValue('amount', value)}
         onBlur={() => void form.trigger('amount')}
-        error={form.formState.errors.amount?.message}
+        error={fieldError(form.formState.errors.amount?.message)}
         keyboardType="decimal-pad"
         direction="ltr"
         rightAccessory={<AppText variant="caption" muted>{currency}</AppText>}
@@ -197,7 +199,7 @@ function ZakatPaymentSheet({
           form.setValue('paymentDate', next);
           void form.trigger('paymentDate');
         }}
-        error={form.formState.errors.paymentDate?.message}
+        error={fieldError(form.formState.errors.paymentDate?.message)}
         testID="zakat-payment-date"
       />
 

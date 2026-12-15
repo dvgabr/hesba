@@ -739,6 +739,15 @@ export default function SettingsScreen() {
           testID="export-encrypted-backup-button"
         />
         <ListRow
+          icon="cloud-outline"
+          tint={COLORS.indigo}
+          title={t.autoBackup}
+          subtitle={t.autoBackupHint}
+          onPress={() => router.push('/settings/backup')}
+          divided
+          testID="drive-backup-button"
+        />
+        <ListRow
           icon="cloud-upload-outline"
           tint={COLORS.amber}
           title={t.restoreBackup}

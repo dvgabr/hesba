@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { AppText, Card, PrimaryButton, Screen, TextField } from '@/components/common';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
+import { useFieldError } from '@/hooks/useFieldError';
 import { useSessionStore } from '@/store/session';
 import { displayNameSchema } from '@/utils/validation';
 
@@ -18,6 +19,7 @@ type NameValues = z.infer<typeof nameSchema>;
 
 export default function WelcomeScreen() {
   const t = useStrings();
+  const fieldError = useFieldError();
   const language = useLanguage();
   const { palette } = useAppTheme();
   const displayName = useSessionStore((state) => state.session.displayName);
@@ -80,7 +82,7 @@ export default function WelcomeScreen() {
           value={value}
           onChangeText={(text) => form.setValue('displayName', text)}
           onBlur={() => void form.trigger('displayName')}
-          error={form.formState.errors.displayName?.message}
+          error={fieldError(form.formState.errors.displayName?.message)}
           hint={t.nameHint}
           icon="person-outline"
           autoFocus
