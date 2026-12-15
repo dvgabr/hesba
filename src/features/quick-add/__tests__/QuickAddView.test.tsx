@@ -1,0 +1,107 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import { QuickAddView } from '@/features/quick-add/QuickAddView';
+import { createShoppingList, selectListItems } from '@/features/shopping-lists/repository';
+import { readLocalData } from '@/services/local/db';
+
+const mockStore = new Map<string, string>();
+
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: {
+    getItem: jest.fn(async (key: string) => mockStore.get(key) ?? null),
+    getAllKeys: jest.fn(async () => [...mockStore.keys()]),
+    multiRemove: jest.fn(async (keys: string[]) => {
+      keys.forEach((key) => mockStore.delete(key));
+    }),
+    setItem: jest.fn(async (key: string, value: string) => {
+      mockStore.set(key, value);
+    }),
+  },
+}));
+
+// The screen is rendered without a navigator: the router hooks only need to
+// report where the user came from.
+jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => ({}),
+  usePathname: () => '/quick-add',
+  useSegments: () => ['(tabs)'],
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  Link: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+jest.mock('@expo/vector-icons', () => {
+  const Icon = () => null;
+  return { Ionicons: Icon, MaterialCommunityIcons: Icon };
+});
+
+// NativeWind wraps SafeAreaView and reads its displayName, so the mock has to
+// be a real component rather than a bare fragment.
+jest.mock('react-native-safe-area-context', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native');
+  return {
+    SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
+    SafeAreaView: View,
+    SafeAreaInsetsContext: { Consumer: ({ children }: { children: (value: unknown) => unknown }) => children({ top: 0, bottom: 0, left: 0, right: 0 }) },
+    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    useSafeAreaFrame: () => ({ x: 0, y: 0, width: 390, height: 844 }),
+  };
+});
+
+// Voice input needs a native module this test does not have; the screen is
+// expected to stay usable without it.
+jest.mock('expo-speech-recognition', () => ({ ExpoSpeechRecognitionModule: null }));
+
+describe('QuickAddView', () => {
+  beforeEach(() => {
+    mockStore.clear();
+  });
+
+  it('turns typed text into entries and saves them to the list', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Weekly shopping',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    await render(<QuickAddView />);
+
+    const input = await screen.findByTestId('quick-add-input');
+    await fireEvent.changeText(input, 'milk 2 L');
+
+    const entry = await screen.findByTestId('quick-add-entry-0', {}, { timeout: 3000 });
+    expect(entry).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('quick-add-submit'));
+
+    await waitFor(async () => {
+      const data = await readLocalData();
+      const list = data.shoppingLists.find((candidate) => candidate.name === 'Weekly shopping');
+      expect(list).toBeDefined();
+      const items = selectListItems(data, list?.id ?? '');
+      expect(items).toHaveLength(1);
+      expect(items[0]?.productNameSnapshot.toLowerCase()).toContain('milk');
+    });
+  }, 20000);
+
+  it('keeps the submit button disabled while there is nothing to add', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Empty list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    const before = (await readLocalData()).items.length;
+
+    await render(<QuickAddView />);
+    const submit = await screen.findByTestId('quick-add-submit');
+    await fireEvent.press(submit);
+
+    const data = await readLocalData();
+    expect(data.items).toHaveLength(before);
+  }, 20000);
+});

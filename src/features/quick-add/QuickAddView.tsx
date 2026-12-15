@@ -9,7 +9,6 @@ import {
   BackToHomeButton,
   Card,
   IconBadge,
-  IconButton,
   PrimaryButton,
   Screen,
   ScreenHeader,
@@ -20,7 +19,6 @@ import {
   TextField,
 } from '@/components/common';
 import { UnitPicker } from '@/components/shopping';
-import { unitLabel } from '@/constants/units';
 import { categoryName } from '@/features/categories/repository';
 import { useCategories } from '@/features/categories/useCategories';
 import {
@@ -30,6 +28,7 @@ import {
   type ProductSuggestion,
 } from '@/features/quick-add/matching';
 import { addQuickEntries, undoQuickEntries } from '@/features/quick-add/repository';
+import { QuickAddEntryCard } from '@/features/quick-add/components/QuickAddEntryCard';
 import { useVoiceInput, type VoiceInputError } from '@/features/quick-add/useVoiceInput';
 import { useProducts } from '@/features/products/useProducts';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
@@ -990,69 +989,22 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
               }
 
               const category = categoryById.get(entry.categoryId);
-              const tint = category?.color ?? palette.primary;
-              const hasPrice = entry.totalPriceMinor !== undefined;
               const categoryLabel = entry.categoryIsNew
                 ? t.quickAddCategoryWillCreate.replace('{name}', entry.category?.name ?? '')
                 : category
                   ? categoryName(category, language)
                   : entry.categoryId;
               return (
-                <View
+                <QuickAddEntryCard
                   key={`${index}-${entry.raw}`}
-                  className="flex-row items-start gap-3"
-                  testID={`quick-add-entry-${index}`}
-                >
-                  <IconBadge icon="bag-handle-outline" color={tint} size="sm" />
-                  <View className="min-w-0 flex-1">
-                    <AppText variant="heading" className="text-[15px]" numberOfLines={2}>
-                      {entry.name}
-                    </AppText>
-                    {entry.note ? (
-                      <AppText variant="caption" muted className="text-[12px]" numberOfLines={2}>
-                        {`${t.quickAddNotePrefix} ${entry.note}`}
-                      </AppText>
-                    ) : null}
-                    <AppText variant="caption" muted className="text-[12px]">
-                      {`${entry.quantity} ${unitLabel(entry.unit, undefined, language)} · ${categoryLabel}`}
-                    </AppText>
-                    <AppText
-                      variant="caption"
-                      className="mt-0.5 text-[11px]"
-                      style={{ color: hasPrice ? palette.success : palette.textMuted }}
-                    >
-                      {hasPrice ? t.quickAddWillAddEstimate : t.quickAddWillAdd}
-                    </AppText>
-                  </View>
-                  <View className="shrink-0 items-end gap-1">
-                    {hasPrice ? (
-                      <AppText variant="heading" style={{ writingDirection: 'ltr' }}>
-                        {formatMoney(entry.totalPriceMinor ?? 0, currency)}
-                      </AppText>
-                    ) : (
-                      <AppText variant="caption" muted>
-                        {t.quickAddNoPrice}
-                      </AppText>
-                    )}
-                    <View className="flex-row">
-                      <IconButton
-                        icon="pencil-outline"
-                        label={t.edit}
-                        size="sm"
-                        onPress={() => startEdit(index, entry)}
-                        testID={`quick-add-edit-${index}`}
-                      />
-                      <IconButton
-                        icon="trash-outline"
-                        label={t.remove}
-                        tone="danger"
-                        size="sm"
-                        onPress={() => removeEntry(index)}
-                        testID={`quick-add-remove-${index}`}
-                      />
-                    </View>
-                  </View>
-                </View>
+                  entry={entry}
+                  index={index}
+                  category={category}
+                  categoryLabel={categoryLabel}
+                  currency={currency}
+                  onEdit={() => startEdit(index, entry)}
+                  onRemove={() => removeEntry(index)}
+                />
               );
             })}
           </View>
