@@ -34,20 +34,23 @@ Verification levels:
    `homeShowSavings` / `homeShowZakat` / `homeShowTrend` / `homeShowCategory` /
    `homeShowDues` existed. The five sections themselves are plain conditionals
    in `home.tsx`.
-8. **Product note pictures:** pure helpers (file naming from a mime type or uri,
+8. **Pictures:** pure helpers (file naming from a mime type or uri,
    missing values, reading the pictures off a product), the repository rules (a
    picture is still on the note after a restart, the per-note limit, removing one
    picture, keeping the pictures when only the note text changes, deleting them
    with the product, refusing to delete a product that has history) and the
    exports (a backup round trip keeps the references, the CSV lists the files).
-   Picking, the camera permission and the file copy need a device: after
-   installing `expo-image-picker` the app needs a new development build, like
-   voice input. In that build add a picture, force-stop, reopen and confirm it is
-   still on the note, then delete the product and confirm the file is gone.
+   The product's single picture is covered as well: it survives a restart, a
+   replacement reports the previous file, and it is deleted with the product. A
+   list item's gallery survives a restart, stays off the catalogue product, and
+   goes with the item or with the whole list. Picking, the
+   camera permission and the file copy need a device: after installing
+   `expo-image-picker` the app needs a new development build, like voice input. In
+   that build add a picture from a list item, force-stop, reopen and confirm it is
+   still on the note, then delete the item and confirm the file is gone.
 
-Current recorded result: 58 suites / 423 tests passing, plus typecheck and lint
-passing, before the two note-picture suites were added
-(`src/utils/__tests__/noteImages.test.ts`,
-`src/features/products/__tests__/noteImages.test.ts`); CI records the new total.
-Real-device CSV sharing, restart persistence, native voice recognition and
-picture picking are not yet recorded as passing.
+Current recorded result with the picture work: 77 suites / 520 tests
+passing, `npx tsc --noEmit` and `npx expo lint` clean, and
+`npx expo export --platform web` builds. Real-device CSV sharing, restart
+persistence, native voice recognition and picture picking are not yet recorded as
+passing.

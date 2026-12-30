@@ -65,9 +65,17 @@ preferences to one JSON file (`family-expenses.backup`, version 1).
 
 ## Product note pictures
 
-A product's note is its text plus its pictures. The pictures are the only data
-this app keeps outside SQLite: each one is a file in `note-images/` inside the
-document directory, plus a row nested on the product that names it.
+Pictures are the only data this app keeps outside SQLite: each one is a file in
+`note-images/` inside the document directory, plus a reference stored with the
+record that owns it. Two records own pictures:
+
+- a catalogue product keeps **one picture** (`Product.imageFileName`), shown on
+  its card, on the product screen and on its row inside a list; it can be
+  replaced or removed;
+- a shopping-list item keeps a **gallery on its note**
+  (`ShoppingListItem.noteImages`), added from the item's edit screen. The item is
+  a separate record from the catalogue product, so the same product on two lists
+  can carry different notes and different pictures.
 
 - The picker's uri is temporary (Android clears it, iOS deletes it with the
   cache), so every picture is copied into the app's own folder before its row is
@@ -78,8 +86,12 @@ document directory, plus a row nested on the product that names it.
 - The copy happens first and the row second, and a refused row deletes the copy
   again. Removing a picture deletes the row first and the file second, so a file
   left behind is unused space rather than a note pointing at nothing.
-- Deleting a product removes its picture rows in the same transaction and the
-  files once that commit lands. Archiving a product keeps them.
+- Deleting a product removes its picture reference in the same transaction and
+  the file once that commit lands. Archiving a product keeps it. A list item's
+  pictures go with the item, and with the whole list when it is deleted.
+- A sweep at launch deletes any file in `note-images/` that no product or list
+  item points at any more, which covers a removed item, a deleted list and a copy
+  whose row was refused.
 - A missing file — a restored backup, cleared storage, a format the device cannot
   decode — keeps its row, and the screen shows a "picture missing" tile instead
   of a blank square. The note text is untouched and the user removes the entry

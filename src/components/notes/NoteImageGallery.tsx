@@ -8,10 +8,10 @@ import { IconButton } from '@/components/common/IconButton';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
 import { noteImageUri } from '@/services/local/noteImages';
-import type { ProductNoteImage } from '@/types';
+import type { NoteImage } from '@/types';
 
 interface NoteImageTileProps {
-  image: ProductNoteImage;
+  image: NoteImage;
   size: number;
   onPress?: () => void;
   onRemove?: (imageId: string) => void;
@@ -56,23 +56,24 @@ function NoteImageTile({ image, size, onPress, onRemove }: NoteImageTileProps) {
         )}
       </Pressable>
       {onRemove ? (
-        <View className="absolute right-0 top-0">
-          <IconButton
-            icon="close"
-            label={t.removeImage}
-            tone="danger"
-            size="sm"
-            onPress={() => onRemove(image.id)}
-            testID={`remove-note-image-${image.id}`}
-          />
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t.removeImage}
+          hitSlop={8}
+          onPress={() => onRemove(image.id)}
+          testID={`remove-note-image-${image.id}`}
+          className="absolute right-0.5 top-0.5 h-7 w-7 items-center justify-center rounded-full border active:opacity-70"
+          style={{ backgroundColor: palette.surface, borderColor: palette.danger }}
+        >
+          <Ionicons name="close" size={16} color={palette.danger} />
+        </Pressable>
       ) : null}
     </View>
   );
 }
 
 interface NoteImageGalleryProps {
-  images: readonly ProductNoteImage[];
+  images: readonly NoteImage[];
   size?: number;
   /** Tapping a picture opens it full screen; omit for a read-only row. */
   onPress?: (index: number) => void;
@@ -112,7 +113,7 @@ export function NoteImageGallery({
 }
 
 interface NoteImageViewerProps {
-  images: readonly ProductNoteImage[];
+  images: readonly NoteImage[];
   /** Index to show, or `null` when the viewer is closed. */
   index: number | null;
   onClose: () => void;
@@ -147,7 +148,7 @@ export function NoteImageViewer({ images, index, onClose }: NoteImageViewerProps
 }
 
 /** Keyed by picture id, so opening a different picture starts from a clean state. */
-function ViewerPicture({ image }: { image: ProductNoteImage }) {
+function ViewerPicture({ image }: { image: NoteImage }) {
   const t = useStrings();
   const { palette } = useAppTheme();
   const [missing, setMissing] = useState(false);

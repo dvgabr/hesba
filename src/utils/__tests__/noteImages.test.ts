@@ -7,6 +7,7 @@ import {
   noteImageExtension,
   noteImageFileName,
   noteImagesOf,
+  referencedNoteImageFiles,
 } from '@/utils/noteImages';
 
 const now = new Date('2026-12-01T10:30:00.000Z').getTime();
@@ -82,12 +83,30 @@ describe('note picture helpers', () => {
     expect(noteImageFileName('abc-123', 'jpg')).toBe('abc-123.jpg');
   });
 
-  it('reads pictures off a product, including one that has none', () => {
-    expect(noteImagesOf(product({ noteImages }))).toHaveLength(2);
-    expect(noteImagesOf(product())).toEqual([]);
+  it('reads pictures off a list item, including one that has none', () => {
+    expect(noteImagesOf({ noteImages })).toHaveLength(2);
+    expect(noteImagesOf({})).toEqual([]);
     expect(noteImagesOf(null)).toEqual([]);
     // A hand-edited store can hold anything; a bad value must not crash a screen.
-    expect(noteImagesOf({ noteImages: 'nope' } as unknown as Product)).toEqual([]);
+    expect(noteImagesOf({ noteImages: 'nope' } as unknown as { noteImages: never })).toEqual([]);
+  });
+
+  it('knows which files the stored rows still point at', () => {
+    const files = referencedNoteImageFiles({
+      products: [product({ imageFileName: 'product.jpg' }), product({})],
+      items: [
+        {
+          noteImages: [
+            { id: 'image-3', fileName: 'image-3.jpg', width: 1, height: 1, createdAt: now, createdBy: 'local-user' },
+          ],
+        },
+        {},
+      ],
+    });
+
+    expect([...files].sort()).toEqual(['image-3.jpg', 'product.jpg']);
+    // A file nobody references is garbage the startup sweep may delete.
+    expect(files.has('orphan.jpg')).toBe(false);
   });
 
   it('keeps a note to a handful of pictures', () => {
@@ -97,27 +116,58 @@ describe('note picture helpers', () => {
 });
 
 describe('note pictures in the exports', () => {
-  it('carries the references through a backup round trip', () => {
-    const payload = buildBackup(data([product({ noteImages })]), {
+  it('carries the product picture and the item pictures through a backup round trip', () => {
+    const source = data([product({ imageFileName: 'product.jpg' })]);
+    source.items.push({
+      id: 'item-1',
+      householdId: 'local-household',
+      listId: 'list-1',
+      productNameSnapshot: 'Rice',
+      quantity: 1,
+      unit: 'kg',
+      categoryId: 'groceries',
+      notes: 'The big bag',
+      noteImages,
+      status: 'pending',
+      addedBy: 'local-user',
+      addedAt: now,
+      updatedAt: now,
+      updatedBy: 'local-user',
+    });
+
+    const restored = parseBackup(JSON.stringify(buildBackup(source, {
       displayName: 'Ahmed',
       preferences,
-    }, now);
-    const restored = parseBackup(JSON.stringify(payload));
+    }, now)));
 
-    expect(restored.data.products[0]?.noteImages).toHaveLength(2);
-    expect(restored.data.products[0]?.noteImages?.[0]?.fileName).toBe('image-1.jpg');
+    expect(restored.data.products[0]?.imageFileName).toBe('product.jpg');
+    expect(restored.data.items[0]?.noteImages).toHaveLength(2);
+    expect(restored.data.items[0]?.noteImages?.[0]?.fileName).toBe('image-1.jpg');
   });
 
   it('drops a picture row a hand-edited backup left incomplete', () => {
-    const payload = buildBackup(data([product({ noteImages })]), {
-      displayName: 'Ahmed',
-      preferences,
-    }, now);
+    const source = data([]);
+    source.items.push({
+      id: 'item-1',
+      householdId: 'local-household',
+      listId: 'list-1',
+      productNameSnapshot: 'Rice',
+      quantity: 1,
+      unit: 'kg',
+      categoryId: 'groceries',
+      noteImages,
+      status: 'pending',
+      addedBy: 'local-user',
+      addedAt: now,
+      updatedAt: now,
+      updatedBy: 'local-user',
+    });
+    const payload = buildBackup(source, { displayName: 'Ahmed', preferences }, now);
     const broken = {
       ...payload,
       data: {
         ...payload.data,
-        products: [{ ...payload.data.products[0]!, noteImages: [{ id: 'image-1' }] }],
+        items: [{ ...payload.data.items[0]!, noteImages: [{ id: 'image-1' }] }],
       },
     };
 
@@ -125,10 +175,27 @@ describe('note pictures in the exports', () => {
   });
 
   it('lists the picture files in the CSV report next to the note text', () => {
-    const csv = buildAllDataCsv(data([product({ notes: 'Cheapest at the corner shop', noteImages })]), 'Ahmed', now);
+    const source = data([product({ notes: 'Cheapest at the corner shop', imageFileName: 'product.jpg' })]);
+    source.items.push({
+      id: 'item-1',
+      householdId: 'local-household',
+      listId: 'list-1',
+      productNameSnapshot: 'Rice',
+      quantity: 1,
+      unit: 'kg',
+      categoryId: 'groceries',
+      noteImages,
+      status: 'pending',
+      addedBy: 'local-user',
+      addedAt: now,
+      updatedAt: now,
+      updatedBy: 'local-user',
+    });
+    const csv = buildAllDataCsv(source, 'Ahmed', now);
 
     expect(csv).toContain('"noteImages"');
     expect(csv).toContain('"image-1.jpg|image-2.png"');
+    expect(csv).toContain('"product.jpg"');
     expect(csv).toContain('"Cheapest at the corner shop"');
   });
 });

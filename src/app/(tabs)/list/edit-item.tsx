@@ -10,11 +10,13 @@ import {
   StatePanel,
 } from '@/components/common';
 import { ItemForm } from '@/components/shopping';
+import { NoteImagesEditor } from '@/components/notes/NoteImagesEditor';
 import { useCategories } from '@/features/categories/useCategories';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
 import { updateListItem } from '@/features/shopping-lists/repository';
 import { useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
+import { noteImagesOf } from '@/utils/noteImages';
 import { paramValue } from '@/utils/params';
 import { goBackTo } from '@/utils/navigation';
 import type { ItemFormValues } from '@/utils/validation';
@@ -106,6 +108,12 @@ export default function EditItemScreen() {
         error={error}
         onSubmit={(values) => void submit(values)}
         onCancel={() => goBackTo({ pathname: '/list/[id]', params: { id: listId } })}
+        noteImages={
+          <NoteImagesEditor
+            target={{ id: item.id, listId }}
+            images={noteImagesOf(item)}
+          />
+        }
       />
     </Screen>
   );

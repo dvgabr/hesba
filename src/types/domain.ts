@@ -133,6 +133,8 @@ export interface ShoppingListItem {
   customUnit?: string;
   categoryId: string;
   notes?: string;
+  /** Pictures that belong to this item's note, added from the list itself. */
+  noteImages?: NoteImage[];
   status: ItemStatus;
   addedBy: string;
   addedAt: number;
@@ -191,19 +193,25 @@ export interface Product {
   isFavorite?: boolean;
   /** Free-text note about the product itself (brand, where it is cheapest, size to buy). */
   notes?: string;
-  /** Pictures that belong to the note; the files live in the app's own folder. */
-  noteImages?: ProductNoteImage[];
+  /**
+   * The product's one picture, as a file name inside the app's pictures folder.
+   * Shown on the catalogue card, on the product screen and on the item row in a
+   * list. `imageUrl` stays reserved for a link to a picture elsewhere; nothing
+   * writes it today.
+   */
+  imageFileName?: string;
 }
 
 /**
- * One picture attached to a product's note.
+ * One picture attached to a shopping-list item's note. A catalogue product has
+ * a single picture of its own (`Product.imageFileName`) instead of a gallery.
  *
  * Only the file *name* is stored, never an absolute path: on iOS the app's
  * container moves between installs and updates, so a saved `file:///…` uri would
  * point at a file that no longer exists. The folder is resolved from
  * `Paths.document` every time the picture is read.
  */
-export interface ProductNoteImage {
+export interface NoteImage {
   id: string;
   /** File name inside the note-pictures folder of the app's document directory. */
   fileName: string;

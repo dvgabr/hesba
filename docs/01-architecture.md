@@ -12,7 +12,7 @@
 | Forms | React Hook Form + Zod | Validation schemas shared by form UI and domain boundaries. |
 | Charts | `react-native-svg` line/donut, native views for bars | Explicit pixel dimensions make charts render reliably on native and web; no extra native module. |
 | Icons | `@expo/vector-icons` (Ionicons for tabs, Material Community Icons for categories) | SDK-compatible vector icons stay sharp at every density and support theme colors. |
-| Note pictures | `expo-image-picker` for the picker; the picture is copied into `note-images/` under the document directory and its row is nested on the product | The picker's uri is temporary, so the copy is what makes a note's picture survive a restart; nesting the row keeps the note written, refused and deleted as one record. |
+| Pictures | `expo-image-picker` for the picker; files are copied into `note-images/` under the document directory. A catalogue product keeps one picture (`imageFileName`); a shopping-list item keeps a gallery on its note (`noteImages`) | The picker's uri is temporary, so the copy is what makes a picture survive a restart. One product picture serves the card, the product screen and the list row; the item's pictures belong to that list, so the same product on two lists can carry different notes. |
 | Categories | Full local CRUD in Settings → Manage categories | Users can rename, recolor and change icons; deletion is blocked while a category is referenced. |
 | Language | English and Arabic, switched at runtime | Strings live in `src/localization`, layout direction is set once at the root, and product/category names stay free text in any script. |
 | Currency | Integer minor units (piasters) | Avoids floating-point drift; EGP is the default display currency. |

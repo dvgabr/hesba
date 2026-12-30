@@ -4,43 +4,41 @@ import { View } from 'react-native';
 
 import { NoteImageGallery } from './NoteImageGallery';
 import { ActionSheet } from '@/components/common/ActionSheet';
-import { Alert } from '@/components/common/Alert';
+import { ConfirmSheet } from '@/components/common/ConfirmSheet';
 import { AppText } from '@/components/common/AppText';
 import { PrimaryButton } from '@/components/common/PrimaryButton';
-import { useProductNoteImages, type NoteImageSource } from '@/features/products/useProductNoteImages';
+import { useNoteImages, type NoteImageSource, type NoteImageTarget } from '@/features/notes/useNoteImages';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
 import { MAX_NOTE_IMAGES } from '@/utils/noteImages';
-import type { ProductNoteImage } from '@/types';
+import type { NoteImage } from '@/types';
 
 interface NoteImagesEditorProps {
-  productId: string;
-  images: readonly ProductNoteImage[];
+  /** The list item whose note these pictures belong to. */
+  target: NoteImageTarget;
+  images: readonly NoteImage[];
 }
 
 /**
- * Pictures for a product's note, added and removed from the product form.
+ * Pictures for a note, added and removed from the form that edits it.
  *
  * A picture is written the moment it is picked rather than waiting for Save:
  * the copy and its row are already durable, so a picture is never a draft that
  * a restart, a crash or an abandoned form could lose. The note's text keeps
  * saving with the form, and the caption says so.
  */
-export function NoteImagesEditor({ productId, images }: NoteImagesEditorProps) {
+export function NoteImagesEditor({ target, images }: NoteImagesEditorProps) {
   const t = useStrings();
   const { palette } = useAppTheme();
-  const { add, remove, busy, error, available } = useProductNoteImages(productId, images.length);
+  const { add, remove, busy, error, available } = useNoteImages(target, images.length);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [pendingRemoval, setPendingRemoval] = useState<string | null>(null);
 
   const atLimit = images.length >= MAX_NOTE_IMAGES;
   const limitMessage = t.imageLimitReached.replace('{count}', String(MAX_NOTE_IMAGES));
 
-  const askRemove = (imageId: string) => {
-    Alert.alert(t.removeImage, t.confirmRemoveImage, [
-      { text: t.cancel, style: 'cancel' },
-      { text: t.removeImage, style: 'destructive', onPress: () => void remove(imageId) },
-    ]);
-  };
+  // The × only asks; the removal happens from the app's own confirmation sheet.
+  const askRemove = (imageId: string) => setPendingRemoval(imageId);
 
   const pick = (source: NoteImageSource) => {
     void add(source);
@@ -86,6 +84,18 @@ export function NoteImagesEditor({ productId, images }: NoteImagesEditorProps) {
           {error}
         </AppText>
       ) : null}
+
+      <ConfirmSheet
+        visible={pendingRemoval !== null}
+        title={t.removeImage}
+        message={t.confirmRemoveImage}
+        confirmLabel={t.removeImage}
+        onClose={() => setPendingRemoval(null)}
+        onConfirm={() => {
+          if (pendingRemoval) void remove(pendingRemoval);
+        }}
+        testID="confirm-remove-note-image"
+      />
 
       <ActionSheet
         visible={sheetOpen}

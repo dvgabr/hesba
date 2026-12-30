@@ -57,3 +57,25 @@ export function deleteNoteImageFiles(fileNames: readonly string[]): void {
     }
   }
 }
+
+/**
+ * Deletes pictures in the folder that no stored row points at any more. Run at
+ * startup: a file whose row went away with a product, a list item or a whole
+ * list would otherwise sit on the device for ever.
+ */
+export function pruneNoteImageFiles(referenced: ReadonlySet<string>): void {
+  const directory = noteImageDirectory();
+  try {
+    if (!directory.exists) return;
+    for (const entry of directory.list()) {
+      if (referenced.has(entry.name)) continue;
+      try {
+        (entry as File).delete();
+      } catch {
+        // A file the system already removed needs no second delete.
+      }
+    }
+  } catch {
+    // An unreadable folder leaves the pictures alone; the next launch retries.
+  }
+}

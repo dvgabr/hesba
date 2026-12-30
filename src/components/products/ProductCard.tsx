@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
 import { AppText, Card, CategoryIcon } from '@/components/common';
+import { ProductImage } from './ProductImage';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { categoryName } from '@/features/categories/repository';
@@ -49,7 +50,13 @@ export const ProductCard = memo(function ProductCard({
           disabled={!onPress}
           className="min-w-0 flex-1 flex-row items-start gap-3 active:opacity-70"
         >
-          {category ? (
+          {product.imageFileName ? (
+            <ProductImage
+              fileName={product.imageFileName}
+              size={40}
+              testID={`product-image-${product.id}`}
+            />
+          ) : category ? (
             <CategoryIcon icon={category.icon} color={category.color} size={40} />
           ) : (
             <View

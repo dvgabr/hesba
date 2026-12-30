@@ -4,6 +4,8 @@ import { View } from 'react-native';
 
 import { AppText, Card, CategoryIcon, IconButton } from '@/components/common';
 import { StatusChip } from './StatusChip';
+import { NoteImageGallery } from '@/components/notes/NoteImageGallery';
+import { ProductImage } from '@/components/products/ProductImage';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import type { Category, Product, ShoppingListItem } from '@/types';
@@ -12,6 +14,7 @@ import { productDisplayName } from '@/features/products/productMatching';
 import { unitLabel } from '@/constants/units';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
+import { noteImagesOf } from '@/utils/noteImages';
 import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
 
@@ -82,7 +85,13 @@ export const ShoppingListItemRow = memo(function ShoppingListItemRow({
       onPress={rowPress}
     >
       <View className="flex-row items-start gap-3">
-        {category ? (
+        {product?.imageFileName ? (
+          <ProductImage
+            fileName={product.imageFileName}
+            size={38}
+            testID={`shopping-item-product-image-${item.id}`}
+          />
+        ) : category ? (
           <CategoryIcon icon={category.icon} color={category.color} size={38} />
         ) : (
           <View
@@ -113,6 +122,15 @@ export const ShoppingListItemRow = memo(function ShoppingListItemRow({
             <AppText variant="caption" muted className="mt-1.5" numberOfLines={2}>
               {item.notes}
             </AppText>
+          ) : null}
+          {noteImagesOf(item).length > 0 ? (
+            <View className="mt-2">
+              <NoteImageGallery
+                images={noteImagesOf(item)}
+                size={56}
+                testID={`shopping-item-note-images-${item.id}`}
+              />
+            </View>
           ) : null}
         </View>
         <StatusChip status={item.status} />

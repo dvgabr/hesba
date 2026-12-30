@@ -81,6 +81,20 @@ const shoppingListSchema = z.object({
   templateNextDate: isoDate(40).optional(),
 });
 
+/**
+ * A picture attached to a shopping-list item's note. Only the reference travels in the
+ * backup: the file itself lives in the app's document directory, which a JSON
+ * backup does not carry (same rule as the CSV export).
+ */
+const noteImageSchema = z.object({
+  id,
+  fileName: text(200).min(1),
+  width: quantity,
+  height: quantity,
+  createdAt: stamp,
+  createdBy: id,
+});
+
 const shoppingListItemSchema = z.object({
   id,
   householdId: id,
@@ -105,6 +119,7 @@ const shoppingListItemSchema = z.object({
   purchasedBy: id.optional(),
   purchasedAt: stamp.optional(),
   storeName: text(120).optional(),
+  noteImages: z.array(noteImageSchema).max(50).optional(),
 });
 
 const categorySchema = z.object({
@@ -120,20 +135,6 @@ const categorySchema = z.object({
   monthlyBudgetMinor: money.positive().optional(),
   createdAt: stamp,
   updatedAt: stamp,
-});
-
-/**
- * A picture attached to a product's note. Only the reference travels in the
- * backup: the file itself lives in the app's document directory, which a JSON
- * backup does not carry (same rule as the CSV export).
- */
-const noteImageSchema = z.object({
-  id,
-  fileName: text(200).min(1),
-  width: quantity,
-  height: quantity,
-  createdAt: stamp,
-  createdBy: id,
 });
 
 const productSchema = z.object({
@@ -156,7 +157,7 @@ const productSchema = z.object({
   purchaseCount: z.number().int().nonnegative(),
   isFavorite: z.boolean().optional(),
   notes: text(2000).optional(),
-  noteImages: z.array(noteImageSchema).max(50).optional(),
+  imageFileName: text(200).optional(),
 });
 
 const purchaseSchema = z.object({

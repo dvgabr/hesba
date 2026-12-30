@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,6 +19,8 @@ interface ItemFormProps {
   error: string | null;
   onSubmit: (values: ItemFormValues) => void;
   onCancel: () => void;
+  /** Pictures of the item's note, shown under the note field while editing. */
+  noteImages?: ReactNode;
 }
 
 const fieldLabelClass = 'mb-2 font-medium';
@@ -31,6 +33,7 @@ export function ItemForm({
   error,
   onSubmit,
   onCancel,
+  noteImages,
 }: ItemFormProps) {
   const t = useStrings();
   const fieldError = useFieldError();
@@ -132,6 +135,7 @@ export function ItemForm({
           containerClassName="mb-0"
           testID="notes-input"
         />
+        {noteImages}
       </Card>
 
       {error ? (

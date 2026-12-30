@@ -1,3 +1,3 @@
-export * from './NoteImageGallery';
-export * from './NoteImagesEditor';
 export * from './ProductCard';
+export * from './ProductImage';
+export * from './ProductImageEditor';

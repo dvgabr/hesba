@@ -94,11 +94,13 @@ export function buildAllDataCsv(
 
   lines.push(...section('shoppingListItems', [
     'id', 'householdId', 'listId', 'productId', 'productName', 'quantity', 'unit', 'customUnit',
-    'categoryId', 'notes', 'status', 'addedBy', 'addedAt', 'updatedAt', 'updatedBy', 'purchaseId',
-    'actualQuantity', 'actualPrice', 'actualUnitPrice', 'purchasedBy', 'purchasedAt', 'storeName',
+    'categoryId', 'notes', 'noteImages', 'status', 'addedBy', 'addedAt', 'updatedAt', 'updatedBy',
+    'purchaseId', 'actualQuantity', 'actualPrice', 'actualUnitPrice', 'purchasedBy', 'purchasedAt',
+    'storeName',
   ], data.items.map((item) => [
     item.id, item.householdId, item.listId, item.productId, item.productNameSnapshot,
-    item.quantity, item.unit, item.customUnit, item.categoryId, item.notes, item.status,
+    item.quantity, item.unit, item.customUnit, item.categoryId, item.notes,
+    noteImagesOf(item).map((image) => image.fileName).join('|'), item.status,
     item.addedBy, localStamp(item.addedAt), localStamp(item.updatedAt), item.updatedBy, item.purchaseId,
     item.actualQuantity, money(item.actualPriceMinor), money(item.actualUnitPriceMinor),
     item.purchasedBy, localStamp(item.purchasedAt), item.storeName,
@@ -107,14 +109,14 @@ export function buildAllDataCsv(
   lines.push(...section('products', [
     'id', 'householdId', 'name', 'nameEn', 'nameAr', 'normalizedNames', 'categoryId',
     'defaultUnit', 'customUnit', 'imageUrl', 'lastKnownPrice', 'lastPurchasedAt', 'createdBy',
-    'createdAt', 'updatedAt', 'isActive', 'purchaseCount', 'isFavorite', 'notes', 'noteImages',
+    'createdAt', 'updatedAt', 'isActive', 'purchaseCount', 'isFavorite', 'notes', 'imageFileName',
   ], data.products.map((product) => [
     product.id, product.householdId, product.name, product.nameEn, product.nameAr,
     product.normalizedNames.join('|'), product.categoryId, product.defaultUnit,
     product.customUnit, product.imageUrl, money(product.lastKnownPriceMinor),
     localStamp(product.lastPurchasedAt), product.createdBy, localStamp(product.createdAt),
     localStamp(product.updatedAt), product.isActive, product.purchaseCount, product.isFavorite,
-    product.notes, noteImagesOf(product).map((image) => image.fileName).join('|'),
+    product.notes, product.imageFileName,
   ])));
 
   lines.push(...section('purchases', [

@@ -51,7 +51,11 @@ async function seed() {
 describe('deleteProduct', () => {
   it('deletes an unused product', async () => {
     const { productId } = await seed();
-    await expect(deleteProduct(H, U, productId)).resolves.toEqual({ removedRows: 0 });
+    // No picture on this product, so nothing extra comes back with the delete.
+    await expect(deleteProduct(H, U, productId)).resolves.toEqual({
+      removedRows: 0,
+      removedProductImage: null,
+    });
     const data = await readLocalData();
     expect(data.products.find((p) => p.id === productId)).toBeUndefined();
     expect(data.activityLogs[0]).toMatchObject({ action: 'product_deleted', entityId: productId });
@@ -62,7 +66,10 @@ describe('deleteProduct', () => {
     await addRow();
     await addRow();
     expect(selectProductDependents(await readLocalData(), productId).pendingRows).toBe(2);
-    await expect(deleteProduct(H, U, productId)).resolves.toEqual({ removedRows: 2 });
+    await expect(deleteProduct(H, U, productId)).resolves.toEqual({
+      removedRows: 2,
+      removedProductImage: null,
+    });
     const data = await readLocalData();
     expect(data.items.filter((row) => row.listId === listId)).toHaveLength(0);
     const list = data.shoppingLists.find((l) => l.id === listId)!;

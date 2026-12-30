@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, usePathname } from 'expo-router';
@@ -16,7 +16,7 @@ import {
   TextField,
 } from '@/components/common';
 import { CategoryPicker, UnitPicker } from '@/components/shopping';
-import { NoteImagesEditor } from '@/components/products/NoteImagesEditor';
+import { ProductImageEditor } from '@/components/products/ProductImageEditor';
 import { useCategories } from '@/features/categories/useCategories';
 import { updateProduct } from '@/features/products/repository';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -27,7 +27,6 @@ import { friendlyError } from '@/services/errors';
 import { useSessionStore } from '@/store/session';
 import { fromMinor } from '@/utils/money';
 import { goBackTo } from '@/utils/navigation';
-import { noteImagesOf } from '@/utils/noteImages';
 import { paramValue } from '@/utils/params';
 import {
   productEditFormSchema,
@@ -63,7 +62,6 @@ export default function EditProductScreen() {
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const noteImages = useMemo(() => noteImagesOf(product), [product]);
 
   const form = useForm<ProductEditFormInput, unknown, ProductEditFormValues>({
     resolver: zodResolver(productEditFormSchema),
@@ -246,6 +244,13 @@ export default function EditProductScreen() {
       </Card>
 
       <Card className="mb-4">
+        <AppText variant="caption" className="mb-2 font-medium">
+          {t.productImage}
+        </AppText>
+        <ProductImageEditor productId={product.id} fileName={product.imageFileName} />
+      </Card>
+
+      <Card className="mb-4">
         <TextField
           label={`${t.productNotes} (${t.optional})`}
           value={notes}
@@ -256,7 +261,7 @@ export default function EditProductScreen() {
           containerClassName="mb-0"
           testID="product-notes-input"
         />
-        <NoteImagesEditor productId={product.id} images={noteImages} />
+
       </Card>
 
       {error ? (

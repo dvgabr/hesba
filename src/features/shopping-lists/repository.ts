@@ -1,12 +1,14 @@
 import type {
   ItemStatus,
   ListStatus,
+  NoteImage,
   Product,
   ShoppingList,
   ShoppingListItem,
   TemplateRepeat,
 } from '@/types';
 import { AppError, toAppError } from '@/services/errors';
+import { MAX_NOTE_IMAGES } from '@/utils/noteImages';
 import {
   LOCAL_HOUSEHOLD_ID,
   logActivity,
@@ -405,6 +407,66 @@ export async function updateListItem(
     }, ['items', 'shoppingLists', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to update the product');
+  }
+}
+
+/**
+ * Attaches one already-saved picture to a list item's note.
+ *
+ * The picture belongs to the item, not to the catalogue product: the same
+ * product can sit on two lists with different notes and different pictures, and
+ * deleting the item (or the list) takes its pictures with it. The file is copied
+ * into the app's folder first, so this only stores the row.
+ */
+export async function addItemNoteImage(
+  _householdId: string,
+  listId: string,
+  itemId: string,
+  uid: string,
+  image: Omit<NoteImage, 'createdBy'>,
+): Promise<NoteImage> {
+  try {
+    return await mutateLocalData((data) => {
+      const item = data.items.find((entry) => entry.id === itemId && entry.listId === listId);
+      if (!item) throw new AppError('item/missing', 'This product no longer exists.');
+      assertItemEditable(item.status as ItemStatus);
+      const rows = item.noteImages ?? [];
+      if (rows.length >= MAX_NOTE_IMAGES) {
+        throw new AppError('item/note-images', `A note holds up to ${MAX_NOTE_IMAGES} pictures.`);
+      }
+      const row: NoteImage = { ...image, createdBy: uid };
+      item.noteImages = [...rows, row];
+      item.updatedAt = Date.now();
+      item.updatedBy = uid;
+      return row;
+    }, ['items']);
+  } catch (error) {
+    throw toAppError(error, 'Unable to save the picture');
+  }
+}
+
+/** Drops one picture from a list item's note and returns it, so its file can go. */
+export async function removeItemNoteImage(
+  _householdId: string,
+  listId: string,
+  itemId: string,
+  imageId: string,
+): Promise<NoteImage | null> {
+  try {
+    let removed: NoteImage | null = null;
+    await mutateLocalData((data) => {
+      const item = data.items.find((entry) => entry.id === itemId && entry.listId === listId);
+      if (!item) throw new AppError('item/missing', 'This product no longer exists.');
+      const rows = item.noteImages ?? [];
+      const row = rows.find((image) => image.id === imageId);
+      if (!row) return;
+      removed = row;
+      item.noteImages = rows.filter((image) => image.id !== imageId);
+      item.updatedAt = Date.now();
+    }, ['items']);
+    return removed;
+  } catch (error) {
+    throw toAppError(error, 'Unable to remove the picture');
   }
 }
 
