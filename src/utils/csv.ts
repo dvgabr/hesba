@@ -2,6 +2,7 @@ import type { LocalData } from '@/services/local/db';
 import type { AppSettings } from '@/types';
 import { dueSummary } from './dues';
 import { fromMinor } from './money';
+import { noteImagesOf } from './noteImages';
 
 type CsvValue = string | number | boolean | null | undefined;
 
@@ -106,13 +107,14 @@ export function buildAllDataCsv(
   lines.push(...section('products', [
     'id', 'householdId', 'name', 'nameEn', 'nameAr', 'normalizedNames', 'categoryId',
     'defaultUnit', 'customUnit', 'imageUrl', 'lastKnownPrice', 'lastPurchasedAt', 'createdBy',
-    'createdAt', 'updatedAt', 'isActive', 'purchaseCount', 'isFavorite',
+    'createdAt', 'updatedAt', 'isActive', 'purchaseCount', 'isFavorite', 'notes', 'noteImages',
   ], data.products.map((product) => [
     product.id, product.householdId, product.name, product.nameEn, product.nameAr,
     product.normalizedNames.join('|'), product.categoryId, product.defaultUnit,
     product.customUnit, product.imageUrl, money(product.lastKnownPriceMinor),
     localStamp(product.lastPurchasedAt), product.createdBy, localStamp(product.createdAt),
     localStamp(product.updatedAt), product.isActive, product.purchaseCount, product.isFavorite,
+    product.notes, noteImagesOf(product).map((image) => image.fileName).join('|'),
   ])));
 
   lines.push(...section('purchases', [

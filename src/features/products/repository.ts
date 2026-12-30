@@ -1,4 +1,4 @@
-import type { Product } from '@/types';
+import type { Product, ProductNoteImage } from '@/types';
 import { AppError, toAppError } from '@/services/errors';
 import {
   LOCAL_HOUSEHOLD_ID,
@@ -9,6 +9,7 @@ import {
   watchLocalRows,
   type LocalData,
 } from '@/services/local/db';
+import { MAX_NOTE_IMAGES } from '@/utils/noteImages';
 import { normalizeText } from '@/utils/search';
 import { compareText } from './productMatching';
 import { createId } from '@/utils/id';
@@ -283,6 +284,70 @@ export interface ProductDependents {
   pendingRows: number;
 }
 
+/**
+ * Attaches one already-saved picture to a product's note.
+ *
+ * The file is copied into the app's own folder before this runs (see
+ * `services/local/noteImages`), so this only stores the row. The row is what
+ * makes the picture part of the note: it is written to SQLite with the product,
+ * so it is still there after a restart, and it keeps the note's text and its
+ * pictures in one record that is saved or refused together.
+ */
+export async function addProductNoteImage(
+  _householdId: string,
+  uid: string,
+  productId: string,
+  image: Omit<ProductNoteImage, 'createdBy'>,
+): Promise<ProductNoteImage> {
+  try {
+    return await mutateLocalData((data) => {
+      const product = data.products.find((row) => row.id === productId);
+      if (!product) throw new AppError('product/missing', 'This product no longer exists.');
+      const rows = product.noteImages ?? [];
+      if (rows.length >= MAX_NOTE_IMAGES) {
+        throw new AppError(
+          'product/note-images',
+          `A note holds up to ${MAX_NOTE_IMAGES} pictures.`,
+        );
+      }
+      const row: ProductNoteImage = { ...image, createdBy: uid };
+      product.noteImages = [...rows, row];
+      product.updatedAt = Date.now();
+      return row;
+    }, ['products']);
+  } catch (error) {
+    throw toAppError(error, 'Unable to save the picture');
+  }
+}
+
+/**
+ * Drops one picture from a product's note and returns the removed row, so the
+ * caller can delete its file. A picture that is already gone is not an error:
+ * two screens removing the same one must not fail the second time.
+ */
+export async function removeProductNoteImage(
+  _householdId: string,
+  productId: string,
+  imageId: string,
+): Promise<ProductNoteImage | null> {
+  try {
+    let removed: ProductNoteImage | null = null;
+    await mutateLocalData((data) => {
+      const product = data.products.find((row) => row.id === productId);
+      if (!product) throw new AppError('product/missing', 'This product no longer exists.');
+      const rows = product.noteImages ?? [];
+      const row = rows.find((image) => image.id === imageId);
+      if (!row) return;
+      removed = row;
+      product.noteImages = rows.filter((image) => image.id !== imageId);
+      product.updatedAt = Date.now();
+    }, ['products']);
+    return removed;
+  } catch (error) {
+    throw toAppError(error, 'Unable to remove the picture');
+  }
+}
+
 export function selectProductDependents(data: LocalData, productId: string): ProductDependents {
   const rows = data.items.filter((item) => item.productId === productId);
   return {
@@ -300,12 +365,18 @@ export function selectProductDependents(data: LocalData, productId: string): Pro
  * instead. A product that only sits on open list rows is removed together with
  * those rows (they are plans, not history) and the lists are re-totalled.
  * Every check runs before the first change, so a refusal changes nothing.
+ *
+ * The pictures attached to the note go with it. Their rows are removed here, in
+ * the same transaction as the product, and the file names come back so the
+ * caller can delete the files themselves once the row is really gone: the
+ * filesystem cannot join a database transaction, so deleting a file first could
+ * leave a note that points at nothing if the write then failed.
  */
 export async function deleteProduct(
   _householdId: string,
   _uid: string,
   productId: string,
-): Promise<{ removedRows: number }> {
+): Promise<DeleteProductResult> {
   try {
     return await mutateLocalData((data) => {
       const product = data.products.find((row) => row.id === productId);
@@ -322,6 +393,7 @@ export async function deleteProduct(
       for (const item of data.items) {
         if (item.productId === productId) touchedLists.add(item.listId);
       }
+      const removedNoteImages = product.noteImages ?? [];
       data.items = data.items.filter((item) => item.productId !== productId);
       data.purchaseIntents = data.purchaseIntents.filter((intent) => intent.productId !== productId);
       data.products = data.products.filter((row) => row.id !== productId);
@@ -334,12 +406,20 @@ export async function deleteProduct(
       logActivity(data, 'product_deleted', 'product', productId, {
         name: product.name,
         removedRows: dependents.pendingRows,
+        removedNoteImages: removedNoteImages.length,
       });
-      return { removedRows: dependents.pendingRows };
+      return { removedRows: dependents.pendingRows, removedNoteImages };
     }, ['products', 'items', 'purchaseIntents', 'shoppingLists', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to delete the product');
   }
+}
+
+export interface DeleteProductResult {
+  /** Open list rows that went with the product. */
+  removedRows: number;
+  /** Pictures whose files the caller should delete now that the row is gone. */
+  removedNoteImages: ProductNoteImage[];
 }
 
 /** Hides a product from search and new lists while keeping every record that uses it. */

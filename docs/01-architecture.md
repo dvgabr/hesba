@@ -12,6 +12,7 @@
 | Forms | React Hook Form + Zod | Validation schemas shared by form UI and domain boundaries. |
 | Charts | `react-native-svg` line/donut, native views for bars | Explicit pixel dimensions make charts render reliably on native and web; no extra native module. |
 | Icons | `@expo/vector-icons` (Ionicons for tabs, Material Community Icons for categories) | SDK-compatible vector icons stay sharp at every density and support theme colors. |
+| Note pictures | `expo-image-picker` for the picker; the picture is copied into `note-images/` under the document directory and its row is nested on the product | The picker's uri is temporary, so the copy is what makes a note's picture survive a restart; nesting the row keeps the note written, refused and deleted as one record. |
 | Categories | Full local CRUD in Settings → Manage categories | Users can rename, recolor and change icons; deletion is blocked while a category is referenced. |
 | Language | English and Arabic, switched at runtime | Strings live in `src/localization`, layout direction is set once at the root, and product/category names stay free text in any script. |
 | Currency | Integer minor units (piasters) | Avoids floating-point drift; EGP is the default display currency. |

@@ -76,6 +76,13 @@
         {
           "color": "#187A5B"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Hesba to add a picture to a product note.",
+          "cameraPermission": "Allow Hesba to take a picture for a product note."
+        }
       ]
     ],
     "extra": {

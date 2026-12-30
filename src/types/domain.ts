@@ -191,6 +191,27 @@ export interface Product {
   isFavorite?: boolean;
   /** Free-text note about the product itself (brand, where it is cheapest, size to buy). */
   notes?: string;
+  /** Pictures that belong to the note; the files live in the app's own folder. */
+  noteImages?: ProductNoteImage[];
+}
+
+/**
+ * One picture attached to a product's note.
+ *
+ * Only the file *name* is stored, never an absolute path: on iOS the app's
+ * container moves between installs and updates, so a saved `file:///…` uri would
+ * point at a file that no longer exists. The folder is resolved from
+ * `Paths.document` every time the picture is read.
+ */
+export interface ProductNoteImage {
+  id: string;
+  /** File name inside the note-pictures folder of the app's document directory. */
+  fileName: string;
+  /** Pixel size when it was added; 0 when the picker did not report one. */
+  width: number;
+  height: number;
+  createdAt: number;
+  createdBy: string;
 }
 
 export interface Purchase {

@@ -12,7 +12,7 @@ unit string so `2 kg` and `2 bottles` remain distinct.
 | `categories` | Id/color/icon plus one free-text name |
 | `shoppingLists` | List metadata, status, cached item counts and totals |
 | `items` | Requested product snapshot, quantity/unit, category and purchase result |
-| `products` | Reusable catalog with normalized names for search |
+| `products` | Reusable catalog with normalized names for search, the note text and the note's picture rows |
 | `purchases` | Immutable purchase history and expense facts |
 | `purchaseIntents` | Idempotent local record of a finalization attempt |
 | `savings` | Cash, foreign-currency and gold holdings with a recorded cost basis |
@@ -25,6 +25,7 @@ Defined in `src/types/domain.ts` (single source of truth):
 
 - `ShoppingList`, `ShoppingListItem`, `ItemStatus`, `ListStatus`
 - `Product`, `Category`, `QuantityUnit`
+- `ProductNoteImage` (a picture on a product's note)
 - `Purchase`, `PurchaseIntent`, `PurchaseOutcome`
 - `SavingsAsset`, `SavingsKind`
 - `Due`, `DuePayment`, `DueType`, `DueCategory`
@@ -50,3 +51,13 @@ user typed.
 8. Due payments are nested inside the due record so a payment and its balance
    update stay atomic. Payments cannot exceed the remaining balance, and a due
    amount cannot be lowered below what has already been collected.
+9. A product's note is its text plus its pictures. The pictures are nested rows
+   on the product (`noteImages`), so the note is written, refused and deleted as
+   one record: a picture is never saved while the note that holds it is not.
+10. A picture row stores the file *name* inside `note-images/`, never an absolute
+    path, because the document directory moves between installs on iOS. The uri
+    is resolved from `Paths.document` every time the picture is drawn.
+11. A picture whose file is missing keeps its row. The screen shows it as
+    missing instead of silently dropping it, so the user decides whether to
+    remove the entry; deleting a product deletes its picture rows in the same
+    transaction and the files only after that commit.

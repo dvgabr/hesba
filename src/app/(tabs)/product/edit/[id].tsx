@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, usePathname } from 'expo-router';
@@ -16,6 +16,7 @@ import {
   TextField,
 } from '@/components/common';
 import { CategoryPicker, UnitPicker } from '@/components/shopping';
+import { NoteImagesEditor } from '@/components/products/NoteImagesEditor';
 import { useCategories } from '@/features/categories/useCategories';
 import { updateProduct } from '@/features/products/repository';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -26,6 +27,7 @@ import { friendlyError } from '@/services/errors';
 import { useSessionStore } from '@/store/session';
 import { fromMinor } from '@/utils/money';
 import { goBackTo } from '@/utils/navigation';
+import { noteImagesOf } from '@/utils/noteImages';
 import { paramValue } from '@/utils/params';
 import {
   productEditFormSchema,
@@ -61,6 +63,7 @@ export default function EditProductScreen() {
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const noteImages = useMemo(() => noteImagesOf(product), [product]);
 
   const form = useForm<ProductEditFormInput, unknown, ProductEditFormValues>({
     resolver: zodResolver(productEditFormSchema),
@@ -78,8 +81,13 @@ export default function EditProductScreen() {
   });
 
   // The product arrives after the first render; fill the form once it does.
+  // Only once: adding or removing a note picture rewrites the product row, and
+  // the resulting new object used to reset the form under the user's hands and
+  // throw away whatever they had typed but not saved yet.
+  const filledFrom = useRef<string | null>(null);
   useEffect(() => {
-    if (!product) return;
+    if (!product || filledFrom.current === product.id) return;
+    filledFrom.current = product.id;
     form.reset({
       name: product.name,
       nameEn: product.nameEn ?? '',
@@ -248,6 +256,7 @@ export default function EditProductScreen() {
           containerClassName="mb-0"
           testID="product-notes-input"
         />
+        <NoteImagesEditor productId={product.id} images={noteImages} />
       </Card>
 
       {error ? (

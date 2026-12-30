@@ -1,4 +1,4 @@
-import { Suspense, useMemo } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
@@ -19,6 +19,7 @@ import {
   StatePanel,
 } from '@/components/common';
 import { ChartFallback, PriceLineChart } from '@/components/charts/lazy';
+import { NoteImageGallery, NoteImageViewer } from '@/components/products/NoteImageGallery';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import { useProductPurchases } from '@/features/purchases/useProductPurchases';
@@ -27,11 +28,13 @@ import { useProducts } from '@/features/products/useProducts';
 import { archiveProduct, deleteProduct, selectProductDependents } from '@/features/products/repository';
 import { useLocalQuery } from '@/hooks/useLocalQuery';
 import { friendlyError } from '@/services/errors';
+import { deleteNoteImageFiles } from '@/services/local/noteImages';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { COLORS } from '@/theme';
 import { unitLabel } from '@/constants/units';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
+import { noteImagesOf } from '@/utils/noteImages';
 import { calculatePriceStatistics } from '@/utils/prices';
 import { paramValue } from '@/utils/params';
 import { usePreferencesStore } from '@/store/preferences';
@@ -53,6 +56,8 @@ export default function ProductDetailScreen() {
   );
 
   const product = useMemo(() => products.find((entry) => entry.id === id), [products, id]);
+  const noteImages = useMemo(() => noteImagesOf(product), [product]);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const category = useMemo(
     () => categories.find((entry) => entry.id === product?.categoryId),
     [categories, product?.categoryId],
@@ -93,7 +98,13 @@ export default function ProductDetailScreen() {
         text: t.deleteProduct,
         style: 'destructive',
         onPress: () => {
-          deleteProduct(householdId, uid, id).then(leave, failed);
+          deleteProduct(householdId, uid, id).then((result) => {
+            // The product row is committed first; only then are the pictures it
+            // named deleted, so a failed delete cannot leave a note pointing at
+            // files that are already gone.
+            deleteNoteImageFiles(result.removedNoteImages.map((image) => image.fileName));
+            leave();
+          }, failed);
         },
       },
     ]);
@@ -209,14 +220,29 @@ export default function ProductDetailScreen() {
         </AppText>
       ) : null}
 
-      {product.notes ? (
+      {product.notes || noteImages.length > 0 ? (
         <Card className="mb-4" testID="product-notes">
           <AppText variant="label" muted className="mb-1">
             {t.productNotes}
           </AppText>
-          <AppText variant="caption">{product.notes}</AppText>
+          {product.notes ? <AppText variant="caption">{product.notes}</AppText> : null}
+          {noteImages.length > 0 ? (
+            <View className={product.notes ? 'mt-3' : 'mt-1'}>
+              <NoteImageGallery
+                images={noteImages}
+                onPress={setViewerIndex}
+                testID="product-note-images"
+              />
+            </View>
+          ) : null}
         </Card>
       ) : null}
+
+      <NoteImageViewer
+        images={noteImages}
+        index={viewerIndex}
+        onClose={() => setViewerIndex(null)}
+      />
 
       <View className="mb-4 flex-row gap-2">
         <View className="flex-1">

@@ -63,6 +63,33 @@ preferences to one JSON file (`family-expenses.backup`, version 1).
 - `backupToLocalData()` sets `seededProducts: true` so the bundled catalog is not
   merged into a restored backup.
 
+## Product note pictures
+
+A product's note is its text plus its pictures. The pictures are the only data
+this app keeps outside SQLite: each one is a file in `note-images/` inside the
+document directory, plus a row nested on the product that names it.
+
+- The picker's uri is temporary (Android clears it, iOS deletes it with the
+  cache), so every picture is copied into the app's own folder before its row is
+  written. A note that kept only the picker's uri would lose its picture on the
+  next launch.
+- The row stores the file name, never the path: the document directory changes
+  between installs on iOS, so a stored absolute uri would stop resolving.
+- The copy happens first and the row second, and a refused row deletes the copy
+  again. Removing a picture deletes the row first and the file second, so a file
+  left behind is unused space rather than a note pointing at nothing.
+- Deleting a product removes its picture rows in the same transaction and the
+  files once that commit lands. Archiving a product keeps them.
+- A missing file — a restored backup, cleared storage, a format the device cannot
+  decode — keeps its row, and the screen shows a "picture missing" tile instead
+  of a blank square. The note text is untouched and the user removes the entry
+  from the product form.
+- One note holds up to 12 pictures (`MAX_NOTE_IMAGES`).
+- The JSON backup and the CSV report carry the references, not the bytes, the
+  same way they carry `imageUrl`. A backup restored on another device brings the
+  note text and the picture rows; those pictures show as missing until they are
+  added again there.
+
 ## Limitations
 
 - Data belongs to one device. There is no automatic cross-device sync; move data
@@ -71,3 +98,5 @@ preferences to one JSON file (`family-expenses.backup`, version 1).
 - A failed write is rolled back and reported to the caller, but a wiped device or
   a reinstalled app still loses the data, so periodic full backups are
   recommended for important records.
+- Picture files are not part of a backup file: only the note text and the picture
+  references travel with it.
