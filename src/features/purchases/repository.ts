@@ -1,10 +1,12 @@
 import type {
+  NoteImage,
   Purchase,
   PurchaseIntent,
   PurchaseOutcome,
   ShoppingListItem,
 } from '@/types';
 import { AppError, toAppError } from '@/services/errors';
+import { MAX_NOTE_IMAGES } from '@/utils/noteImages';
 import {
   LOCAL_HOUSEHOLD_ID,
   logActivity,
@@ -53,6 +55,12 @@ export function selectPurchaseForItem(data: LocalData, itemId: string): Purchase
 export function selectPurchaseIntentsForItem(data: LocalData, itemId: string): PurchaseIntent[] {
   return data.purchaseIntents
     .filter((intent) => intent.itemId === itemId)
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export function selectListPurchaseIntents(data: LocalData, listId: string): PurchaseIntent[] {
+  return data.purchaseIntents
+    .filter((intent) => intent.listId === listId)
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
@@ -163,12 +171,27 @@ export interface CreatePurchaseIntentInput {
   listId: string;
   item: ShoppingListItem;
   values: PurchaseFormValues;
+  noteImages?: readonly NoteImage[];
 }
 
 export interface UpdatePurchaseInput {
   listId: string;
   item: ShoppingListItem;
   values: PurchaseFormValues;
+  noteImages?: readonly NoteImage[];
+}
+
+export interface UpdatePurchaseResult {
+  /** Files of pictures removed from the purchase note; delete after commit. */
+  removedNoteImageFiles: string[];
+}
+
+function noteImageRows(images: readonly NoteImage[] | undefined, uid: string): NoteImage[] {
+  const rows = (images ?? []).map((image) => ({ ...image, createdBy: image.createdBy || uid }));
+  if (rows.length > MAX_NOTE_IMAGES) {
+    throw new AppError('purchase/note-images', `A note holds up to ${MAX_NOTE_IMAGES} pictures.`);
+  }
+  return rows;
 }
 
 /**
@@ -180,11 +203,12 @@ export async function updatePurchase(
   _householdId: string,
   uid: string,
   input: UpdatePurchaseInput,
-): Promise<void> {
+): Promise<UpdatePurchaseResult> {
   const { item, listId, values } = input;
+  const images = noteImageRows(input.noteImages, uid);
 
   try {
-    await mutateLocalData((data) => {
+    return await mutateLocalData((data) => {
       const liveItem = data.items.find((entry) => entry.id === item.id && entry.listId === listId);
       const list = data.shoppingLists.find((entry) => entry.id === listId);
       if (!liveItem || !list) throw new AppError('purchase/missing', 'This shopping list item no longer exists.');
@@ -206,6 +230,10 @@ export async function updatePurchase(
       const now = Date.now();
       const previousTotal = purchase.totalPriceMinor;
       const previousUnitPrice = purchase.unitPriceMinor;
+      const keptIds = new Set(images.map((image) => image.id));
+      const removedNoteImageFiles = (purchase.noteImages ?? [])
+        .filter((image) => !keptIds.has(image.id))
+        .map((image) => image.fileName);
 
       Object.assign(purchase, {
         quantity: values.quantity,
@@ -213,6 +241,7 @@ export async function updatePurchase(
         unitPriceMinor: values.unitPrice,
         storeName: values.storeName,
         notes: values.notes,
+        noteImages: images.length > 0 ? images : undefined,
         previousTotalPriceMinor: previousTotal,
         previousUnitPriceMinor: previousUnitPrice,
         correctedAt: now,
@@ -238,6 +267,7 @@ export async function updatePurchase(
         unitPriceMinor: values.unitPrice,
         quantity: values.quantity,
       });
+      return { removedNoteImageFiles };
     }, ['purchases', 'items', 'shoppingLists', 'products', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to update the purchase');
@@ -261,6 +291,7 @@ export async function createPurchaseIntent(
   const hasPurchase = outcome !== 'unavailable';
 
   try {
+    const images = noteImageRows(input.noteImages, uid);
     await mutateLocalData((data) => {
       // The guards and the idempotency check run first: an intent recorded
       // before them stayed 'processed' even when the finalize was refused, and
@@ -291,6 +322,7 @@ export async function createPurchaseIntent(
         categoryId: item.categoryId,
         storeName: values.storeName,
         notes: values.notes,
+        noteImages: !hasPurchase && images.length > 0 ? images : undefined,
         status: 'processed',
         requestedBy: uid,
         createdAt: now,
@@ -320,6 +352,7 @@ export async function createPurchaseIntent(
         categoryId: item.categoryId,
         storeName: values.storeName,
         notes: values.notes,
+        noteImages: hasPurchase && images.length > 0 ? images : undefined,
       };
 
       if (hasPurchase) {
@@ -378,10 +411,10 @@ export async function undoPurchase(
   _householdId: string,
   uid: string,
   input: UndoPurchaseInput,
-): Promise<void> {
+): Promise<string[]> {
   const { listId, itemId } = input;
   try {
-    await mutateLocalData((data) => {
+    return await mutateLocalData((data) => {
       const item = data.items.find((entry) => entry.id === itemId && entry.listId === listId);
       const list = data.shoppingLists.find((entry) => entry.id === listId);
       if (!item || !list) throw new AppError('purchase/missing', 'This shopping list item no longer exists.');
@@ -399,6 +432,17 @@ export async function undoPurchase(
 
       const now = Date.now();
       const undoneUnitPrice = purchase?.unitPriceMinor;
+      const removedIntentFiles = data.purchaseIntents
+        .filter((intent) =>
+          purchase ? intent.purchaseId === purchase.id : intent.itemId === item.id && intent.outcome === 'unavailable',
+        )
+        .flatMap((intent) => (intent.noteImages ?? []).map((image) => image.fileName));
+      const removedFiles = [
+        ...new Set([
+          ...(purchase?.noteImages ?? []).map((image) => image.fileName),
+          ...removedIntentFiles,
+        ]),
+      ];
 
       if (purchase) {
         data.purchases = data.purchases.filter((entry) => entry.id !== purchase.id);
@@ -450,6 +494,7 @@ export async function undoPurchase(
         quantity: purchase?.quantity ?? 0,
         storeName: purchase?.storeName ?? null,
       });
+      return removedFiles;
     }, ['purchases', 'purchaseIntents', 'items', 'shoppingLists', 'products', 'activityLogs']);
   } catch (error) {
     throw toAppError(error, 'Unable to undo the purchase');

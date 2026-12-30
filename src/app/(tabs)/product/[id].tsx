@@ -19,6 +19,7 @@ import {
   StatePanel,
 } from '@/components/common';
 import { ChartFallback, PriceLineChart } from '@/components/charts/lazy';
+import { NoteImageGallery } from '@/components/notes';
 import { ProductImage } from '@/components/products/ProductImage';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
@@ -338,6 +339,15 @@ export default function ProductDetailScreen() {
                 <AppText variant="caption" muted className="mt-2 text-[12px]">
                   {purchase.notes}
                 </AppText>
+              ) : null}
+              {purchase.noteImages && purchase.noteImages.length > 0 ? (
+                <View className="mt-2">
+                  <NoteImageGallery
+                    images={purchase.noteImages}
+                    size={56}
+                    testID={`purchase-note-images-${purchase.id}`}
+                  />
+                </View>
               ) : null}
               {purchase.correctedAt !== undefined && purchase.previousTotalPriceMinor !== undefined ? (
                 <AppText variant="caption" muted className="mt-2 text-[11px]">

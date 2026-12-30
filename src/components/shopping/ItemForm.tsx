@@ -3,12 +3,20 @@ import { View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { AppText, Card, PrimaryButton, StatePanel, TextField } from '@/components/common';
+import {
+  AppText,
+  Card,
+  PrimaryButton,
+  SegmentedControl,
+  StatePanel,
+  TextField,
+} from '@/components/common';
 import { CategoryPicker, UnitPicker } from './Pickers';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
 import { useFieldError } from '@/hooks/useFieldError';
 import type { Category, QuantityUnit } from '@/types';
+import type { NoteMode } from '@/utils/noteImages';
 import { itemFormSchema, type ItemFormInput, type ItemFormValues } from '@/utils/validation';
 
 interface ItemFormProps {
@@ -19,9 +27,20 @@ interface ItemFormProps {
   error: string | null;
   onSubmit: (values: ItemFormValues) => void;
   onCancel: () => void;
-  /** Pictures of the item's note, shown under the note field while editing. */
+  /** Pictures of the item's note, shown instead of the text field in image mode. */
   noteImages?: ReactNode;
+  /** Which note editor is shown; omit the mode props to always show the text field. */
+  noteMode?: NoteMode;
+  onNoteModeChange?: (mode: NoteMode) => void;
 }
+
+const NOTE_MODES: readonly {
+  value: NoteMode;
+  icon: 'document-text-outline' | 'image-outline';
+}[] = [
+  { value: 'text', icon: 'document-text-outline' },
+  { value: 'image', icon: 'image-outline' },
+];
 
 const fieldLabelClass = 'mb-2 font-medium';
 
@@ -34,6 +53,8 @@ export function ItemForm({
   onSubmit,
   onCancel,
   noteImages,
+  noteMode = 'text',
+  onNoteModeChange,
 }: ItemFormProps) {
   const t = useStrings();
   const fieldError = useFieldError();
@@ -125,17 +146,40 @@ export function ItemForm({
       </Card>
 
       <Card className="mb-4">
-        <TextField
-          label={t.notes}
-          value={notes}
-          onChangeText={(value) => form.setValue('notes', value)}
-          onBlur={() => void form.trigger('notes')}
-          error={fieldError(form.formState.errors.notes?.message)}
-          multiline
-          containerClassName="mb-0"
-          testID="notes-input"
-        />
-        {noteImages}
+        {onNoteModeChange ? (
+          <View className="mb-4 items-start">
+            <SegmentedControl
+              value={noteMode}
+              options={NOTE_MODES.map((mode) => ({
+                value: mode.value,
+                label: mode.value === 'text' ? t.noteText : t.noteImage,
+                icon: mode.icon,
+              }))}
+              onChange={onNoteModeChange}
+              className=""
+              scrollable={false}
+              size="sm"
+              testID="note-mode-picker"
+            />
+          </View>
+        ) : null}
+        {onNoteModeChange && noteMode === 'image' && noteImages ? (
+          noteImages
+        ) : (
+          <>
+            <TextField
+              label={t.notes}
+              value={notes}
+              onChangeText={(value) => form.setValue('notes', value)}
+              onBlur={() => void form.trigger('notes')}
+              error={fieldError(form.formState.errors.notes?.message)}
+              multiline
+              containerClassName="mb-0"
+              testID="notes-input"
+            />
+            {onNoteModeChange ? null : noteImages}
+          </>
+        )}
       </Card>
 
       {error ? (

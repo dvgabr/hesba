@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 
-import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
+import { pickNoteImage, type NoteImageSource } from './pickNoteImage';
 import { addItemNoteImage, removeItemNoteImage } from '@/features/shopping-lists/repository';
 import { friendlyError } from '@/services/errors';
 import { deleteNoteImageFiles, storeNoteImage } from '@/services/local/noteImages';
@@ -11,7 +11,7 @@ import { useSessionStore } from '@/store/session';
 import { createId } from '@/utils/id';
 import { MAX_NOTE_IMAGES } from '@/utils/noteImages';
 
-export type NoteImageSource = 'library' | 'camera';
+export type { NoteImageSource };
 
 /**
  * Which list item the pictures belong to. A catalogue product has a single
@@ -69,22 +69,11 @@ export function useNoteImages(target: NoteImageTarget, count: number): NoteImage
       setBusy(true);
       let copied: string | null = null;
       try {
-        if (source === 'camera') {
-          // Only the camera asks: the library picker is the system's own sheet
-          // and needs no permission of its own.
-          const permission = await ImagePicker.requestCameraPermissionsAsync();
-          if (!permission.granted) {
-            setError(t.cameraPermissionNeeded);
-            return;
-          }
+        const asset = await pickNoteImage(source);
+        if (asset === 'denied') {
+          setError(t.cameraPermissionNeeded);
+          return;
         }
-        const options = { mediaTypes: ['images' as const], quality: 0.7, exif: false };
-        const result =
-          source === 'camera'
-            ? await ImagePicker.launchCameraAsync(options)
-            : await ImagePicker.launchImageLibraryAsync(options);
-        if (result.canceled) return;
-        const asset = result.assets[0];
         if (!asset) return;
 
         const id = createId();

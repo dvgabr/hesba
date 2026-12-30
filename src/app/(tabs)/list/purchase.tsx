@@ -5,8 +5,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 import { AppText, BackToHomeButton, Card, PrimaryButton, Screen, ScreenHeader, SegmentedControl, StatePanel, TextField } from '@/components/common';
+import { NoteImagesPicker } from '@/components/notes';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
+import { useNoteImageDrafts } from '@/features/notes/useNoteImageDrafts';
 import {
   canEditPurchase,
   canFinalizePurchase,
@@ -20,7 +22,9 @@ import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
+import { deleteNoteImageFiles } from '@/services/local/noteImages';
 import { unitLabel } from '@/constants/units';
+import { noteImagesOf, type NoteMode } from '@/utils/noteImages';
 import type {
   Category,
   Product,
@@ -43,6 +47,14 @@ import { usePreferencesStore } from '@/store/preferences';
 import { useSessionStore } from '@/store/session';
 
 const OUTCOMES: readonly PurchaseOutcome[] = ['purchased', 'partially_purchased', 'unavailable'];
+
+const NOTE_MODES: readonly {
+  value: NoteMode;
+  icon: 'document-text-outline' | 'image-outline';
+}[] = [
+  { value: 'text', icon: 'document-text-outline' },
+  { value: 'image', icon: 'image-outline' },
+];
 
 function parseMoneyInput(value: string): number | undefined {
   const trimmed = value.trim();
@@ -82,6 +94,10 @@ function PurchaseForm({
   const currency = usePreferencesStore((state) => state.currency);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noteMode, setNoteMode] = useState<NoteMode>(() =>
+    noteImagesOf(existingPurchase).length > 0 ? 'image' : 'text',
+  );
+  const imageDrafts = useNoteImageDrafts(noteImagesOf(existingPurchase));
   const editing = Boolean(existingPurchase);
 
   // The price typed while planning is the best guess for the unit price, and it
@@ -136,12 +152,28 @@ function PurchaseForm({
   const submit = async (values: PurchaseFormValues) => {
     setSubmitting(true);
     setError(null);
+    const imageNote = noteMode === 'image';
+    const submittedValues = imageNote ? { ...values, notes: undefined } : values;
+    const noteImages = imageNote ? imageDrafts.images : [];
     try {
       if (editing) {
-        await updatePurchase(householdId, uid, { listId: list.id, item, values });
+        const { removedNoteImageFiles } = await updatePurchase(householdId, uid, {
+          listId: list.id,
+          item,
+          values: submittedValues,
+          noteImages,
+        });
+        if (removedNoteImageFiles.length > 0) deleteNoteImageFiles(removedNoteImageFiles);
       } else {
-        await createPurchaseIntent(householdId, uid, { listId: list.id, item, values });
+        await createPurchaseIntent(householdId, uid, {
+          listId: list.id,
+          item,
+          values: submittedValues,
+          noteImages,
+        });
       }
+      if (imageNote) imageDrafts.commit();
+      else imageDrafts.discard();
       goBackTo({ pathname: '/list/[id]', params: { id: list.id } });
     } catch (cause) {
       setError(friendlyError(cause, t.saveError));
@@ -290,13 +322,42 @@ function PurchaseForm({
         onChangeText={(value) => form.setValue('storeName', value)}
         testID="purchase-store-input"
       />
-      <TextField
-        label={t.purchaseNotes}
-        value={notes}
-        onChangeText={(value) => form.setValue('notes', value)}
-        multiline
-        testID="purchase-notes-input"
-      />
+      <View className="mb-4 items-start">
+        <SegmentedControl
+          value={noteMode}
+          options={NOTE_MODES.map((mode) => ({
+            value: mode.value,
+            label: mode.value === 'text' ? t.noteText : t.noteImage,
+            icon: mode.icon,
+          }))}
+          onChange={setNoteMode}
+          className=""
+          scrollable={false}
+          size="sm"
+          testID="purchase-note-mode-picker"
+        />
+      </View>
+      {noteMode === 'image' ? (
+        <View className="mb-4">
+          <NoteImagesPicker
+            images={imageDrafts.images}
+            onAdd={imageDrafts.add}
+            onRemove={imageDrafts.remove}
+            busy={imageDrafts.busy}
+            error={imageDrafts.error}
+            available={imageDrafts.available}
+            testID="purchase-note-images-picker"
+          />
+        </View>
+      ) : (
+        <TextField
+          label={t.purchaseNotes}
+          value={notes}
+          onChangeText={(value) => form.setValue('notes', value)}
+          multiline
+          testID="purchase-notes-input"
+        />
+      )}
 
     </Screen>
   );

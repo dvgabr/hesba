@@ -8,7 +8,7 @@ import { NoteImageGallery } from '@/components/notes/NoteImageGallery';
 import { ProductImage } from '@/components/products/ProductImage';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
-import type { Category, Product, ShoppingListItem } from '@/types';
+import type { Category, NoteImage, Product, ShoppingListItem } from '@/types';
 import { categoryName } from '@/features/categories/repository';
 import { productDisplayName } from '@/features/products/productMatching';
 import { unitLabel } from '@/constants/units';
@@ -32,6 +32,8 @@ interface ShoppingListItemRowProps {
   onUndo?: () => void;
   /** Note saved with the purchase itself (the item's own note is `item.notes`). */
   purchaseNotes?: string;
+  /** Pictures saved with the purchase itself. */
+  purchaseNoteImages?: readonly NoteImage[];
 }
 
 export const ShoppingListItemRow = memo(function ShoppingListItemRow({
@@ -45,6 +47,7 @@ export const ShoppingListItemRow = memo(function ShoppingListItemRow({
   onPurchase,
   onUndo,
   purchaseNotes,
+  purchaseNoteImages,
 }: ShoppingListItemRowProps) {
   const t = useStrings();
   const language = useLanguage();
@@ -76,6 +79,35 @@ export const ShoppingListItemRow = memo(function ShoppingListItemRow({
     : canPurchase && onPurchase
       ? onPurchase
       : undefined;
+  const hasPurchaseNote =
+    Boolean(purchaseNotes) || (purchaseNoteImages?.length ?? 0) > 0;
+  // Notes saved with the purchase (or with an "unavailable" attempt) are shown
+  // on the confirmed row, never mixed with the note the shopper wrote when the
+  // item was first requested.
+  const purchaseNoteBlock = hasPurchaseNote ? (
+    <>
+      {purchaseNotes ? (
+        <AppText
+          variant="caption"
+          muted
+          className="mt-1"
+          numberOfLines={3}
+          testID={`shopping-item-purchase-notes-${item.id}`}
+        >
+          {`${t.purchaseNotes}: ${purchaseNotes}`}
+        </AppText>
+      ) : null}
+      {purchaseNoteImages && purchaseNoteImages.length > 0 ? (
+        <View className="mt-2">
+          <NoteImageGallery
+            images={purchaseNoteImages}
+            size={56}
+            testID={`shopping-item-purchase-note-images-${item.id}`}
+          />
+        </View>
+      ) : null}
+    </>
+  ) : null;
 
   return (
     <Card
@@ -150,16 +182,20 @@ export const ShoppingListItemRow = memo(function ShoppingListItemRow({
               {formatMoney(totalMinor, currency)}
             </AppText>
           </View>
-          {purchaseNotes ? (
-            <AppText variant="caption" muted className="mt-1" numberOfLines={3} testID={`shopping-item-purchase-notes-${item.id}`}>
-              {`${t.purchaseNotes}: ${purchaseNotes}`}
-            </AppText>
-          ) : null}
+          {purchaseNoteBlock}
           {item.storeName ? (
             <AppText variant="caption" muted className="mt-1" numberOfLines={1}>
               {`${t.storeName}: ${item.storeName}`}
             </AppText>
           ) : null}
+        </View>
+      ) : item.status === 'unavailable' && purchaseNoteBlock ? (
+        <View
+          className="mt-3 rounded-xl border px-3 py-2.5"
+          style={{ borderColor: palette.border, backgroundColor: palette.surfaceMuted }}
+          testID={`shopping-item-purchase-note-${item.id}`}
+        >
+          {purchaseNoteBlock}
         </View>
       ) : null}
 

@@ -5,6 +5,7 @@ import { LocaleProvider } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppEffects } from '@/components/common/AppEffects';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
@@ -69,13 +70,15 @@ function AppRoot() {
 
 export default function RootLayout() {
   return (
-    <AppConfigProvider>
-      <ErrorBoundary>
-        <AppLockGate>
-          <AppRoot />
-        </AppLockGate>
-      </ErrorBoundary>
-    </AppConfigProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppConfigProvider>
+        <ErrorBoundary>
+          <AppLockGate>
+            <AppRoot />
+          </AppLockGate>
+        </ErrorBoundary>
+      </AppConfigProvider>
+    </GestureHandlerRootView>
   );
 }
 

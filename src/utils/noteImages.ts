@@ -11,6 +11,9 @@ import type { NoteImage } from '@/types';
 /** Folder inside the app's document directory that holds note pictures. */
 export const NOTE_IMAGE_DIRECTORY = 'note-images';
 
+/** Which note editor a form shows: plain text or pictures. */
+export type NoteMode = 'text' | 'image';
+
 /** One note holds a handful of pictures, not an album. */
 export const MAX_NOTE_IMAGES = 12;
 
@@ -67,6 +70,8 @@ export function noteImagesOf(owner: NoteImageOwner | null | undefined): NoteImag
 export function referencedNoteImageFiles(data: {
   products: readonly { imageFileName?: string }[];
   items: readonly NoteImageOwner[];
+  purchases?: readonly NoteImageOwner[];
+  purchaseIntents?: readonly NoteImageOwner[];
 }): Set<string> {
   const files = new Set<string>();
   for (const product of data.products) {
@@ -74,6 +79,12 @@ export function referencedNoteImageFiles(data: {
   }
   for (const item of data.items) {
     for (const image of noteImagesOf(item)) files.add(image.fileName);
+  }
+  for (const purchase of data.purchases ?? []) {
+    for (const image of noteImagesOf(purchase)) files.add(image.fileName);
+  }
+  for (const intent of data.purchaseIntents ?? []) {
+    for (const image of noteImagesOf(intent)) files.add(image.fileName);
   }
   return files;
 }

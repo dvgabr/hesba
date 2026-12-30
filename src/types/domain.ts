@@ -243,6 +243,8 @@ export interface Purchase {
   categoryId: string;
   storeName?: string;
   notes?: string;
+  /** Pictures attached to the purchase note, shown with its purchase history. */
+  noteImages?: NoteImage[];
   /** Set on reversal records. */
   correctionOf?: string;
   /** Audit trail for in-place corrections of a finalized purchase. */
@@ -273,6 +275,8 @@ export interface PurchaseIntent {
   categoryId: string;
   storeName?: string;
   notes?: string;
+  /** Pictures kept on the attempt when the item was marked unavailable. */
+  noteImages?: NoteImage[];
   status: PurchaseIntentStatus;
   requestedBy: string;
   createdAt: number;

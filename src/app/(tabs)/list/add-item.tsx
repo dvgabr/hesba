@@ -10,7 +10,9 @@ import {
   StatePanel,
 } from '@/components/common';
 import { ItemForm } from '@/components/shopping';
+import { NoteImagesPicker } from '@/components/notes';
 import { useCategories } from '@/features/categories/useCategories';
+import { useNoteImageDrafts } from '@/features/notes/useNoteImageDrafts';
 import { productDisplayName } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
@@ -19,6 +21,7 @@ import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
 import { paramValue } from '@/utils/params';
 import { goBackTo } from '@/utils/navigation';
+import type { NoteMode } from '@/utils/noteImages';
 import type { ItemFormValues } from '@/utils/validation';
 import { useSessionStore } from '@/store/session';
 
@@ -35,6 +38,8 @@ export default function AddItemScreen() {
   const { categories } = useCategories(householdId);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noteMode, setNoteMode] = useState<NoteMode>('text');
+  const drafts = useNoteImageDrafts();
 
   const submit = async (values: ItemFormValues) => {
     if (!householdId || !listId) {
@@ -43,8 +48,17 @@ export default function AddItemScreen() {
     }
     setSubmitting(true);
     setError(null);
+    const imageNote = noteMode === 'image';
     try {
-      await addListItem(householdId, listId, uid, values);
+      await addListItem(
+        householdId,
+        listId,
+        uid,
+        imageNote ? { ...values, notes: undefined } : values,
+        imageNote ? drafts.images : [],
+      );
+      if (imageNote) drafts.commit();
+      else drafts.discard();
       // Pop back to the already-mounted detail screen instead of mounting a
       // second copy of it after every save.
       goBackTo({ pathname: '/list/[id]', params: { id: listId } });
@@ -111,6 +125,19 @@ export default function AddItemScreen() {
         error={error}
         onSubmit={(values) => void submit(values)}
         onCancel={() => goBackTo({ pathname: '/list/[id]', params: { id: listId } })}
+        noteMode={noteMode}
+        onNoteModeChange={setNoteMode}
+        noteImages={
+          <NoteImagesPicker
+            images={drafts.images}
+            onAdd={drafts.add}
+            onRemove={drafts.remove}
+            busy={drafts.busy}
+            error={drafts.error}
+            available={drafts.available}
+            testID="note-images-picker"
+          />
+        }
       />
     </Screen>
   );

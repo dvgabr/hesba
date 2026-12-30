@@ -92,19 +92,30 @@ describe('note picture helpers', () => {
   });
 
   it('knows which files the stored rows still point at', () => {
+    const image = (id: string, fileName: string) => ({
+      id,
+      fileName,
+      width: 1,
+      height: 1,
+      createdAt: now,
+      createdBy: 'local-user',
+    });
     const files = referencedNoteImageFiles({
       products: [product({ imageFileName: 'product.jpg' }), product({})],
       items: [
-        {
-          noteImages: [
-            { id: 'image-3', fileName: 'image-3.jpg', width: 1, height: 1, createdAt: now, createdBy: 'local-user' },
-          ],
-        },
+        { noteImages: [image('image-3', 'image-3.jpg')] },
         {},
       ],
+      purchases: [{ noteImages: [image('purchase-image', 'purchase-1.jpg')] }],
+      purchaseIntents: [{ noteImages: [image('intent-image', 'intent-1.png')] }],
     });
 
-    expect([...files].sort()).toEqual(['image-3.jpg', 'product.jpg']);
+    expect([...files].sort()).toEqual([
+      'image-3.jpg',
+      'intent-1.png',
+      'product.jpg',
+      'purchase-1.jpg',
+    ]);
     // A file nobody references is garbage the startup sweep may delete.
     expect(files.has('orphan.jpg')).toBe(false);
   });
@@ -197,5 +208,72 @@ describe('note pictures in the exports', () => {
     expect(csv).toContain('"image-1.jpg|image-2.png"');
     expect(csv).toContain('"product.jpg"');
     expect(csv).toContain('"Cheapest at the corner shop"');
+  });
+
+  it('keeps purchase and unavailable-attempt pictures in backups and CSV', () => {
+    const source = data([]);
+    const purchaseImage = {
+      id: 'purchase-image',
+      fileName: 'purchase-1.jpg',
+      width: 800,
+      height: 600,
+      createdAt: now,
+      createdBy: 'local-user',
+    };
+    const intentImage = {
+      id: 'intent-image',
+      fileName: 'intent-1.png',
+      width: 400,
+      height: 400,
+      createdAt: now,
+      createdBy: 'local-user',
+    };
+    source.purchases.push({
+      id: 'purchase-1',
+      householdId: 'local-household',
+      operationId: 'purchase:purchase-1',
+      itemId: 'item-1',
+      outcome: 'purchased',
+      productId: 'product-1',
+      productNameSnapshot: 'Rice',
+      quantity: 1,
+      unit: 'kg',
+      totalPriceMinor: 1250,
+      unitPriceMinor: 1250,
+      purchasedAt: now,
+      purchasedBy: 'local-user',
+      shoppingListId: 'list-1',
+      categoryId: 'groceries',
+      noteImages: [purchaseImage],
+    });
+    source.purchaseIntents.push({
+      id: 'intent-1',
+      householdId: 'local-household',
+      listId: 'list-1',
+      itemId: 'item-2',
+      productNameSnapshot: 'Milk',
+      outcome: 'unavailable',
+      quantity: 0,
+      requestedQuantity: 1,
+      unit: 'piece',
+      totalPriceMinor: 0,
+      categoryId: 'groceries',
+      noteImages: [intentImage],
+      status: 'processed',
+      requestedBy: 'local-user',
+      createdAt: now,
+      processedAt: now,
+    });
+
+    const restored = parseBackup(JSON.stringify(buildBackup(source, {
+      displayName: 'Ahmed',
+      preferences,
+    }, now)));
+    expect(restored.data.purchases[0]?.noteImages?.[0]?.fileName).toBe('purchase-1.jpg');
+    expect(restored.data.purchaseIntents[0]?.noteImages?.[0]?.fileName).toBe('intent-1.png');
+
+    const csv = buildAllDataCsv(source, 'Ahmed', now);
+    expect(csv).toContain('"purchase-1.jpg"');
+    expect(csv).toContain('"intent-1.png"');
   });
 });

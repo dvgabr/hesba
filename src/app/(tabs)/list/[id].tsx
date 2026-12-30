@@ -29,6 +29,7 @@ import { categoryName } from '@/features/categories/repository';
 import { useProducts } from '@/features/products/useProducts';
 import { canUndoPurchase } from '@/features/purchases/purchasePolicy';
 import { undoPurchase } from '@/features/purchases/repository';
+import { useListPurchaseIntents } from '@/features/purchases/useListPurchaseIntents';
 import { useListPurchases } from '@/features/purchases/useListPurchases';
 import { useRecentActivity } from '@/features/activity/useRecentActivity';
 import { useListDetails } from '@/features/shopping-lists/useListDetails';
@@ -41,10 +42,12 @@ import {
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { friendlyError } from '@/services/errors';
+import { deleteNoteImageFiles } from '@/services/local/noteImages';
 import { exportShoppingListFile } from '@/services/transfer/listFiles';
-import type { Category, ListStatus, ShoppingListItem } from '@/types';
+import type { Category, ListStatus, NoteImage, ShoppingListItem } from '@/types';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
+import { noteImagesOf } from '@/utils/noteImages';
 import { ratioLabel } from '@/utils/bidi';
 import { paramValue } from '@/utils/params';
 import { groupItemsByCategory, isGroupComplete, listProgress, sortGroupsByProgress } from '@/utils/shopping';
@@ -66,6 +69,7 @@ export default function ListDetailScreen() {
   const { categories } = useCategories(householdId);
   const { products } = useProducts(householdId);
   const { purchases: listPurchases } = useListPurchases(id);
+  const { intents: listIntents } = useListPurchaseIntents(id);
   const { entries: activity } = useRecentActivity(householdId, 20);
   const [expandedOverrides, setExpandedOverrides] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -86,11 +90,38 @@ export default function ListDetailScreen() {
   );
   const purchaseNotesByItem = useMemo(() => {
     const notes = new Map<string, string>();
+    // Newest first; keep the latest unavailable attempt's note.
+    for (const intent of listIntents) {
+      if (
+        intent.itemId &&
+        intent.outcome === 'unavailable' &&
+        intent.notes &&
+        !notes.has(intent.itemId)
+      ) {
+        notes.set(intent.itemId, intent.notes);
+      }
+    }
     for (const purchase of listPurchases) {
       if (purchase.itemId && purchase.notes) notes.set(purchase.itemId, purchase.notes);
     }
     return notes;
-  }, [listPurchases]);
+  }, [listIntents, listPurchases]);
+  const purchaseNoteImagesByItem = useMemo(() => {
+    const images = new Map<string, NoteImage[]>();
+    for (const intent of listIntents) {
+      if (!intent.itemId || intent.outcome !== 'unavailable' || images.has(intent.itemId)) {
+        continue;
+      }
+      const rows = noteImagesOf(intent);
+      if (rows.length > 0) images.set(intent.itemId, rows);
+    }
+    for (const purchase of listPurchases) {
+      if (!purchase.itemId) continue;
+      const rows = noteImagesOf(purchase);
+      if (rows.length > 0) images.set(purchase.itemId, rows);
+    }
+    return images;
+  }, [listIntents, listPurchases]);
   const groups = useMemo(
     () =>
       sortGroupsByProgress(
@@ -168,9 +199,13 @@ export default function ListDetailScreen() {
         style: 'destructive',
         onPress: () => {
           setActionError(null);
-          void undoPurchase(householdId, uid, { listId: id, itemId }).catch((cause) =>
-            setActionError(friendlyError(cause, t.saveError, t.errors)),
-          );
+          void undoPurchase(householdId, uid, { listId: id, itemId })
+            .then((removedFiles) => {
+              if (removedFiles.length > 0) deleteNoteImageFiles(removedFiles);
+            })
+            .catch((cause) =>
+              setActionError(friendlyError(cause, t.saveError, t.errors)),
+            );
         },
       },
     ]);
@@ -517,6 +552,7 @@ export default function ListDetailScreen() {
                         }
                         onRemove={() => removeItem(item.id, item.productNameSnapshot)}
                         purchaseNotes={purchaseNotesByItem.get(item.id)}
+                        purchaseNoteImages={purchaseNoteImagesByItem.get(item.id)}
                         onUndo={
                           canUndoPurchase(role, list.status, item.status)
                             ? () => undoItem(item.id, item.productNameSnapshot)

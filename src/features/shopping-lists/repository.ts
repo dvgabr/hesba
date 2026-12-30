@@ -332,13 +332,18 @@ export async function addListItem(
   listId: string,
   uid: string,
   values: ItemFormValues,
+  noteImages: readonly NoteImage[] = [],
 ): Promise<string> {
   const id = createId();
+  const images = noteImages.map((image) => ({ ...image, createdBy: image.createdBy || uid }));
   try {
     await mutateLocalData((data) => {
       const list = data.shoppingLists.find((entry) => entry.id === listId);
       if (!list) throw new AppError('list/missing', 'This list no longer exists.');
       assertListEditable(list.status as ListStatus);
+      if (images.length > MAX_NOTE_IMAGES) {
+        throw new AppError('item/note-images', `A note holds up to ${MAX_NOTE_IMAGES} pictures.`);
+      }
       const now = Date.now();
       data.items.push({
         id,
@@ -351,6 +356,7 @@ export async function addListItem(
         customUnit: values.customUnit,
         categoryId: values.categoryId,
         notes: values.notes,
+        noteImages: images.length > 0 ? images : undefined,
         status: 'pending',
         addedBy: uid,
         addedAt: now,

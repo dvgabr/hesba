@@ -122,14 +122,15 @@ export function buildAllDataCsv(
   lines.push(...section('purchases', [
     'id', 'householdId', 'operationId', 'itemId', 'productId', 'productName', 'outcome',
     'quantity', 'unit', 'customUnit', 'totalPrice', 'unitPrice', 'purchasedAt', 'purchasedBy',
-    'shoppingListId', 'categoryId', 'storeName', 'notes', 'correctionOf',
+    'shoppingListId', 'categoryId', 'storeName', 'notes', 'noteImages', 'correctionOf',
     'previousTotalPrice', 'previousUnitPrice', 'correctedAt',
   ], data.purchases.map((purchase) => [
     purchase.id, purchase.householdId, purchase.operationId, purchase.itemId, purchase.productId,
     purchase.productNameSnapshot, purchase.outcome, purchase.quantity, purchase.unit,
     purchase.customUnit, money(purchase.totalPriceMinor), money(purchase.unitPriceMinor),
     localStamp(purchase.purchasedAt), purchase.purchasedBy, purchase.shoppingListId,
-    purchase.categoryId, purchase.storeName, purchase.notes, purchase.correctionOf,
+    purchase.categoryId, purchase.storeName, purchase.notes,
+    noteImagesOf(purchase).map((image) => image.fileName).join('|'), purchase.correctionOf,
     money(purchase.previousTotalPriceMinor), money(purchase.previousUnitPriceMinor),
     localStamp(purchase.correctedAt),
   ])));
@@ -137,12 +138,13 @@ export function buildAllDataCsv(
   lines.push(...section('purchaseIntents', [
     'id', 'householdId', 'itemId', 'listId', 'productId', 'productName', 'outcome', 'quantity',
     'requestedQuantity', 'unit', 'customUnit', 'totalPrice', 'categoryId', 'storeName', 'notes',
-    'status', 'requestedBy', 'createdAt', 'processedAt', 'purchaseId', 'error',
+    'noteImages', 'status', 'requestedBy', 'createdAt', 'processedAt', 'purchaseId', 'error',
   ], data.purchaseIntents.map((intent) => [
     intent.id, intent.householdId, intent.itemId, intent.listId, intent.productId,
     intent.productNameSnapshot, intent.outcome, intent.quantity, intent.requestedQuantity,
     intent.unit, intent.customUnit, money(intent.totalPriceMinor), intent.categoryId,
-    intent.storeName, intent.notes, intent.status, intent.requestedBy, localStamp(intent.createdAt),
+    intent.storeName, intent.notes, noteImagesOf(intent).map((image) => image.fileName).join('|'),
+    intent.status, intent.requestedBy, localStamp(intent.createdAt),
     localStamp(intent.processedAt), intent.purchaseId, intent.error,
   ])));
 
