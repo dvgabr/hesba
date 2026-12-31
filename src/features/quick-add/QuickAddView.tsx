@@ -22,7 +22,7 @@ import { categoryName } from '@/features/categories/repository';
 import { useCategories } from '@/features/categories/useCategories';
 import {
   resolveQuickAddEntries,
-  suggestProductsForText,
+  suggestQuickAddProducts,
   suggestionDraft,
   type ProductSuggestion,
 } from '@/features/quick-add/matching';
@@ -48,7 +48,6 @@ import { createId } from '@/utils/id';
 import { fromMinor, toMinor } from '@/utils/money';
 import { goBackTo, listDetailHref } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
-import { normalizeText } from '@/utils/search';
 import {
   parseMultipleQuickAddItems,
   removeQuickAddEntry,
@@ -162,12 +161,20 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
   // Products that finish the name being typed, from the family's own catalogue.
   const suggestions = useMemo(() => {
     if (mode !== 'natural' || !lastEntry) return [];
-    const target = normalizeText(lastEntry.name);
-    if (target.length < 2) return [];
-    return suggestProductsForText(products, lastEntry.name, 4)
-      .filter((suggestion) => normalizeText(suggestion.name) !== target)
-      .slice(0, 3);
-  }, [lastEntry, mode, products]);
+    return suggestQuickAddProducts(products, lastEntry.name, language, 3);
+  }, [lastEntry, language, mode, products]);
+  // The same catalogue autocomplete powers the fields form and the row editor.
+  const structuredSuggestions = useMemo(
+    () =>
+      mode === 'structured'
+        ? suggestQuickAddProducts(products, structured.name, language, 4)
+        : [],
+    [language, mode, products, structured.name],
+  );
+  const editSuggestions = useMemo(
+    () => (draft ? suggestQuickAddProducts(products, draft.name, language, 4) : []),
+    [draft, language, products],
+  );
   const categoryById = useMemo(
     () => new Map<string, Category>(categories.map((category) => [category.id, category])),
     [categories],
@@ -629,12 +636,22 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
             <TextField
               label={t.productName}
               value={structured.name}
-              onChangeText={(value) =>
-                setStructured((current) => ({ ...current, name: value }))
-              }
+              onChangeText={(value) => {
+                setStructuredError(null);
+                setStructured((current) => ({ ...current, name: value }));
+              }}
               placeholder={t.quickAddStructuredNamePlaceholder}
               containerClassName="mb-0"
               testID="quick-add-structured-name"
+            />
+            <QuickAddSuggestions
+              suggestions={structuredSuggestions}
+              currency={currency}
+              onPick={(suggestion) => {
+                setStructuredError(null);
+                setStructured((current) => ({ ...current, name: suggestion.name }));
+              }}
+              className=""
             />
             <View className="flex-row gap-3">
               <View className="flex-1">
@@ -787,8 +804,15 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
                     key={`edit-${index}`}
                     draft={draft}
                     error={editError}
+                    currency={currency}
+                    suggestions={editSuggestions}
                     onChange={(patch) =>
                       setDraft((current) => (current ? { ...current, ...patch } : current))
+                    }
+                    onPickSuggestion={(suggestion) =>
+                      setDraft((current) =>
+                        current ? { ...current, name: suggestion.name } : current,
+                      )
                     }
                     onSave={saveEdit}
                     onCancel={closeEditor}

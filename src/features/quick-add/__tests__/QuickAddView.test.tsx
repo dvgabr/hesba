@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { seedProductId } from '@/constants/products';
 import { QuickAddView } from '@/features/quick-add/QuickAddView';
 import { createShoppingList, selectListItems } from '@/features/shopping-lists/repository';
 import { readLocalData } from '@/services/local/db';
@@ -120,6 +121,85 @@ describe('QuickAddView', () => {
       expect(items[0]?.productNameSnapshot.toLowerCase()).toContain('oat milk');
       expect(items[0]?.quantity).toBe(3);
     });
+  }, 20000);
+
+  it('auto-corrects a close catalogue name and reports what changed', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Auto-correct list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    await render(<QuickAddView />);
+    const input = await screen.findByTestId('quick-add-input');
+    await fireEvent.changeText(input, 'Tomoto 2 kg 50');
+
+    await screen.findByTestId('quick-add-entry-0', {}, { timeout: 3000 });
+    expect(screen.getByTestId('quick-add-corrected-0')).toBeTruthy();
+    expect(screen.getByText('Tomato')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('quick-add-submit'));
+
+    await waitFor(async () => {
+      const data = await readLocalData();
+      const list = data.shoppingLists.find((candidate) => candidate.name === 'Auto-correct list');
+      const items = selectListItems(data, list?.id ?? '');
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({
+        productId: seedProductId('Tomato'),
+        productNameSnapshot: 'Tomato',
+      });
+    });
+  }, 20000);
+
+  it('autocompletes the product name in the fields mode', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Fields list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    await render(<QuickAddView />);
+    await screen.findByTestId('quick-add-mode');
+    await fireEvent.press(screen.getByText('Fields'));
+
+    const nameInput = await screen.findByTestId('quick-add-structured-name');
+    await fireEvent.changeText(nameInput, 'Tom');
+    const suggestion = await screen.findByTestId(
+      'quick-add-suggestion-seed-tomato',
+      {},
+      { timeout: 3000 },
+    );
+    await fireEvent.press(suggestion);
+
+    expect(screen.getByTestId('quick-add-structured-name').props.value).toBe('Tomato');
+  }, 20000);
+
+  it('autocompletes the product name while editing a preview row', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Edit suggestion list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    await render(<QuickAddView />);
+    const input = await screen.findByTestId('quick-add-input');
+    await fireEvent.changeText(input, 'milk 2 L');
+    await screen.findByTestId('quick-add-entry-0', {}, { timeout: 3000 });
+
+    await fireEvent.press(screen.getByTestId('quick-add-edit-0'));
+    await fireEvent.changeText(screen.getByTestId('quick-add-edit-name'), 'Tom');
+    const suggestion = await screen.findByTestId(
+      'quick-add-suggestion-seed-tomato',
+      {},
+      { timeout: 3000 },
+    );
+    await fireEvent.press(suggestion);
+
+    expect(screen.getByTestId('quick-add-edit-name').props.value).toBe('Tomato');
   }, 20000);
 
   it('keeps the submit button disabled while there is nothing to add', async () => {

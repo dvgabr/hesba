@@ -1,7 +1,12 @@
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
 import type { Category, Product } from '@/types';
 import { parseQuickAdd } from '@/utils/quickAdd';
-import { resolveQuickAddEntries, suggestProductsForText, suggestionDraft } from '../matching';
+import {
+  resolveQuickAddEntries,
+  suggestProductsForText,
+  suggestQuickAddProducts,
+  suggestionDraft,
+} from '../matching';
 
 const products: Product[] = [
   {
@@ -80,6 +85,21 @@ describe('resolveQuickAddEntries', () => {
       unit: 'bottle',
       unitExplicit: true,
     });
+  });
+
+  it('auto-corrects a matched name to the catalogue spelling in the typed script', () => {
+    const parsed = parseQuickAdd('Tomoto 2 kg\nطماطم 1 kg\nmilk 1 L');
+    const [typo, arabic, casing] = resolveQuickAddEntries(products, parsed.entries);
+
+    expect(typo).toMatchObject({
+      productId: 'seed-tomato',
+      name: 'Tomato',
+      correctedFrom: 'Tomoto',
+    });
+    expect(arabic).toMatchObject({ productId: 'seed-tomato', name: 'طماطم' });
+    expect(arabic?.correctedFrom).toBeUndefined();
+    expect(casing).toMatchObject({ productId: 'seed-milk', name: 'Milk' });
+    expect(casing?.correctedFrom).toBeUndefined();
   });
 
   it('reuses a live category for an explicit mention', () => {
@@ -164,6 +184,29 @@ describe('suggestProductsForText', () => {
 
   it('says nothing for a single letter', () => {
     expect(suggestProductsForText(catalogue, 'ط')).toEqual([]);
+  });
+
+  it('offers spelling corrections and keeps the script that was typed', () => {
+    const [typo] = suggestProductsForText(catalogue, 'Tomoto');
+    expect(typo).toMatchObject({
+      id: 'seed-tomato',
+      name: 'Tomato',
+      corrected: true,
+    });
+
+    const [arabic] = suggestProductsForText(catalogue, 'طماطم');
+    expect(arabic).toMatchObject({ id: 'seed-tomato', name: 'طماطم' });
+    expect(arabic?.corrected).toBeUndefined();
+  });
+
+  it('hides the already chosen product from quick-add suggestions', () => {
+    const suggestions = suggestQuickAddProducts(catalogue, 'Tomato');
+    expect(suggestions.map((suggestion) => suggestion.id)).not.toContain('seed-tomato');
+    expect(suggestQuickAddProducts(catalogue, 'Tomoto')[0]).toMatchObject({
+      id: 'seed-tomato',
+      name: 'Tomato',
+      corrected: true,
+    });
   });
 
   it('keeps the typed quantity when a suggestion is accepted', () => {

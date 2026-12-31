@@ -1,7 +1,7 @@
-import type { Category, Product, QuantityUnit } from '@/types';
+import type { Category, Language, Product, QuantityUnit } from '@/types';
 import { defaultCategoryIdForMention, findCategoryByMention } from '@/utils/categoryMatch';
 import type { ParsedQuickAddEntry, QuickAddDraft } from '@/utils/quickAdd';
-import { compareText } from '@/features/products/productMatching';
+import { compareText, productDisplayName } from '@/features/products/productMatching';
 import { normalizeText } from '@/utils/search';
 
 /** Every name a product can be recognized by, normalized for comparison. */
@@ -128,19 +128,33 @@ export interface ProductSuggestion {
   unit: QuantityUnit;
   /** What the family paid the last time, in minor units. */
   lastPriceMinor?: number;
+  /** True when the match was a singular/plural fold or a one-letter typo fix. */
+  corrected?: boolean;
+}
+
+function suggestionName(product: Product, query: string, language: Language): string {
+  const hasArabic = /[\u0600-\u06FF]/.test(query);
+  const hasLatin = /[A-Za-z]/.test(query);
+  // Keep the script the shopper is typing in, then fall back to the UI language.
+  if (hasArabic && product.nameAr) return product.nameAr;
+  if (hasLatin && product.nameEn) return product.nameEn;
+  return productDisplayName(product, language);
 }
 
 /**
  * Ranks catalogue products for the suggestion strip under the input.
  *
  * Exact name first, then a name that starts with what was typed, then one that
- * contains it; ties go to the product bought most often. It is the same folding
- * the parser uses, so "طماطم" finds "الطماطم" and "Tomatoes" finds "Tomato".
+ * contains it, then a singular/plural fold or a one-letter typo; ties go to the
+ * product bought most often. It is the same folding the parser uses, so
+ * "طماطم" finds "الطماطم", "Tomatoes" finds "Tomato" and "Tomoto" is offered as
+ * a spelling correction.
  */
 export function suggestProductsForText(
   products: readonly Product[],
   query: string,
   limit = 3,
+  language: Language = 'en',
 ): ProductSuggestion[] {
   const target = normalizeText(query).trim();
   if (target.length < 2) return [];
@@ -148,16 +162,28 @@ export function suggestProductsForText(
   const targets = [target, target.replace(/^ال(?=.{3,})/, '')].filter(
     (value, index, all) => value.length >= 2 && all.indexOf(value) === index,
   );
+  const singularTargets = targets.map(singularize);
 
   const scored: { product: Product; score: number }[] = [];
   for (const product of products) {
     if (product.isActive === false) continue;
     let best = Number.POSITIVE_INFINITY;
     for (const term of productTerms(product)) {
-      for (const needle of targets) {
+      const singularTerm = singularize(term);
+      for (let index = 0; index < targets.length; index += 1) {
+        const needle = targets[index]!;
+        const singularNeedle = singularTargets[index]!;
         if (term === needle) best = Math.min(best, 0);
         else if (term.startsWith(needle)) best = Math.min(best, 1);
         else if (term.includes(needle)) best = Math.min(best, 2);
+        else if (
+          singularTerm === singularNeedle ||
+          (TYPO_CANDIDATE.test(singularTerm) &&
+            TYPO_CANDIDATE.test(singularNeedle) &&
+            withinOneEdit(singularTerm, singularNeedle))
+        ) {
+          best = Math.min(best, 3);
+        }
       }
     }
     if (Number.isFinite(best)) scored.push({ product, score: best });
@@ -172,19 +198,39 @@ export function suggestProductsForText(
 
   const seen = new Set<string>();
   const suggestions: ProductSuggestion[] = [];
-  for (const { product } of scored) {
-    const key = normalizeText(product.name);
+  for (const { product, score } of scored) {
+    const name = suggestionName(product, query, language);
+    const key = normalizeText(name);
     if (seen.has(key)) continue;
     seen.add(key);
     suggestions.push({
       id: product.id,
-      name: product.name,
+      name,
       unit: product.defaultUnit,
       lastPriceMinor: product.lastKnownPriceMinor,
+      ...(score >= 3 ? { corrected: true } : {}),
     });
     if (suggestions.length >= limit) break;
   }
   return suggestions;
+}
+
+/**
+ * Suggestions for a free-text product name field. The exact product is hidden
+ * (it is already chosen), while partial names and spelling corrections remain
+ * available as one-tap chips.
+ */
+export function suggestQuickAddProducts(
+  products: readonly Product[],
+  query: string,
+  language: Language = 'en',
+  limit = 4,
+): ProductSuggestion[] {
+  const target = normalizeText(query).trim();
+  if (target.length < 2) return [];
+  return suggestProductsForText(products, query, limit + 1, language)
+    .filter((suggestion) => normalizeText(suggestion.name) !== target)
+    .slice(0, limit);
 }
 
 /**
@@ -214,6 +260,25 @@ export interface ResolvedQuickAddEntry extends ParsedQuickAddEntry {
   unit: QuantityUnit;
   /** True when the typed category does not exist and will be created on save. */
   categoryIsNew?: boolean;
+  /** The typed name when it was auto-corrected to the catalogue spelling. */
+  correctedFrom?: string;
+}
+
+/**
+ * Uses the catalogue spelling for a matched product while keeping the script
+ * the shopper typed: Arabic for Arabic input, English for English input.
+ */
+function productNaming(
+  product: Product,
+  typedName: string,
+): { name: string; correctedFrom?: string } {
+  const hasArabic = /[\u0600-\u06FF]/.test(typedName);
+  const hasLatin = /[A-Za-z]/.test(typedName);
+  const canonical =
+    (hasArabic ? product.nameAr : hasLatin ? product.nameEn : undefined) ?? product.name;
+  return normalizeText(canonical) === normalizeText(typedName)
+    ? { name: canonical }
+    : { name: canonical, correctedFrom: typedName };
 }
 
 /**
@@ -221,7 +286,8 @@ export interface ResolvedQuickAddEntry extends ParsedQuickAddEntry {
  *
  * An explicit category mention always wins for the item (a product's own
  * category is never rewritten), while an entry without a category inherits the
- * matched product's category, exactly like the manual add-item form.
+ * matched product's category, exactly like the manual add-item form. A matched
+ * product's catalogue spelling also auto-corrects typos, plurals and casing.
  */
 export function resolveQuickAddEntries(
   products: readonly Product[],
@@ -231,11 +297,13 @@ export function resolveQuickAddEntries(
   const matcher = createProductMatcher(products);
   return entries.map((entry) => {
     const product = matcher.find(entry.name);
+    const naming = product ? productNaming(product, entry.name) : { name: entry.name };
     const unit = entry.unitExplicit || !product ? entry.unit : product.defaultUnit;
 
     if (!entry.category) {
       return {
         ...entry,
+        ...naming,
         productId: product?.id,
         categoryId: product?.categoryId ?? entry.categoryId,
         unit,
@@ -246,6 +314,7 @@ export function resolveQuickAddEntries(
     if (match) {
       return {
         ...entry,
+        ...naming,
         productId: product?.id,
         categoryId: match.id,
         category: { id: match.id, name: match.nameAr || match.name, isNew: false },
@@ -260,6 +329,7 @@ export function resolveQuickAddEntries(
     if (defaultId) {
       return {
         ...entry,
+        ...naming,
         productId: product?.id,
         categoryId: defaultId,
         category: { id: defaultId, name: entry.category.name, isNew: false },
@@ -270,6 +340,7 @@ export function resolveQuickAddEntries(
 
     return {
       ...entry,
+      ...naming,
       productId: product?.id,
       // The final id is assigned by the repository when it creates the category;
       // until then the product category keeps the preview readable.

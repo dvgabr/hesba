@@ -3,13 +3,19 @@ import { View } from 'react-native';
 import { AppText, PrimaryButton, TextField } from '@/components/common';
 import { UnitPicker } from '@/components/shopping';
 import { EDITABLE_UNITS, type QuickAddDraftState } from '@/features/quick-add/draft';
+import type { ProductSuggestion } from '@/features/quick-add/matching';
+import { QuickAddSuggestions } from '@/features/quick-add/components/QuickAddSuggestions';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
+import type { CurrencyCode } from '@/types';
 
 interface QuickAddEntryFormProps {
   draft: QuickAddDraftState;
   error: string | null;
+  currency: CurrencyCode;
+  suggestions: readonly ProductSuggestion[];
   onChange: (patch: Partial<QuickAddDraftState>) => void;
+  onPickSuggestion: (suggestion: ProductSuggestion) => void;
   onSave: () => void;
   onCancel: () => void;
 }
@@ -20,7 +26,16 @@ interface QuickAddEntryFormProps {
  * It owns the fields and nothing else: the screen decides what a saved draft
  * means, so the same form could edit a structured entry or a parsed one.
  */
-export function QuickAddEntryForm({ draft, error, onChange, onSave, onCancel }: QuickAddEntryFormProps) {
+export function QuickAddEntryForm({
+  draft,
+  error,
+  currency,
+  suggestions,
+  onChange,
+  onPickSuggestion,
+  onSave,
+  onCancel,
+}: QuickAddEntryFormProps) {
   const t = useStrings();
   const { palette } = useAppTheme();
 
@@ -36,6 +51,12 @@ export function QuickAddEntryForm({ draft, error, onChange, onSave, onCancel }: 
         onChangeText={(value) => onChange({ name: value })}
         containerClassName="mb-0"
         testID="quick-add-edit-name"
+      />
+      <QuickAddSuggestions
+        suggestions={suggestions}
+        currency={currency}
+        onPick={onPickSuggestion}
+        className=""
       />
       <TextField
         label={t.quickAddNoteLabel}

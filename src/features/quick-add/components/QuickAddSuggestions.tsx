@@ -12,22 +12,31 @@ interface QuickAddSuggestionsProps {
   suggestions: readonly ProductSuggestion[];
   currency: CurrencyCode;
   onPick: (suggestion: ProductSuggestion) => void;
+  className?: string;
 }
 
 /**
  * Products from the family's own catalogue that finish the name being typed.
  *
- * Tapping one rewrites the line, so the chips never add an item on their own.
+ * Tapping one rewrites the line or fills the field, so the chips never add an
+ * item on their own.
  */
-export function QuickAddSuggestions({ suggestions, currency, onPick }: QuickAddSuggestionsProps) {
+export function QuickAddSuggestions({
+  suggestions,
+  currency,
+  onPick,
+  className = 'mb-4',
+}: QuickAddSuggestionsProps) {
   const t = useStrings();
   const { palette } = useAppTheme();
   if (suggestions.length === 0) return null;
 
+  const correctionOnly = suggestions.every((suggestion) => suggestion.corrected);
+
   return (
-    <View className="mb-4">
+    <View className={className} testID="quick-add-suggestions">
       <AppText variant="caption" muted className="mb-2">
-        {t.quickAddSuggestions}
+        {correctionOnly ? t.quickAddDidYouMean : t.quickAddSuggestions}
       </AppText>
       <View className="flex-row flex-wrap gap-2">
         {suggestions.map((suggestion) => (
@@ -40,7 +49,11 @@ export function QuickAddSuggestions({ suggestions, currency, onPick }: QuickAddS
             style={{ borderColor: palette.border, backgroundColor: palette.surface }}
             testID={`quick-add-suggestion-${suggestion.id}`}
           >
-            <Ionicons name="add-circle-outline" size={16} color={palette.primary} />
+            <Ionicons
+              name={suggestion.corrected ? 'checkmark-circle-outline' : 'add-circle-outline'}
+              size={16}
+              color={palette.primary}
+            />
             <AppText variant="caption">{suggestion.name}</AppText>
             {suggestion.lastPriceMinor !== undefined ? (
               <AppText variant="caption" muted>

@@ -9,7 +9,7 @@ import { formatMoney } from '@/utils/money';
 import type { ParsedQuickAddEntry } from '@/utils/quickAdd';
 
 interface QuickAddEntryCardProps {
-  entry: ParsedQuickAddEntry;
+  entry: ParsedQuickAddEntry & { correctedFrom?: string };
   index: number;
   /** The catalogue category the entry will land in, when it already exists. */
   category?: Category;
@@ -48,6 +48,16 @@ export function QuickAddEntryCard({
         <AppText variant="heading" className="text-[15px]" numberOfLines={2}>
           {entry.name}
         </AppText>
+        {entry.correctedFrom ? (
+          <AppText
+            variant="caption"
+            muted
+            className="text-[11px]"
+            testID={`quick-add-corrected-${index}`}
+          >
+            {t.quickAddAutoCorrected.replace('{name}', entry.correctedFrom)}
+          </AppText>
+        ) : null}
         {entry.note ? (
           <AppText variant="caption" muted className="text-[12px]" numberOfLines={2}>
             {`${t.quickAddNotePrefix} ${entry.note}`}
