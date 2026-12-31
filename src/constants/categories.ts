@@ -246,3 +246,28 @@ export function toCategory(category: DefaultCategory, householdId: string, now: 
     updatedAt: now,
   };
 }
+
+/**
+ * Adds default categories that are missing from a stored list and fills in
+ * Arabic names on old default rows, without rewriting a user's own edits or
+ * touching custom categories.
+ */
+export function mergeDefaultCategories(
+  existing: readonly Category[],
+  householdId: string,
+  now: number,
+): Category[] {
+  const defaultsById = new Map(DEFAULT_CATEGORIES.map((category) => [category.id, category]));
+  const seen = new Set<string>();
+  const merged = existing.map((category) => {
+    seen.add(category.id);
+    const defaults = defaultsById.get(category.id);
+    if (!defaults || category.nameAr) return category;
+    return { ...category, nameAr: defaults.nameAr };
+  });
+  for (const category of DEFAULT_CATEGORIES) {
+    if (seen.has(category.id)) continue;
+    merged.push(toCategory(category, householdId, now));
+  }
+  return merged;
+}

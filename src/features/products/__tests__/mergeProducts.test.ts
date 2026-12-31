@@ -135,6 +135,7 @@ describe('mergeProducts', () => {
       name: sourceName,
       nameEn: undefined,
       nameAr: 'سكر',
+      synonyms: ['سكر ناعم', 'sugar cubes'],
       categoryId: secondCategory!.id,
       defaultUnit: 'bag',
       customUnit: undefined,
@@ -188,6 +189,7 @@ describe('mergeProducts', () => {
         'سكر',
       ]),
     );
+    expect(target.synonyms).toEqual(expect.arrayContaining(['سكر ناعم', 'sugar cubes']));
 
     expect(data.purchases).toHaveLength(2);
     for (const purchase of data.purchases) {

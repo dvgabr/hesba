@@ -134,6 +134,7 @@ export async function createProduct(
         nameEn: values.nameEn,
         nameAr: values.nameAr,
         normalizedNames: names,
+        synonyms: values.synonyms && values.synonyms.length > 0 ? values.synonyms : undefined,
         categoryId: values.categoryId,
         defaultUnit: values.defaultUnit,
         customUnit: values.customUnit,
@@ -170,9 +171,10 @@ export async function updateProduct(
   values: ProductEditFormValues,
 ): Promise<{ productId: string }> {
   const names = productNames(values);
+  const duplicateNames = [...names, ...(values.synonyms ?? [])];
   const before = await readLocalData();
   const duplicate = before.products.find(
-    (product) => product.id !== productId && productMatchesAnyName(product, names),
+    (product) => product.id !== productId && productMatchesAnyName(product, duplicateNames),
   );
   if (duplicate) {
     throw new AppError('product/duplicate', `"${duplicate.name}" already exists.`);
@@ -206,6 +208,11 @@ export async function updateProduct(
         nameEn: values.nameEn,
         nameAr: values.nameAr,
         normalizedNames: names,
+        synonyms: values.synonyms === undefined
+          ? product.synonyms
+          : values.synonyms.length > 0
+            ? values.synonyms
+            : undefined,
         categoryId: values.categoryId,
         defaultUnit: values.defaultUnit,
         customUnit: values.defaultUnit === 'other' ? values.customUnit : undefined,
@@ -362,6 +369,16 @@ export async function mergeProducts(
         }
       }
       target.normalizedNames = [...mergedNames];
+      const mergedSynonyms = new Map<string, string>();
+      for (const product of [target, source]) {
+        for (const synonym of product.synonyms ?? []) {
+          const normalized = normalizeText(synonym);
+          if (normalized && !mergedNames.has(normalized) && !mergedSynonyms.has(normalized)) {
+            mergedSynonyms.set(normalized, synonym);
+          }
+        }
+      }
+      target.synonyms = mergedSynonyms.size > 0 ? [...mergedSynonyms.values()] : undefined;
       if (
         !target.nameEn &&
         source.nameEn &&

@@ -132,6 +132,77 @@ describe('updateProduct', () => {
     expect(list.actualTotalMinor).toBe(1000);
   });
 
+  it('persists manual synonyms on create and lets edits replace or clear them', async () => {
+    const { productId } = await createProduct(HOUSEHOLD, USER, {
+      name: 'Protein Powder',
+      categoryId: firstCategory!.id,
+      defaultUnit: 'pack',
+      customUnit: undefined,
+      synonyms: ['بروتين', 'بروتين بودر'],
+    });
+
+    const created = (await readLocalData()).products.find((row) => row.id === productId)!;
+    expect(created.synonyms).toEqual(['بروتين', 'بروتين بودر']);
+
+    const baseEdit = {
+      name: 'Protein Powder',
+      nameEn: undefined,
+      nameAr: undefined,
+      categoryId: firstCategory!.id,
+      defaultUnit: 'pack' as const,
+      customUnit: undefined,
+      lastKnownPrice: undefined,
+      isFavorite: false,
+      notes: undefined,
+    };
+    await updateProduct(HOUSEHOLD, USER, productId, {
+      ...baseEdit,
+      synonyms: ['بروتين'],
+    });
+    expect(
+      (await readLocalData()).products.find((row) => row.id === productId)?.synonyms,
+    ).toEqual(['بروتين']);
+
+    await updateProduct(HOUSEHOLD, USER, productId, { ...baseEdit, synonyms: [] });
+    expect(
+      (await readLocalData()).products.find((row) => row.id === productId)?.synonyms,
+    ).toBeUndefined();
+  });
+
+  it('refuses to save a synonym that already belongs to another product', async () => {
+    await createProduct(HOUSEHOLD, USER, {
+      name: 'Supplement Mix',
+      categoryId: firstCategory!.id,
+      defaultUnit: 'pack',
+      customUnit: undefined,
+      synonyms: ['بروتين خاص'],
+    });
+    const second = await createProduct(HOUSEHOLD, USER, {
+      name: 'Cereal Bar',
+      categoryId: firstCategory!.id,
+      defaultUnit: 'piece',
+      customUnit: undefined,
+    });
+
+    await expect(
+      updateProduct(HOUSEHOLD, USER, second.productId, {
+        name: 'Cereal Bar',
+        nameEn: undefined,
+        nameAr: undefined,
+        synonyms: ['بروتين خاص'],
+        categoryId: firstCategory!.id,
+        defaultUnit: 'piece',
+        customUnit: undefined,
+        lastKnownPrice: undefined,
+        isFavorite: false,
+        notes: undefined,
+      }),
+    ).rejects.toThrow(/already exists/);
+    expect(
+      (await readLocalData()).products.find((row) => row.id === second.productId)?.synonyms,
+    ).toBeUndefined();
+  });
+
   it('clears the price back to what the newest purchase cost', async () => {
     const { productId } = await seedProductWithHistory();
 

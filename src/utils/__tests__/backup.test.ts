@@ -177,6 +177,23 @@ describe('backup', () => {
   });
 });
 
+describe('product synonyms in a backup', () => {
+  it('round-trips manual product synonyms', () => {
+    const source = data();
+    source.products = [
+      {
+        id: 'p1', householdId: 'local-household', name: 'Garlic', normalizedNames: ['garlic'],
+        synonyms: ['توم', 'ثوم بلدي'],
+        categoryId: 'groceries', defaultUnit: 'kg', createdBy: 'local-user', createdAt: now,
+        updatedAt: now, isActive: true, purchaseCount: 0,
+      },
+    ];
+    const backup = buildBackup(source, { displayName: 'Ahmed', preferences }, now);
+    const parsed = parseBackup(JSON.stringify(backup));
+    expect(backupToLocalData(parsed).products[0]!.synonyms).toEqual(['توم', 'ثوم بلدي']);
+  });
+});
+
 describe('product notes in a backup', () => {
   it('round-trips a product note', () => {
     const source = data();

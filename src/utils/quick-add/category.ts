@@ -3,6 +3,7 @@ import { normalizeInput } from './text';
 import { applyFractions, extractNotes } from './segments';
 import { isBoundaryWord, isEnglishIndicator, isIndicator, isUnitWord, tokenize, wordKey } from './words';
 import { categoryKeyVariants, defaultCategoryKeyIndex } from '../categoryMatch';
+import { canonicalizeProductName } from '../productSynonyms';
 import { normalizeText } from '../search';
 
 export function readCategoryPhrase(
@@ -227,16 +228,19 @@ export function categoryNameWords(value: string): string[] {
 }
 
 /**
- * Picks a category from the product name.
+ * The category a product name clearly points to, or undefined when no keyword
+ * matches.
  *
  * Matching is per whole word and the earliest word wins, so a qualifier cannot
  * drag a product into the wrong category: "جبنة رومي" is dairy because "جبنة"
  * comes first, even though "رومي" (turkey) is a meat keyword. A longer phrase
  * wins over a shorter one at the same position.
  */
-export function inferCategory(name: string): string {
-  const words = categoryNameWords(name);
-  if (words.length === 0) return FALLBACK_CATEGORY;
+export function keywordCategoryId(name: string): string | undefined {
+  // Correct common product-name variants ("توم" → "ثوم", "لمون" → "ليمون")
+  // before scanning keywords so an unknown variant still lands in the right aisle.
+  const words = categoryNameWords(canonicalizeProductName(name));
+  if (words.length === 0) return undefined;
 
   let best: { id: string; position: number; length: number } | undefined;
   for (const category of CATEGORY_KEYWORDS) {
@@ -256,5 +260,10 @@ export function inferCategory(name: string): string {
       }
     }
   }
-  return best?.id ?? FALLBACK_CATEGORY;
+  return best?.id;
+}
+
+/** Picks the category for a product name, falling back to the default. */
+export function inferCategory(name: string): string {
+  return keywordCategoryId(name) ?? FALLBACK_CATEGORY;
 }

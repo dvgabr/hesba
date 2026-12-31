@@ -1,9 +1,13 @@
 import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
+import { seedProducts, seedProductId } from '@/constants/products';
 import type { Category, Product } from '@/types';
 import { parseQuickAdd } from '@/utils/quickAdd';
 import {
+  createProductMatcher,
   resolveQuickAddEntries,
+  suggestCategoryForName,
   suggestProductsForText,
+  suggestQuickAddCategories,
   suggestQuickAddProducts,
   suggestionDraft,
 } from '../matching';
@@ -219,5 +223,144 @@ describe('suggestProductsForText', () => {
     });
 
     expect(draft).toMatchObject({ name: 'Tomato', quantity: 2, unit: 'kg' });
+  });
+
+  it('carries the product category on a product suggestion', () => {
+    expect(suggestProductsForText(catalogue, 'Tomato')[0]).toMatchObject({
+      id: 'seed-tomato',
+      categoryId: 'vegetables',
+    });
+  });
+});
+
+describe('synonym correction in Quick Add', () => {
+  const seeded = seedProducts('local-household', 'local-user', 0);
+
+  it('matches Arabic spelling variants and auto-corrects to the catalogue spelling', () => {
+    const parsed = parseQuickAdd(['٢ كيلو لمون ب ٥٠ ج', 'توم 1 kg'].join('\n'));
+    const resolved = resolveQuickAddEntries(seeded, parsed.entries);
+
+    expect(resolved[0]).toMatchObject({
+      productId: seedProductId('Lemon'),
+      name: 'ليمون',
+      correctedFrom: 'لمون',
+      categoryId: 'fruits',
+      unit: 'kg',
+    });
+    expect(resolved[1]).toMatchObject({
+      productId: seedProductId('Garlic'),
+      name: 'ثوم',
+      correctedFrom: 'توم',
+      categoryId: 'vegetables',
+      unit: 'kg',
+    });
+  });
+
+  it('offers synonym matches as spelling corrections while preserving the catalogue script', () => {
+    expect(suggestProductsForText(seeded, 'لمون')[0]).toMatchObject({
+      id: seedProductId('Lemon'),
+      name: 'ليمون',
+      unit: 'kg',
+      categoryId: 'fruits',
+      corrected: true,
+    });
+    expect(suggestQuickAddProducts(seeded, 'توم')[0]).toMatchObject({
+      id: seedProductId('Garlic'),
+      name: 'ثوم',
+      categoryId: 'vegetables',
+      corrected: true,
+    });
+  });
+
+  it('matches a manual synonym on a specific product and corrects to its name', () => {
+    const customTea: Product = {
+      ...products[0]!,
+      id: 'custom-tea',
+      name: 'Special Tea',
+      nameEn: 'Special Tea',
+      nameAr: 'شاي خاص',
+      normalizedNames: ['special tea', 'شاي خاص'],
+      synonyms: ['شايتي'],
+      categoryId: 'groceries',
+      defaultUnit: 'box',
+    };
+    const catalog = [...seeded, customTea];
+
+    expect(createProductMatcher(catalog).find('شايتي')?.id).toBe('custom-tea');
+
+    const [resolved] = resolveQuickAddEntries(catalog, parseQuickAdd('شايتي 2').entries);
+    expect(resolved).toMatchObject({
+      productId: 'custom-tea',
+      name: 'شاي خاص',
+      correctedFrom: 'شايتي',
+      categoryId: 'groceries',
+      unit: 'box',
+    });
+    expect(suggestProductsForText(catalog, 'شايتي')[0]).toMatchObject({
+      id: 'custom-tea',
+      name: 'شاي خاص',
+      corrected: true,
+    });
+  });
+
+  it('lets an exact user product name beat a synonym match', () => {
+    const rawLemon: Product = {
+      ...products[0]!,
+      id: 'raw-lemon',
+      name: 'لمون',
+      nameEn: 'لمون',
+      nameAr: 'لمون',
+      normalizedNames: ['لمون'],
+      categoryId: 'fruits',
+      defaultUnit: 'kg',
+    };
+    expect(createProductMatcher([...seeded, rawLemon]).find('لمون')?.id).toBe('raw-lemon');
+  });
+});
+
+describe('category suggestions', () => {
+  const categories: Category[] = DEFAULT_CATEGORIES.map((category) =>
+    toCategory(category, 'local-household', 0),
+  );
+
+  it('suggests categories by English, Arabic, alias and one-letter typo', () => {
+    expect(suggestQuickAddCategories(categories, 'veg')).toMatchObject([
+      { id: 'vegetables', name: 'Vegetables' },
+    ]);
+    expect(suggestQuickAddCategories(categories, 'bakkery')[0]).toMatchObject({
+      id: 'bakery',
+      name: 'Bakery',
+    });
+    expect(suggestQuickAddCategories(categories, 'المنظف')[0]).toMatchObject({
+      id: 'household',
+      name: 'Household Supplies',
+    });
+    expect(suggestQuickAddCategories(categories, 'خض', 'ar')[0]).toMatchObject({
+      id: 'vegetables',
+      name: 'خضروات',
+    });
+  });
+
+  it('hides a category already spelled exactly in the field', () => {
+    expect(suggestQuickAddCategories(categories, 'Vegetables')).toEqual([]);
+  });
+
+  it('suggests a category from a matched product or a product keyword', () => {
+    expect(suggestCategoryForName(products, categories, 'Tomato')).toMatchObject({
+      id: 'vegetables',
+      name: 'Vegetables',
+    });
+    expect(suggestCategoryForName(products, categories, 'طماطم', 'ar')).toMatchObject({
+      id: 'vegetables',
+      name: 'خضروات',
+    });
+    expect(suggestCategoryForName([], categories, 'milk')).toMatchObject({
+      id: 'dairy',
+      name: 'Dairy & Eggs',
+    });
+    expect(suggestCategoryForName(products, categories, 'laundry freshener')).toMatchObject({
+      id: 'household',
+    });
+    expect(suggestCategoryForName(products, categories, 'zz')).toBeUndefined();
   });
 });

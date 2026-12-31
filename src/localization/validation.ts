@@ -43,6 +43,18 @@ export const VALIDATION_MESSAGES: Record<string, { en: string; ar: string }> = {
   },
   'The name is too short': { en: 'The name is too short', ar: 'الاسم قصير زيادة' },
   'Enter the unit name': { en: 'Enter the unit name', ar: 'أدخل اسم الوحدة' },
+  'Other names are too long': {
+    en: 'Other names are too long',
+    ar: 'الأسماء الأخرى طويلة زيادة',
+  },
+  'Add up to 20 other names': {
+    en: 'Add up to 20 other names',
+    ar: 'أضف حتى 20 اسماً آخر',
+  },
+  'Each other name must be 120 characters or fewer': {
+    en: 'Each other name must be 120 characters or fewer',
+    ar: 'كل اسم آخر لازم يكون 120 حرفاً أو أقل',
+  },
   'Enter a valid quantity': { en: 'Enter a valid quantity', ar: 'أدخل كمية صحيحة' },
   'Unavailable items use quantity 0': {
     en: 'Unavailable items use quantity 0',

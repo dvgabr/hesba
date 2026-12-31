@@ -1,4 +1,10 @@
-import { mergeSeedProducts, seedProductId, seedProducts, SEED_PRODUCT_COUNT } from '@/constants/products';
+import {
+  mergeSeedProducts,
+  refreshSeedProductCategories,
+  seedProductId,
+  seedProducts,
+  SEED_PRODUCT_COUNT,
+} from '@/constants/products';
 import type { Product } from '@/types';
 
 const now = 1_800_000_000_000;
@@ -8,10 +14,20 @@ const uid = 'local-user';
 describe('seeded product catalog', () => {
   const seeds = seedProducts(householdId, uid, now);
 
-  it('covers the fruit, vegetable and grocery categories', () => {
+  it('covers the fruit, vegetable, grocery, dairy and bakery categories', () => {
     const categories = new Set(seeds.map((product) => product.categoryId));
-    expect(categories).toEqual(new Set(['fruits', 'vegetables', 'groceries']));
+    expect(categories).toEqual(
+      new Set(['fruits', 'vegetables', 'groceries', 'dairy', 'bakery']),
+    );
     expect(seeds).toHaveLength(SEED_PRODUCT_COUNT);
+  });
+
+  it('gives dairy and bakery staples their specific categories', () => {
+    const byId = new Map(seeds.map((product) => [product.id, product]));
+    expect(byId.get(seedProductId('Milk'))?.categoryId).toBe('dairy');
+    expect(byId.get(seedProductId('Cheese'))?.categoryId).toBe('dairy');
+    expect(byId.get(seedProductId('Bread'))?.categoryId).toBe('bakery');
+    expect(byId.get(seedProductId('Rice'))?.categoryId).toBe('groceries');
   });
 
   it('stores English and Arabic names that are both searchable', () => {
@@ -44,5 +60,28 @@ describe('seeded product catalog', () => {
     const merged = mergeSeedProducts(existing, now, householdId, uid);
     expect(merged.filter((product) => product.normalizedNames.includes('tomato'))).toHaveLength(1);
     expect(merged).toHaveLength(existing.length + SEED_PRODUCT_COUNT - 1);
+  });
+
+  it('refreshes only old generic seed categories and leaves user choices alone', () => {
+    const oldMilk: Product = {
+      ...seeds.find((product) => product.id === seedProductId('Milk'))!,
+      categoryId: 'groceries',
+    };
+    const userMovedMilk: Product = {
+      ...seeds.find((product) => product.id === seedProductId('Milk'))!,
+      id: 'user-milk',
+      categoryId: 'groceries',
+    };
+    const customProduct: Product = {
+      ...oldMilk,
+      id: 'user-product',
+      name: 'Oat Milk',
+      normalizedNames: ['oat milk'],
+      categoryId: 'groceries',
+    };
+    const refreshed = refreshSeedProductCategories([oldMilk, userMovedMilk, customProduct], now);
+    expect(refreshed[0]?.categoryId).toBe('dairy');
+    expect(refreshed[1]?.categoryId).toBe('groceries');
+    expect(refreshed[2]?.categoryId).toBe('groceries');
   });
 });

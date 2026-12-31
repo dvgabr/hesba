@@ -12,7 +12,10 @@ function product(overrides: Partial<Product> & Pick<Product, 'id' | 'name'>): Pr
     id: overrides.id,
     householdId: 'local-household',
     name: overrides.name,
+    nameEn: overrides.nameEn,
+    nameAr: overrides.nameAr,
     normalizedNames: overrides.normalizedNames ?? [],
+    synonyms: overrides.synonyms,
     categoryId: overrides.categoryId ?? 'groceries',
     defaultUnit: overrides.defaultUnit ?? 'piece',
     customUnit: overrides.customUnit,
@@ -44,6 +47,19 @@ describe('product catalog matching', () => {
     expect(filterProducts(products, '', null, 'name').map((item) => item.id)).toEqual(['2', '1', '3']);
     expect(filterProducts(products, '', 'vegetables', 'name').map((item) => item.id)).toEqual(['3']);
     expect(filterProducts(products, '', null, 'recent').map((item) => item.id)).toEqual(['2', '3', '1']);
+  });
+
+  it('matches spelling variants and manual synonyms for duplicates and search', () => {
+    const catalog = [
+      product({ id: 'lemon', name: 'Lemon', nameEn: 'Lemon', nameAr: 'ليمون' }),
+      product({ id: 'protein', name: 'Protein Powder', synonyms: ['بروتين'] }),
+    ];
+    expect(findDuplicateProduct(catalog, 'لمون')?.id).toBe('lemon');
+    expect(findDuplicateProduct(catalog, 'بروتين')?.id).toBe('protein');
+    expect(filterProducts(catalog, 'لمون', null, 'name').map((item) => item.id)).toEqual(['lemon']);
+    expect(filterProducts(catalog, 'بروتين', null, 'name').map((item) => item.id)).toEqual([
+      'protein',
+    ]);
   });
 
   it('uses the single free-text name and frequency suggestions', () => {

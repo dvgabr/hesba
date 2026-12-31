@@ -12,7 +12,7 @@ unit string so `2 kg` and `2 bottles` remain distinct.
 | `categories` | Id/color/icon plus one free-text name |
 | `shoppingLists` | List metadata, status, cached item counts and totals |
 | `items` | Requested product snapshot, quantity/unit, category, purchase result, and the note with its picture gallery |
-| `products` | Reusable catalog with normalized names for search, a plain-text note and one picture |
+| `products` | Reusable catalog with normalized names, optional manual synonyms, a plain-text note and one picture |
 | `purchases` | Immutable purchase history and expense facts |
 | `purchaseIntents` | Idempotent local record of a finalization attempt |
 | `savings` | Cash, foreign-currency and gold holdings with a recorded cost basis |
@@ -32,8 +32,11 @@ Defined in `src/types/domain.ts` (single source of truth):
 - `ActivityLog`, `AppSettings`, `Session`
 
 A product has one `name` field. Search normalization also handles Arabic
-spelling variants for matching, but the stored display name is exactly what the
-user typed.
+spelling variants and common product synonyms for matching (for example `توم`
+auto-corrects to `ثوم` and `لمون` to `ليمون`), but the stored display name is
+exactly what the user typed. `Product.synonyms` stores optional user-entered
+alternate/command names; typing one in Quick Add or search matches that
+product and corrects to its catalogue name.
 
 ## Integrity rules
 

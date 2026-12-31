@@ -236,6 +236,35 @@ describe('product edit form', () => {
   });
 });
 
+describe('product other names', () => {
+  const base = {
+    name: 'Rice', nameEn: '', nameAr: '', categoryId: 'groceries', defaultUnit: 'kg',
+    customUnit: '', lastKnownPrice: '', isFavorite: false,
+  };
+
+  it('splits comma/newline-separated synonyms and drops blanks', () => {
+    const parsed = productEditFormSchema.parse({ ...base, synonyms: ' رز, توم ،\n ثوم ' });
+    expect(parsed.synonyms).toEqual(['رز', 'توم', 'ثوم']);
+    expect(productEditFormSchema.parse(base).synonyms).toBeUndefined();
+    expect(
+      productFormSchema.parse({
+        name: 'Garlic',
+        categoryId: 'vegetables',
+        defaultUnit: 'kg',
+        synonyms: 'توم',
+      }).synonyms,
+    ).toEqual(['توم']);
+  });
+
+  it('rejects too many or overlong synonyms', () => {
+    const many = Array.from({ length: 21 }, (_, index) => `name-${index}`).join(', ');
+    expect(productEditFormSchema.safeParse({ ...base, synonyms: many }).success).toBe(false);
+    expect(
+      productEditFormSchema.safeParse({ ...base, synonyms: 'x'.repeat(121) }).success,
+    ).toBe(false);
+  });
+});
+
 describe('product notes', () => {
   const base = {
     name: 'Rice', nameEn: '', nameAr: '', categoryId: 'groceries', defaultUnit: 'kg',

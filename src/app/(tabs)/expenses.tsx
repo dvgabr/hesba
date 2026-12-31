@@ -120,7 +120,7 @@ export default function ExpensesScreen() {
         ? [...mainSegments, { label: t.other, value: otherTotal, color: palette.textMuted }]
         : mainSegments;
 
-    const rankedProducts = topProducts(selectedPurchases, 10);
+    const rankedProducts = topProducts(selectedPurchases, 20);
     const maxProductSpend = Math.max(1, ...rankedProducts.map((item) => item.totalMinor));
 
     return {

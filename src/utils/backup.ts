@@ -144,6 +144,7 @@ const productSchema = z.object({
   nameEn: text(200).optional(),
   nameAr: text(200).optional(),
   normalizedNames: z.array(text(200)).max(20),
+  synonyms: z.array(text(200)).max(20).optional(),
   categoryId: id,
   defaultUnit: z.enum(QUANTITY_UNITS),
   customUnit: text(40).optional(),

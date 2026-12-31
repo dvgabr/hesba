@@ -217,6 +217,11 @@ export default function ProductDetailScreen() {
           {alternateName}
         </AppText>
       ) : null}
+      {product.synonyms && product.synonyms.length > 0 ? (
+        <AppText variant="caption" muted className="-mt-3 mb-4" testID="product-synonyms">
+          {`${t.productSynonyms}: ${product.synonyms.join(', ')}`}
+        </AppText>
+      ) : null}
 
       {product.imageFileName ? (
         <View className="mb-4 items-center">

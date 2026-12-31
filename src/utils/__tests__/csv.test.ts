@@ -114,6 +114,27 @@ describe('buildAllDataCsv', () => {
     expect(csv).toContain('"local-household"');
   });
 
+  it('exports manual product synonyms with the product row', () => {
+    const data = emptyData();
+    data.products.push({
+      id: 'product-synonyms',
+      householdId: 'local-household',
+      name: 'Garlic',
+      normalizedNames: ['garlic'],
+      synonyms: ['توم', 'ثوم بلدي'],
+      categoryId: 'vegetables',
+      defaultUnit: 'kg',
+      createdBy: 'local-user',
+      createdAt: now,
+      updatedAt: now,
+      isActive: true,
+      purchaseCount: 0,
+    });
+
+    const csv = buildAllDataCsv(data, 'Ahmed', now);
+    expect(csv).toContain('توم|ثوم بلدي');
+  });
+
   it('neutralises a name a spreadsheet would run as a formula', () => {
     const data = emptyData();
     data.products.push({

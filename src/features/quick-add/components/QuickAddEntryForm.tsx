@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { AppText, PrimaryButton, TextField } from '@/components/common';
 import { UnitPicker } from '@/components/shopping';
 import { EDITABLE_UNITS, type QuickAddDraftState } from '@/features/quick-add/draft';
-import type { ProductSuggestion } from '@/features/quick-add/matching';
+import type { CategorySuggestion, ProductSuggestion } from '@/features/quick-add/matching';
+import { QuickAddCategorySuggestions } from '@/features/quick-add/components/QuickAddCategorySuggestions';
 import { QuickAddSuggestions } from '@/features/quick-add/components/QuickAddSuggestions';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
@@ -14,8 +15,10 @@ interface QuickAddEntryFormProps {
   error: string | null;
   currency: CurrencyCode;
   suggestions: readonly ProductSuggestion[];
+  categorySuggestions: readonly CategorySuggestion[];
   onChange: (patch: Partial<QuickAddDraftState>) => void;
   onPickSuggestion: (suggestion: ProductSuggestion) => void;
+  onPickCategorySuggestion: (suggestion: CategorySuggestion) => void;
   onSave: () => void;
   onCancel: () => void;
 }
@@ -31,8 +34,10 @@ export function QuickAddEntryForm({
   error,
   currency,
   suggestions,
+  categorySuggestions,
   onChange,
   onPickSuggestion,
+  onPickCategorySuggestion,
   onSave,
   onCancel,
 }: QuickAddEntryFormProps) {
@@ -95,6 +100,10 @@ export function QuickAddEntryForm({
         hint={t.quickAddCategoryHint}
         containerClassName="mb-0"
         testID="quick-add-edit-category"
+      />
+      <QuickAddCategorySuggestions
+        suggestions={categorySuggestions}
+        onPick={onPickCategorySuggestion}
       />
       <View>
         <AppText variant="caption" className="mb-2">

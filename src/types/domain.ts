@@ -179,6 +179,11 @@ export interface Product {
   nameEn?: string;
   nameAr?: string;
   normalizedNames: string[];
+  /**
+   * User-entered alternate names / command words that should resolve to this
+   * product and auto-correct to its catalogue name in Quick Add and search.
+   */
+  synonyms?: string[];
   categoryId: string;
   defaultUnit: QuantityUnit;
   customUnit?: string;

@@ -11,6 +11,7 @@ import {
 import { isValidIsoDate } from './dates';
 import { MONEY_TEXT, QUANTITY_TEXT, normalizeNumericInput, parseMoneyInput } from './input';
 import { lineTotalMinor, toMinor } from './money';
+import { parseProductSynonyms } from './productSynonyms';
 import { goldValueMinor } from './savings';
 
 export const displayNameSchema = z
@@ -86,11 +87,31 @@ const optionalProductName = z
   .or(z.literal(''))
   .transform((value) => value || undefined);
 
+const productSynonymsField = z
+  .string()
+  .trim()
+  .max(600, 'Other names are too long')
+  .transform((value) => {
+    const names = parseProductSynonyms(value);
+    return names.length > 0 ? names : undefined;
+  })
+  .refine(
+    (names) => !names || names.length <= 20,
+    'Add up to 20 other names',
+  )
+  .refine(
+    (names) => !names || names.every((name) => name.length <= 120),
+    'Each other name must be 120 characters or fewer',
+  )
+  .optional();
+
 const productNameFields = {
   /** Primary name in any script; kept for legacy records and quick creation. */
   name: optionalProductName,
   nameEn: optionalProductName,
   nameAr: optionalProductName,
+  /** Comma/newline-separated alternate names used for matching and auto-correction. */
+  synonyms: productSynonymsField,
   categoryId: z.string().min(1, 'Category is required'),
   defaultUnit: z.enum(QUANTITY_UNITS),
   customUnit: z.string().trim().min(1).max(40).optional().or(z.literal('')).transform((value) => value || undefined),

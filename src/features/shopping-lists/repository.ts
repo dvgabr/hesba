@@ -20,6 +20,7 @@ import {
 import { createId } from '@/utils/id';
 import { localIsoDate } from '@/utils/dates';
 import { nextTemplateDate, templateItemsFrom } from '@/utils/listTemplates';
+import { productMatchesAnyName } from '@/features/products/productMatching';
 import { normalizeText } from '@/utils/search';
 import type { ItemFormValues, ListFormValues } from '@/utils/validation';
 import { assertItemEditable, assertListEditable } from './conflicts';
@@ -200,10 +201,8 @@ export async function importShoppingList(
 
       for (const [index, input] of values.items.entries()) {
         const normalized = normalizeText(input.productName);
-        let product: Product | undefined = data.products.find(
-          (row) =>
-            (row.normalizedNames ?? []).includes(normalized) ||
-            normalizeText(row.name) === normalized,
+        let product: Product | undefined = data.products.find((row) =>
+          productMatchesAnyName(row, [input.productName]),
         );
 
         if (!product) {
@@ -211,7 +210,7 @@ export async function importShoppingList(
             id: createId(),
             householdId: LOCAL_HOUSEHOLD_ID,
             name: input.productName,
-            normalizedNames: [normalized],
+            normalizedNames: normalized ? [normalized] : [],
             categoryId: input.categoryId,
             defaultUnit: input.unit,
             customUnit: input.customUnit,

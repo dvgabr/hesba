@@ -34,6 +34,7 @@ import type { Product } from '@/types';
 import { fromMinor } from '@/utils/money';
 import { goBackTo, productDetailHref } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
+import { parseProductSynonyms } from '@/utils/productSynonyms';
 import {
   productEditFormSchema,
   type ProductEditFormInput,
@@ -79,6 +80,7 @@ export default function EditProductScreen() {
       name: '',
       nameEn: '',
       nameAr: '',
+      synonyms: '',
       categoryId: 'other',
       defaultUnit: 'piece',
       customUnit: '',
@@ -100,6 +102,7 @@ export default function EditProductScreen() {
       name: product.name,
       nameEn: product.nameEn ?? '',
       nameAr: product.nameAr ?? '',
+      synonyms: (product.synonyms ?? []).join(', '),
       categoryId: product.categoryId,
       defaultUnit: product.defaultUnit,
       customUnit: product.customUnit ?? '',
@@ -112,6 +115,7 @@ export default function EditProductScreen() {
   const name = useWatch({ control: form.control, name: 'name' }) ?? '';
   const nameEn = useWatch({ control: form.control, name: 'nameEn' }) ?? '';
   const nameAr = useWatch({ control: form.control, name: 'nameAr' }) ?? '';
+  const synonyms = useWatch({ control: form.control, name: 'synonyms' }) ?? '';
   const categoryId = useWatch({ control: form.control, name: 'categoryId' }) ?? 'other';
   const defaultUnit = useWatch({ control: form.control, name: 'defaultUnit' }) ?? 'piece';
   const customUnit = useWatch({ control: form.control, name: 'customUnit' }) ?? '';
@@ -120,8 +124,14 @@ export default function EditProductScreen() {
   const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
 
   const duplicate = useMemo(
-    () => findDuplicateProductForNames(products, id, [name, nameEn, nameAr]),
-    [id, name, nameAr, nameEn, products],
+    () =>
+      findDuplicateProductForNames(products, id, [
+        name,
+        nameEn,
+        nameAr,
+        ...parseProductSynonyms(synonyms),
+      ]),
+    [id, name, nameAr, nameEn, products, synonyms],
   );
 
   const selectCategory = useCallback((value: string) => form.setValue('categoryId', value), [form]);
@@ -145,6 +155,7 @@ export default function EditProductScreen() {
       values.name,
       values.nameEn,
       values.nameAr,
+      ...(values.synonyms ?? []),
     ]);
     if (existing) {
       setError(null);
@@ -225,8 +236,18 @@ export default function EditProductScreen() {
           value={nameAr}
           onChangeText={(value) => form.setValue('nameAr', value)}
           direction="rtl"
-          containerClassName="mb-0"
           testID="product-name-ar-input"
+        />
+
+        <TextField
+          label={`${t.productSynonyms} (${t.optional})`}
+          value={synonyms}
+          onChangeText={(value) => form.setValue('synonyms', value)}
+          onBlur={() => void form.trigger('synonyms')}
+          error={fieldError(form.formState.errors.synonyms?.message)}
+          hint={t.productSynonymsHint}
+          containerClassName="mb-0"
+          testID="product-synonyms-input"
         />
       </Card>
 

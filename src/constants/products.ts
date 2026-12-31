@@ -91,18 +91,18 @@ const SEED_ROWS: readonly SeedRow[] = [
   ['Cooking Oil', 'زيت طعام', 'groceries', 'L'],
   ['Olive Oil', 'زيت زيتون', 'groceries', 'L'],
   ['Vinegar', 'خل', 'groceries', 'L'],
-  ['Ghee', 'سمنة', 'groceries', 'kg'],
-  ['Butter', 'زبدة', 'groceries', 'pack'],
-  ['Milk', 'لبن', 'groceries', 'L'],
-  ['Powdered Milk', 'لبن بودرة', 'groceries', 'pack'],
-  ['Yogurt', 'زبادي', 'groceries', 'piece'],
-  ['Cheese', 'جبنة', 'groceries', 'kg'],
-  ['Feta Cheese', 'جبنة فيتا', 'groceries', 'kg'],
-  ['Mozzarella Cheese', 'جبنة موتزاريلا', 'groceries', 'pack'],
-  ['Eggs', 'بيض', 'groceries', 'dozen'],
-  ['Bread', 'عيش', 'groceries', 'bag'],
-  ['Toast Bread', 'توست', 'groceries', 'pack'],
-  ['Pita Bread', 'عيش بلدي', 'groceries', 'bag'],
+  ['Ghee', 'سمنة', 'dairy', 'kg'],
+  ['Butter', 'زبدة', 'dairy', 'pack'],
+  ['Milk', 'لبن', 'dairy', 'L'],
+  ['Powdered Milk', 'لبن بودرة', 'dairy', 'pack'],
+  ['Yogurt', 'زبادي', 'dairy', 'piece'],
+  ['Cheese', 'جبنة', 'dairy', 'kg'],
+  ['Feta Cheese', 'جبنة فيتا', 'dairy', 'kg'],
+  ['Mozzarella Cheese', 'جبنة موتزاريلا', 'dairy', 'pack'],
+  ['Eggs', 'بيض', 'dairy', 'dozen'],
+  ['Bread', 'عيش', 'bakery', 'bag'],
+  ['Toast Bread', 'توست', 'bakery', 'pack'],
+  ['Pita Bread', 'عيش بلدي', 'bakery', 'bag'],
   ['Cornflakes', 'كورن فليكس', 'groceries', 'box'],
   ['Oats', 'شوفان', 'groceries', 'pack'],
   ['Honey', 'عسل', 'groceries', 'jar'],
@@ -168,6 +168,30 @@ export function mergeSeedProducts(existing: readonly Product[], now: number, hou
     !knownIds.has(product.id) && !product.normalizedNames.some((name) => knownNames.has(name)),
   );
   return missing.length > 0 ? [...existing, ...missing] : [...existing];
+}
+
+/**
+ * Moves previously seeded products whose category was the old generic
+ * "groceries" default into the more specific category the catalog now uses.
+ * User-created products and products the user moved elsewhere are untouched.
+ */
+export function refreshSeedProductCategories(
+  existing: readonly Product[],
+  now: number,
+): Product[] {
+  const seedById = new Map(
+    SEED_ROWS.map(([nameEn, , categoryId]) => [seedProductId(nameEn), categoryId]),
+  );
+  let changed = false;
+  const next = existing.map((product) => {
+    const categoryId = seedById.get(product.id);
+    if (!categoryId || categoryId === 'groceries' || product.categoryId !== 'groceries') {
+      return product;
+    }
+    changed = true;
+    return { ...product, categoryId, updatedAt: now };
+  });
+  return changed ? next : [...existing];
 }
 
 export const SEED_PRODUCT_COUNT = SEED_ROWS.length;

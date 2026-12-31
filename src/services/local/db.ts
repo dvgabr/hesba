@@ -1,7 +1,7 @@
-import { DEFAULT_CATEGORIES, toCategory } from '@/constants/categories';
+import { DEFAULT_CATEGORIES, mergeDefaultCategories, toCategory } from '@/constants/categories';
 import { isValidIsoDate } from '@/utils/dates';
 import { DEFAULT_CURRENCY } from '@/constants/config';
-import { mergeSeedProducts } from '@/constants/products';
+import { mergeSeedProducts, refreshSeedProductCategories } from '@/constants/products';
 import { normalizeZakatState } from '@/features/zakat/calculations/policies';
 import type {
   ActivityAction,
@@ -46,6 +46,13 @@ export type { LocalCollection };
 export const LOCAL_HOUSEHOLD_ID = 'local-household';
 export const LOCAL_USER_ID = 'local-user';
 
+/**
+ * Bumped when the bundled categories or seeded product categories change, so
+ * an existing device receives the missing defaults once without bringing back
+ * a category the user deleted afterwards.
+ */
+const SEED_VERSION = 2;
+
 /** Recent-activity log entries are useful; thousands of them are dead weight. */
 export const MAX_ACTIVITY_LOGS = 300;
 
@@ -64,6 +71,8 @@ export interface LocalData {
   activityLogs: ActivityLog[];
   /** Migration marker: seeded catalog products have been merged into this store. */
   seededProducts?: boolean;
+  /** Version of the bundled category/catalog seed already applied. */
+  seedVersion?: number;
 }
 
 
@@ -107,9 +116,12 @@ function array<T>(value: unknown): T[] {
 const defaultCategoryById = new Map(DEFAULT_CATEGORIES.map((category) => [category.id, category]));
 
 /** Backfills Arabic names on default categories for stores written before i18n. */
-function normalizeCategories(stored: Category[], now: number): Category[] {
+function normalizeCategories(stored: Category[], now: number, mergeMissing: boolean): Category[] {
   if (stored.length === 0) {
     return DEFAULT_CATEGORIES.map((category) => toCategory(category, LOCAL_HOUSEHOLD_ID, now));
+  }
+  if (mergeMissing) {
+    return mergeDefaultCategories(stored, LOCAL_HOUSEHOLD_ID, now);
   }
   return stored.map((category) => {
     if (category.nameAr) return category;
@@ -124,13 +136,18 @@ function normalizeCategories(stored: Category[], now: number): Category[] {
  * like data written by this version of the app.
  */
 function normalizeData(value: Partial<LocalData>, now: number): LocalData {
+  const seededVersion = typeof value.seedVersion === 'number' ? value.seedVersion : 0;
+  const needsSeedRefresh = seededVersion < SEED_VERSION;
   const storedProducts = array<Product>(value.products);
   const products = value.seededProducts === true
-    ? storedProducts
+    ? needsSeedRefresh
+      ? refreshSeedProductCategories(storedProducts, now)
+      : storedProducts
     : mergeSeedProducts(storedProducts, now, LOCAL_HOUSEHOLD_ID, LOCAL_USER_ID);
   return {
     version: 1,
-    categories: normalizeCategories(array<Category>(value.categories), now),
+    seedVersion: SEED_VERSION,
+    categories: normalizeCategories(array<Category>(value.categories), now, needsSeedRefresh),
     shoppingLists: array<ShoppingList>(value.shoppingLists).map((list) => ({
       ...list,
       // A date that is not a real calendar day is dropped here so no screen has
@@ -196,6 +213,7 @@ function metaWriter(data: LocalData, extraMeta: Record<string, string> = {}) {
     const entries: Record<string, string> = {
       schema: '1',
       seededProducts: data.seededProducts === true ? '1' : '0',
+      seedVersion: String(data.seedVersion ?? SEED_VERSION),
       recovery: JSON.stringify(recovery),
       ...extraMeta,
     };
@@ -247,7 +265,16 @@ async function loadFromDisk(): Promise<LocalData> {
     since: saved.since ?? (damaged.length > 0 ? Date.now() : undefined),
   };
   const seeded = (await target.getMeta('seededProducts')) === '1';
-  return normalizeData({ version: 1, seededProducts: seeded, ...rows } as Partial<LocalData>, Date.now());
+  const storedSeedVersion = Number(await target.getMeta('seedVersion'));
+  return normalizeData(
+    {
+      version: 1,
+      seededProducts: seeded,
+      seedVersion: Number.isFinite(storedSeedVersion) ? storedSeedVersion : 0,
+      ...rows,
+    } as Partial<LocalData>,
+    Date.now(),
+  );
 }
 
 let cache: LocalData | null = null;

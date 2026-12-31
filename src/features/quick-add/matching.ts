@@ -1,16 +1,38 @@
 import type { Category, Language, Product, QuantityUnit } from '@/types';
-import { defaultCategoryIdForMention, findCategoryByMention } from '@/utils/categoryMatch';
+import { DEFAULT_CATEGORIES, DEFAULT_CATEGORY_ALIASES } from '@/constants/categories';
+import {
+  categoryKeyVariants,
+  defaultCategoryIdForMention,
+  findCategoryByMention,
+} from '@/utils/categoryMatch';
 import type { ParsedQuickAddEntry, QuickAddDraft } from '@/utils/quickAdd';
+import { keywordCategoryId } from '@/utils/quick-add/category';
 import { compareText, productDisplayName } from '@/features/products/productMatching';
+import {
+  productNameForms,
+  productNameQueryVariants,
+  rawProductNameVariants,
+} from '@/utils/productSynonyms';
 import { normalizeText } from '@/utils/search';
 
-/** Every name a product can be recognized by, normalized for comparison. */
+/**
+ * Every name a product can be recognized by, normalized for comparison:
+ * primary names, bilingual names, stored aliases, manual synonyms and the
+ * synonym-corrected spelling of each.
+ */
 function productTerms(product: Product): string[] {
-  return [...new Set(
-    [product.name, product.nameEn, product.nameAr, ...(product.normalizedNames ?? [])]
-      .filter((value): value is string => typeof value === 'string' && value.length > 0)
-      .map(normalizeText),
-  )];
+  const terms = new Set<string>();
+  for (const value of [
+    product.name,
+    product.nameEn,
+    product.nameAr,
+    ...(product.normalizedNames ?? []),
+    ...(product.synonyms ?? []),
+  ]) {
+    if (typeof value !== 'string' || value.length === 0) continue;
+    for (const form of productNameForms(value)) terms.add(form);
+  }
+  return [...terms];
 }
 
 /**
@@ -62,10 +84,12 @@ const TYPO_CANDIDATE = /^[a-z0-9\u0621-\u064A ]{5,}$/;
  * A lookup index over the catalog, built once per batch instead of re-scanning
  * (and re-normalizing) every product for every typed line.
  *
- * Matching rules are unchanged and keep the catalog order as the tie-break:
- *  1. an exact normalized name wins;
- *  2. otherwise a plural/singular fold of the same name;
- *  3. otherwise a one-letter typo, but only when exactly one product is that
+ * Matching rules keep the catalog order as the tie-break:
+ *  1. an exact normalized name or manual synonym wins;
+ *  2. otherwise the synonym-corrected spelling ("توم" → "ثوم", "لمون" →
+ *     "ليمون") matches an exact name;
+ *  3. otherwise a plural/singular fold of the same name;
+ *  4. otherwise a one-letter typo, but only when exactly one product is that
  *     close (it never guesses between two).
  */
 export interface ProductMatcher {
@@ -105,12 +129,24 @@ export function createProductMatcher(products: readonly Product[]): ProductMatch
   return {
     add,
     find(name: string) {
-      const target = normalizeText(name);
-      if (!target) return undefined;
-      const direct = exact.get(target);
-      if (direct) return direct;
-      const folded = singularize(target);
-      return singular.get(folded) ?? findTypoMatch(folded);
+      const forms = productNameForms(name);
+      if (forms.length === 0) return undefined;
+      // Raw spelling first (including manual synonyms), then the synonym-
+      // corrected spelling, so a user-created exact name beats an alias match.
+      for (const form of forms) {
+        const direct = exact.get(form);
+        if (direct) return direct;
+      }
+      for (const form of forms) {
+        const folded = singularize(form);
+        const found = singular.get(folded);
+        if (found) return found;
+      }
+      for (const form of forms) {
+        const typo = findTypoMatch(singularize(form));
+        if (typo) return typo;
+      }
+      return undefined;
     },
   };
 }
@@ -126,10 +162,19 @@ export interface ProductSuggestion {
   id: string;
   name: string;
   unit: QuantityUnit;
+  /** The catalogue category the product belongs to, for auto-selecting it. */
+  categoryId?: string;
   /** What the family paid the last time, in minor units. */
   lastPriceMinor?: number;
-  /** True when the match was a singular/plural fold or a one-letter typo fix. */
+  /** True when the match was a singular/plural fold, typo, synonym or alias correction. */
   corrected?: boolean;
+}
+
+export interface CategorySuggestion {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
 }
 
 function suggestionName(product: Product, query: string, language: Language): string {
@@ -156,49 +201,67 @@ export function suggestProductsForText(
   limit = 3,
   language: Language = 'en',
 ): ProductSuggestion[] {
-  const target = normalizeText(query).trim();
-  if (target.length < 2) return [];
-  // "الطماطم" and "طماطم" are the same word to a shopper, so both are tried.
-  const targets = [target, target.replace(/^ال(?=.{3,})/, '')].filter(
-    (value, index, all) => value.length >= 2 && all.indexOf(value) === index,
-  );
-  const singularTargets = targets.map(singularize);
+  // "الطماطم", "طماطم", "لمون" and "ليمون" are tried together: raw spellings
+  // first (never flagged as a correction), then synonym-corrected spellings.
+  const variants = productNameQueryVariants(query);
+  if (variants.length === 0) return [];
+  const variantData = variants.map((variant) => ({
+    ...variant,
+    singularValue: singularize(variant.value),
+  }));
 
-  const scored: { product: Product; score: number }[] = [];
+  const scored: { product: Product; score: number; corrected: boolean }[] = [];
   for (const product of products) {
     if (product.isActive === false) continue;
+    const primary = new Set<string>();
+    for (const value of [product.name, product.nameEn, product.nameAr]) {
+      if (typeof value !== 'string' || value.length === 0) continue;
+      for (const form of rawProductNameVariants(value)) primary.add(form);
+    }
+
     let best = Number.POSITIVE_INFINITY;
+    let bestCorrected = false;
     for (const term of productTerms(product)) {
       const singularTerm = singularize(term);
-      for (let index = 0; index < targets.length; index += 1) {
-        const needle = targets[index]!;
-        const singularNeedle = singularTargets[index]!;
-        if (term === needle) best = Math.min(best, 0);
-        else if (term.startsWith(needle)) best = Math.min(best, 1);
-        else if (term.includes(needle)) best = Math.min(best, 2);
+      for (const variant of variantData) {
+        const needle = variant.value;
+        let score = Number.POSITIVE_INFINITY;
+        if (term === needle) score = 0;
+        else if (term.startsWith(needle)) score = 1;
+        else if (term.includes(needle)) score = 2;
         else if (
-          singularTerm === singularNeedle ||
+          singularTerm === variant.singularValue ||
           (TYPO_CANDIDATE.test(singularTerm) &&
-            TYPO_CANDIDATE.test(singularNeedle) &&
-            withinOneEdit(singularTerm, singularNeedle))
+            TYPO_CANDIDATE.test(variant.singularValue) &&
+            withinOneEdit(singularTerm, variant.singularValue))
         ) {
-          best = Math.min(best, 3);
+          score = 3;
+        }
+        if (!Number.isFinite(score)) continue;
+        const corrected =
+          variant.canonicallyCorrected || score >= 3 || !primary.has(term);
+        if (score < best || (score === best && bestCorrected && !corrected)) {
+          best = score;
+          bestCorrected = corrected;
         }
       }
     }
-    if (Number.isFinite(best)) scored.push({ product, score: best });
+    if (Number.isFinite(best)) {
+      scored.push({ product, score: best, corrected: bestCorrected });
+    }
   }
 
   scored.sort(
     (a, b) =>
       a.score - b.score ||
+      Number(a.corrected) - Number(b.corrected) ||
       (b.product.purchaseCount ?? 0) - (a.product.purchaseCount ?? 0) ||
       compareText(a.product.name, b.product.name),
   );
 
   const seen = new Set<string>();
   const suggestions: ProductSuggestion[] = [];
-  for (const { product, score } of scored) {
+  for (const { product, corrected } of scored) {
     const name = suggestionName(product, query, language);
     const key = normalizeText(name);
     if (seen.has(key)) continue;
@@ -207,8 +270,9 @@ export function suggestProductsForText(
       id: product.id,
       name,
       unit: product.defaultUnit,
+      categoryId: product.categoryId,
       lastPriceMinor: product.lastKnownPriceMinor,
-      ...(score >= 3 ? { corrected: true } : {}),
+      ...(corrected ? { corrected: true } : {}),
     });
     if (suggestions.length >= limit) break;
   }
@@ -231,6 +295,142 @@ export function suggestQuickAddProducts(
   return suggestProductsForText(products, query, limit + 1, language)
     .filter((suggestion) => normalizeText(suggestion.name) !== target)
     .slice(0, limit);
+}
+
+const defaultAliasesById = new Map(
+  DEFAULT_CATEGORY_ALIASES.map((alias) => [alias.id, alias.names]),
+);
+
+function localizedCategoryName(
+  category: Pick<Category, 'name' | 'nameEn' | 'nameAr'>,
+  language: Language,
+): string {
+  if (language === 'ar') return category.nameAr || category.name || category.nameEn || '';
+  return category.nameEn || category.name || category.nameAr || '';
+}
+
+function toCategorySuggestion(category: Category, language: Language): CategorySuggestion {
+  return {
+    id: category.id,
+    name: localizedCategoryName(category, language),
+    icon: category.icon,
+    color: category.color,
+  };
+}
+
+function categoryTerms(category: Category): string[] {
+  const names = [
+    category.name,
+    category.nameEn,
+    category.nameAr,
+    ...(defaultAliasesById.get(category.id) ?? []),
+  ].filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+  const variants = new Set<string>();
+  for (const name of names) {
+    for (const variant of categoryKeyVariants(name)) variants.add(variant);
+  }
+  return [...variants];
+}
+
+/**
+ * Finds existing categories for a free-text category field, including the
+ * built-in aliases ("المنظفات" → Household Supplies). Exact names, prefixes and
+ * substrings rank first, then a one-letter typo.
+ */
+export function suggestQuickAddCategories(
+  categories: readonly Category[],
+  query: string,
+  language: Language = 'en',
+  limit = 4,
+): CategorySuggestion[] {
+  const target = normalizeText(query).trim();
+  if (target.length < 2) return [];
+  const queryVariants = categoryKeyVariants(query);
+  if (queryVariants.length === 0) return [];
+
+  const scored: { category: Category; score: number }[] = [];
+  for (const category of categories) {
+    if (category.isActive === false) continue;
+    let best = Number.POSITIVE_INFINITY;
+    for (const term of categoryTerms(category)) {
+      for (const variant of queryVariants) {
+        if (term === variant) best = Math.min(best, 0);
+        else if (term.startsWith(variant)) best = Math.min(best, 1);
+        else if (term.includes(variant)) best = Math.min(best, 2);
+        else if (
+          variant.length >= 4 &&
+          term.length >= 4 &&
+          withinOneEdit(term, variant)
+        ) {
+          best = Math.min(best, 3);
+        }
+      }
+    }
+    if (Number.isFinite(best)) scored.push({ category, score: best });
+  }
+
+  scored.sort(
+    (a, b) =>
+      a.score - b.score ||
+      compareText(
+        localizedCategoryName(a.category, language),
+        localizedCategoryName(b.category, language),
+      ),
+  );
+
+  const seen = new Set<string>();
+  const suggestions: CategorySuggestion[] = [];
+  for (const { category } of scored) {
+    if (seen.has(category.id)) continue;
+    const name = localizedCategoryName(category, language);
+    // A category already spelled exactly in the field needs no chip.
+    if (normalizeText(name).trim() === target) continue;
+    seen.add(category.id);
+    suggestions.push({ id: category.id, name, icon: category.icon, color: category.color });
+    if (suggestions.length >= limit) break;
+  }
+  return suggestions;
+}
+
+/** Resolves a category id to its localized suggestion shape. */
+export function categorySuggestionForId(
+  categories: readonly Category[],
+  categoryId: string | undefined,
+  language: Language = 'en',
+): CategorySuggestion | undefined {
+  if (!categoryId) return undefined;
+  const live = categories.find(
+    (category) => category.id === categoryId && category.isActive !== false,
+  );
+  if (live) return toCategorySuggestion(live, language);
+  // Before the category list loads, the built-in defaults still name a
+  // suggested category. Once loaded, a missing id means the user removed it.
+  if (categories.length > 0) return undefined;
+  const defaults = DEFAULT_CATEGORIES.find((category) => category.id === categoryId);
+  if (!defaults) return undefined;
+  return {
+    id: defaults.id,
+    name: language === 'ar' ? defaults.nameAr : defaults.name,
+    icon: defaults.icon,
+    color: defaults.color,
+  };
+}
+
+/**
+ * Suggests the category for a typed product name from the catalogue product it
+ * matches, or from the built-in category keywords when it is not in the
+ * catalogue yet.
+ */
+export function suggestCategoryForName(
+  products: readonly Product[],
+  categories: readonly Category[],
+  name: string,
+  language: Language = 'en',
+): CategorySuggestion | undefined {
+  if (normalizeText(name).trim().length < 2) return undefined;
+  const product = createProductMatcher(products).find(name);
+  const categoryId = product?.categoryId ?? keywordCategoryId(name);
+  return categorySuggestionForId(categories, categoryId, language);
 }
 
 /**

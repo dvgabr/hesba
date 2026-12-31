@@ -49,6 +49,7 @@ export default function CreateProductScreen() {
       name: initialName,
       nameEn: '',
       nameAr: '',
+      synonyms: '',
       categoryId: categories[0]?.id ?? 'other',
       defaultUnit: 'piece',
       customUnit: '',
@@ -57,6 +58,7 @@ export default function CreateProductScreen() {
   const name = useWatch({ control: form.control, name: 'name' }) ?? '';
   const nameEn = useWatch({ control: form.control, name: 'nameEn' }) ?? '';
   const nameAr = useWatch({ control: form.control, name: 'nameAr' }) ?? '';
+  const synonyms = useWatch({ control: form.control, name: 'synonyms' }) ?? '';
   const categoryId = useWatch({ control: form.control, name: 'categoryId' }) ?? 'other';
   const defaultUnit = useWatch({ control: form.control, name: 'defaultUnit' }) ?? 'piece';
   const customUnit = useWatch({ control: form.control, name: 'customUnit' }) ?? '';
@@ -143,8 +145,18 @@ export default function CreateProductScreen() {
           value={nameAr}
           onChangeText={(value) => form.setValue('nameAr', value)}
           direction="rtl"
-          containerClassName="mb-0"
           testID="product-name-ar-input"
+        />
+
+        <TextField
+          label={`${t.productSynonyms} (${t.optional})`}
+          value={synonyms}
+          onChangeText={(value) => form.setValue('synonyms', value)}
+          onBlur={() => void form.trigger('synonyms')}
+          error={fieldError(form.formState.errors.synonyms?.message)}
+          hint={t.productSynonymsHint}
+          containerClassName="mb-0"
+          testID="product-synonyms-input"
         />
       </Card>
 

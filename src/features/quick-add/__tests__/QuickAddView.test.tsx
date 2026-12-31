@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { seedProductId } from '@/constants/products';
+import { createProduct } from '@/features/products/repository';
 import { QuickAddView } from '@/features/quick-add/QuickAddView';
 import { createShoppingList, selectListItems } from '@/features/shopping-lists/repository';
 import { readLocalData } from '@/services/local/db';
@@ -158,6 +159,75 @@ describe('QuickAddView', () => {
     });
   }, 20000);
 
+  it('auto-corrects common Arabic synonym spellings to the catalogue name', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Synonym correction list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    await render(<QuickAddView />);
+    const input = await screen.findByTestId('quick-add-input');
+    await fireEvent.changeText(input, 'لمون 2 kg 50');
+
+    await screen.findByTestId('quick-add-entry-0', {}, { timeout: 3000 });
+    expect(screen.getByTestId('quick-add-corrected-0')).toBeTruthy();
+    expect(screen.getByText('ليمون')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('quick-add-submit'));
+
+    await waitFor(async () => {
+      const data = await readLocalData();
+      const list = data.shoppingLists.find((candidate) => candidate.name === 'Synonym correction list');
+      const items = selectListItems(data, list?.id ?? '');
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({
+        productId: seedProductId('Lemon'),
+        productNameSnapshot: 'ليمون',
+      });
+    });
+  }, 20000);
+
+  it('matches a product by its manually entered other name', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Manual synonym list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+    const custom = await createProduct('local', 'local-user', {
+      name: 'Special Tea',
+      nameEn: 'Special Tea',
+      nameAr: 'شاي خاص',
+      synonyms: ['شايتي'],
+      categoryId: 'groceries',
+      defaultUnit: 'box',
+      customUnit: undefined,
+    });
+
+    await render(<QuickAddView />);
+    const input = await screen.findByTestId('quick-add-input');
+    await fireEvent.changeText(input, 'شايتي 2');
+
+    await screen.findByTestId('quick-add-entry-0', {}, { timeout: 3000 });
+    expect(screen.getByTestId('quick-add-corrected-0')).toBeTruthy();
+    expect(screen.getByText('شاي خاص')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('quick-add-submit'));
+
+    await waitFor(async () => {
+      const data = await readLocalData();
+      const list = data.shoppingLists.find((candidate) => candidate.name === 'Manual synonym list');
+      const items = selectListItems(data, list?.id ?? '');
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({
+        productId: custom.productId,
+        productNameSnapshot: 'شاي خاص',
+      });
+    });
+  }, 20000);
+
   it('writes the suggested item unit in the active app language', async () => {
     await createShoppingList('local', 'local-user', {
       name: 'Arabic auto-correct list',
@@ -203,6 +273,36 @@ describe('QuickAddView', () => {
     await fireEvent.press(suggestion);
 
     expect(screen.getByTestId('quick-add-structured-name').props.value).toBe('Tomato');
+    expect(screen.getByTestId('quick-add-structured-category').props.value).toBe('Vegetables');
+  }, 20000);
+
+  it('auto-fills and suggests the category in the fields mode', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Category fields list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    await render(<QuickAddView />);
+    await screen.findByTestId('quick-add-mode');
+    await fireEvent.press(screen.getByText('Fields'));
+
+    const nameInput = await screen.findByTestId('quick-add-structured-name');
+    await fireEvent.changeText(nameInput, 'Tomato');
+    expect(screen.getByTestId('quick-add-structured-category').props.value).toBe('Vegetables');
+
+    await fireEvent.changeText(screen.getByTestId('quick-add-structured-category'), 'Dai');
+    const categorySuggestion = await screen.findByTestId(
+      'quick-add-category-suggestion-dairy',
+      {},
+      { timeout: 3000 },
+    );
+    await fireEvent.press(categorySuggestion);
+
+    expect(screen.getByTestId('quick-add-structured-category').props.value).toBe(
+      'Dairy & Eggs',
+    );
   }, 20000);
 
   it('autocompletes the product name while editing a preview row', async () => {
@@ -228,6 +328,36 @@ describe('QuickAddView', () => {
     await fireEvent.press(suggestion);
 
     expect(screen.getByTestId('quick-add-edit-name').props.value).toBe('Tomato');
+    expect(screen.getByTestId('quick-add-edit-category').props.value).toBe('Vegetables');
+  }, 20000);
+
+  it('suggests and auto-fills the category while editing a preview row', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Edit category list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+
+    await render(<QuickAddView />);
+    const input = await screen.findByTestId('quick-add-input');
+    await fireEvent.changeText(input, 'milk 2 L');
+    await screen.findByTestId('quick-add-entry-0', {}, { timeout: 3000 });
+
+    await fireEvent.press(screen.getByTestId('quick-add-edit-0'));
+    expect(screen.getByTestId('quick-add-edit-category').props.value).toBe('Dairy & Eggs');
+
+    await fireEvent.changeText(screen.getByTestId('quick-add-edit-name'), 'Tomato');
+    expect(screen.getByTestId('quick-add-edit-category').props.value).toBe('Vegetables');
+
+    await fireEvent.changeText(screen.getByTestId('quick-add-edit-category'), 'Bak');
+    const suggestion = await screen.findByTestId(
+      'quick-add-category-suggestion-bakery',
+      {},
+      { timeout: 3000 },
+    );
+    await fireEvent.press(suggestion);
+    expect(screen.getByTestId('quick-add-edit-category').props.value).toBe('Bakery');
   }, 20000);
 
   it('keeps the submit button disabled while there is nothing to add', async () => {

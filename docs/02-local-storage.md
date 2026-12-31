@@ -9,7 +9,10 @@ the rows that changed, inside one transaction, with `PRAGMA journal_mode = WAL`
 and `synchronous = FULL`, so a crash or a full disk leaves either the old state
 or the new one.
 
-- First launch seeds 14 default categories.
+- First launch seeds 15 default categories. Upgrades add newly introduced
+  defaults once (tracked by `seedVersion`) without resurrecting a category the
+  user deleted, and move old generic seeded grocery items into their specific
+  dairy/bakery categories.
 - Categories support create, update and delete from Settings → Manage categories;
   a category referenced by a product, list item or purchase cannot be deleted.
 - `mutateLocalData()` applies a mutation, persists it, then publishes to subscribers.

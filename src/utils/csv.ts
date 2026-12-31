@@ -107,13 +107,13 @@ export function buildAllDataCsv(
   ])));
 
   lines.push(...section('products', [
-    'id', 'householdId', 'name', 'nameEn', 'nameAr', 'normalizedNames', 'categoryId',
+    'id', 'householdId', 'name', 'nameEn', 'nameAr', 'normalizedNames', 'synonyms', 'categoryId',
     'defaultUnit', 'customUnit', 'imageUrl', 'lastKnownPrice', 'lastPurchasedAt', 'createdBy',
     'createdAt', 'updatedAt', 'isActive', 'purchaseCount', 'isFavorite', 'notes', 'imageFileName',
   ], data.products.map((product) => [
     product.id, product.householdId, product.name, product.nameEn, product.nameAr,
-    product.normalizedNames.join('|'), product.categoryId, product.defaultUnit,
-    product.customUnit, product.imageUrl, money(product.lastKnownPriceMinor),
+    product.normalizedNames.join('|'), (product.synonyms ?? []).join('|'), product.categoryId,
+    product.defaultUnit, product.customUnit, product.imageUrl, money(product.lastKnownPriceMinor),
     localStamp(product.lastPurchasedAt), product.createdBy, localStamp(product.createdAt),
     localStamp(product.updatedAt), product.isActive, product.purchaseCount, product.isFavorite,
     product.notes, product.imageFileName,

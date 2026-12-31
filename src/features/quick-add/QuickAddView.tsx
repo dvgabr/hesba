@@ -21,12 +21,17 @@ import { UnitPicker } from '@/components/shopping';
 import { categoryName } from '@/features/categories/repository';
 import { useCategories } from '@/features/categories/useCategories';
 import {
+  categorySuggestionForId,
   resolveQuickAddEntries,
+  suggestCategoryForName,
+  suggestQuickAddCategories,
   suggestQuickAddProducts,
   suggestionDraft,
+  type CategorySuggestion,
   type ProductSuggestion,
 } from '@/features/quick-add/matching';
 import { addQuickEntries, undoQuickEntries } from '@/features/quick-add/repository';
+import { QuickAddCategorySuggestions } from '@/features/quick-add/components/QuickAddCategorySuggestions';
 import { QuickAddEntryCard } from '@/features/quick-add/components/QuickAddEntryCard';
 import { QuickAddEntryForm } from '@/features/quick-add/components/QuickAddEntryForm';
 import { QuickAddSuggestions } from '@/features/quick-add/components/QuickAddSuggestions';
@@ -48,6 +53,7 @@ import { createId } from '@/utils/id';
 import { fromMinor, toMinor } from '@/utils/money';
 import { goBackTo, listDetailHref } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
+import { normalizeText } from '@/utils/search';
 import {
   parseMultipleQuickAddItems,
   removeQuickAddEntry,
@@ -71,6 +77,19 @@ import {
   type SavedBatch,
   type StructuredDraftState,
 } from './draft';
+
+/** Typed category matches first, with the inferred category offered when different. */
+function combineCategorySuggestions(
+  typed: readonly CategorySuggestion[],
+  suggested: CategorySuggestion | undefined,
+  currentName: string,
+): CategorySuggestion[] {
+  if (!suggested) return [...typed];
+  const current = normalizeText(currentName).trim();
+  if (current === normalizeText(suggested.name).trim()) return [...typed];
+  if (typed.some((entry) => entry.id === suggested.id)) return [...typed];
+  return [suggested, ...typed].slice(0, 4);
+}
 
 /**
  * Shared body of the quick add screen. It is rendered both by the root tab
@@ -104,6 +123,8 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState<QuickAddDraftState | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
+  const [structuredCategoryTouched, setStructuredCategoryTouched] = useState(false);
+  const [editCategoryTouched, setEditCategoryTouched] = useState(false);
   /** Reused after a failed submit so retrying cannot duplicate the batch. */
   const operationIdRef = useRef<string | null>(null);
   const [savedBatch, setSavedBatch] = useState<SavedBatch | null>(null);
@@ -137,7 +158,13 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
   const catalogueNames = useMemo(
     () =>
       products.flatMap((product) =>
-        [product.name, product.nameEn, product.nameAr, ...(product.normalizedNames ?? [])].filter(
+        [
+          product.name,
+          product.nameEn,
+          product.nameAr,
+          ...(product.normalizedNames ?? []),
+          ...(product.synonyms ?? []),
+        ].filter(
           (value): value is string => typeof value === 'string' && value.length > 0,
         ),
       ),
@@ -174,6 +201,46 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
   const editSuggestions = useMemo(
     () => (draft ? suggestQuickAddProducts(products, draft.name, language, 4) : []),
     [draft, language, products],
+  );
+  const structuredAutoCategory = useMemo(
+    () => suggestCategoryForName(products, categories, structured.name, language),
+    [categories, language, products, structured.name],
+  );
+  const structuredTypedCategories = useMemo(
+    () => suggestQuickAddCategories(categories, structured.categoryName, language, 3),
+    [categories, language, structured.categoryName],
+  );
+  const structuredCategorySuggestions = useMemo(
+    () =>
+      combineCategorySuggestions(
+        structuredTypedCategories,
+        structuredAutoCategory,
+        structured.categoryName,
+      ),
+    [structuredAutoCategory, structured.categoryName, structuredTypedCategories],
+  );
+  const editAutoCategory = useMemo(
+    () =>
+      draft?.name
+        ? suggestCategoryForName(products, categories, draft.name, language)
+        : undefined,
+    [categories, draft, language, products],
+  );
+  const editTypedCategories = useMemo(
+    () =>
+      draft?.categoryName
+        ? suggestQuickAddCategories(categories, draft.categoryName, language, 3)
+        : [],
+    [categories, draft, language],
+  );
+  const editCategorySuggestions = useMemo(
+    () =>
+      combineCategorySuggestions(
+        editTypedCategories,
+        editAutoCategory,
+        draft?.categoryName ?? '',
+      ),
+    [draft, editAutoCategory, editTypedCategories],
   );
   const categoryById = useMemo(
     () => new Map<string, Category>(categories.map((category) => [category.id, category])),
@@ -216,6 +283,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     setEditingIndex(null);
     setDraft(null);
     setEditError(null);
+    setEditCategoryTouched(false);
   };
 
   const resetOperation = () => {
@@ -228,6 +296,31 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     setText(value);
   };
 
+  const handleStructuredNameChange = (value: string) => {
+    setStructuredError(null);
+    setStructured((current) => {
+      const next = { ...current, name: value };
+      if (!structuredCategoryTouched) {
+        next.categoryName =
+          suggestCategoryForName(products, categories, value, language)?.name ?? '';
+      }
+      return next;
+    });
+  };
+
+  const handleDraftChange = (patch: Partial<QuickAddDraftState>) => {
+    if ('categoryName' in patch) setEditCategoryTouched(true);
+    setDraft((current) => {
+      if (!current) return current;
+      const next = { ...current, ...patch };
+      if ('name' in patch && !editCategoryTouched) {
+        next.categoryName =
+          suggestCategoryForName(products, categories, patch.name ?? '', language)?.name ?? '';
+      }
+      return next;
+    });
+  };
+
   const startEdit = (index: number, entry: ParsedQuickAddEntry) => {
     const category = entry.category
       ? entry.category.name
@@ -235,6 +328,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
         ? categoryName(categoryById.get(entry.categoryId)!, language)
         : '';
     setEditingIndex(index);
+    setEditCategoryTouched(false);
     setDraft({
       name: entry.name,
       note: entry.note ?? '',
@@ -338,7 +432,14 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
     resetOperation();
     setEditingIndex(null);
     setText((current) => (current.trim() ? `${current.trim()}\n${line}` : line));
-    setStructured((current) => ({ ...current, name: '', note: '', price: '' }));
+    setStructured((current) => ({
+      ...current,
+      name: '',
+      note: '',
+      price: '',
+      categoryName: structuredCategoryTouched ? current.categoryName : '',
+    }));
+    setStructuredCategoryTouched(false);
     setStructuredError(null);
   };
 
@@ -642,10 +743,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
             <TextField
               label={t.productName}
               value={structured.name}
-              onChangeText={(value) => {
-                setStructuredError(null);
-                setStructured((current) => ({ ...current, name: value }));
-              }}
+              onChangeText={handleStructuredNameChange}
               placeholder={t.quickAddStructuredNamePlaceholder}
               containerClassName="mb-0"
               testID="quick-add-structured-name"
@@ -655,7 +753,15 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
               currency={currency}
               onPick={(suggestion) => {
                 setStructuredError(null);
-                setStructured((current) => ({ ...current, name: suggestion.name }));
+                const suggestedCategory = !structuredCategoryTouched
+                  ? categorySuggestionForId(categories, suggestion.categoryId, language) ??
+                    suggestCategoryForName(products, categories, suggestion.name, language)
+                  : undefined;
+                setStructured((current) => ({
+                  ...current,
+                  name: suggestion.name,
+                  ...(suggestedCategory ? { categoryName: suggestedCategory.name } : {}),
+                }));
               }}
               className=""
             />
@@ -698,12 +804,24 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
             <TextField
               label={t.quickAddCategoryLabel}
               value={structured.categoryName}
-              onChangeText={(value) =>
-                setStructured((current) => ({ ...current, categoryName: value }))
-              }
+              onChangeText={(value) => {
+                setStructuredCategoryTouched(true);
+                setStructured((current) => ({ ...current, categoryName: value }));
+              }}
               hint={t.quickAddCategoryHint}
               containerClassName="mb-0"
               testID="quick-add-structured-category"
+            />
+            <QuickAddCategorySuggestions
+              suggestions={structuredCategorySuggestions}
+              onPick={(suggestion) => {
+                setStructuredError(null);
+                setStructuredCategoryTouched(true);
+                setStructured((current) => ({
+                  ...current,
+                  categoryName: suggestion.name,
+                }));
+              }}
             />
             <View>
               <AppText variant="caption" className="mb-2">
@@ -812,14 +930,36 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
                     error={editError}
                     currency={currency}
                     suggestions={editSuggestions}
-                    onChange={(patch) =>
-                      setDraft((current) => (current ? { ...current, ...patch } : current))
-                    }
-                    onPickSuggestion={(suggestion) =>
+                    categorySuggestions={editCategorySuggestions}
+                    onChange={handleDraftChange}
+                    onPickSuggestion={(suggestion) => {
+                      setDraft((current) => {
+                        if (!current) return current;
+                        const next = { ...current, name: suggestion.name };
+                        if (!editCategoryTouched) {
+                          const suggestedCategory =
+                            categorySuggestionForId(
+                              categories,
+                              suggestion.categoryId,
+                              language,
+                            ) ??
+                            suggestCategoryForName(
+                              products,
+                              categories,
+                              suggestion.name,
+                              language,
+                            );
+                          next.categoryName = suggestedCategory?.name ?? '';
+                        }
+                        return next;
+                      });
+                    }}
+                    onPickCategorySuggestion={(suggestion) => {
+                      setEditCategoryTouched(true);
                       setDraft((current) =>
-                        current ? { ...current, name: suggestion.name } : current,
-                      )
-                    }
+                        current ? { ...current, categoryName: suggestion.name } : current,
+                      );
+                    }}
                     onSave={saveEdit}
                     onCancel={closeEditor}
                   />

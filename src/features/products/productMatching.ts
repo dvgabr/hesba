@@ -1,21 +1,24 @@
 import type { Language, Product } from '@/types';
-import { compareText, createQueryMatcher, normalizeText, productSearchTerms, searchProducts } from '@/utils/search';
+import { productNameForms } from '@/utils/productSynonyms';
+import { compareText, createQueryMatcher, productSearchTerms, searchProducts } from '@/utils/search';
 
 export { compareText };
 
 export function findDuplicateProduct(products: readonly Product[], name: string): Product | undefined {
-  const normalized = normalizeText(name);
-  if (!normalized) return undefined;
-  return products.find((product) => productSearchTerms(product).includes(normalized));
+  const forms = productNameForms(name);
+  if (forms.length === 0) return undefined;
+  return products.find((product) => {
+    const terms = new Set(productSearchTerms(product));
+    return forms.some((form) => terms.has(form));
+  });
 }
 
 /** True when one of `names` matches any name the product is already known by. */
 export function productMatchesAnyName(product: Product, names: readonly string[]): boolean {
   const terms = new Set(productSearchTerms(product));
-  return names.some((name) => {
-    const normalized = normalizeText(name);
-    return normalized.length > 0 && terms.has(normalized);
-  });
+  return names.some((name) =>
+    productNameForms(name).some((form) => terms.has(form)),
+  );
 }
 
 /**
@@ -28,13 +31,12 @@ export function findDuplicateProductForNames(
   excludeId: string | null | undefined,
   names: readonly (string | null | undefined)[],
 ): Product | undefined {
-  const normalized = names
-    .filter((name): name is string => typeof name === 'string' && name.length > 0)
-    .map(normalizeText)
-    .filter(Boolean);
-  if (normalized.length === 0) return undefined;
+  const cleaned = names.filter(
+    (name): name is string => typeof name === 'string' && name.trim().length > 0,
+  );
+  if (cleaned.length === 0) return undefined;
   return products.find(
-    (product) => product.id !== excludeId && productMatchesAnyName(product, normalized),
+    (product) => product.id !== excludeId && productMatchesAnyName(product, cleaned),
   );
 }
 
