@@ -1,15 +1,19 @@
 import { AppText } from './AppText';
 import { BottomSheet } from './ActionSheet';
+import { type IoniconName } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
 
 interface ConfirmSheetProps {
   visible: boolean;
   title: string;
   message: string;
-  /** Words on the button that does the thing; it is drawn as the danger button. */
+  /** Words on the button that does the thing; it is drawn as the danger button by default. */
   confirmLabel: string;
   onConfirm: () => void;
   onClose: () => void;
+  icon?: IoniconName;
+  /** Set false for a constructive confirmation such as merging two products. */
+  destructive?: boolean;
   testID?: string;
 }
 
@@ -28,6 +32,8 @@ export function ConfirmSheet({
   confirmLabel,
   onConfirm,
   onClose,
+  icon = 'trash-outline',
+  destructive = true,
   testID,
 }: ConfirmSheetProps) {
   return (
@@ -37,8 +43,8 @@ export function ConfirmSheet({
       </AppText>
       <PrimaryButton
         label={confirmLabel}
-        icon="trash-outline"
-        variant="danger"
+        icon={icon}
+        variant={destructive ? 'danger' : 'primary'}
         onPress={() => {
           onClose();
           onConfirm();

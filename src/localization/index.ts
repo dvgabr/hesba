@@ -515,9 +515,19 @@ const en = {
     'This product has purchases or confirmed list rows, so deleting it would erase your spending history. You can archive it instead: it disappears from search and new lists, and the history stays.',
   archiveProduct: 'Archive product',
   productArchivedHint: 'Archived. Adding a product with the same name again brings it back.',
+  mergeProduct: 'Merge products',
+  mergeProductTitle: 'Product already exists',
+  mergeProductHint:
+    '"{name}" already exists. Merge this product into it so both histories, list items and prices live in one place.',
+  mergeProductMessage:
+    '"{source}" will be merged into "{target}". Purchases, price history and list items from both products stay, and only "{target}" remains in the catalog.',
+  productMerged: 'Products merged',
   undoPurchase: 'Undo purchase',
+  undoPurchaseTitle: 'Undo this purchase?',
   confirmUndoPurchase:
     'This item goes back to the list as not bought, and its price is removed from your spending and price history.',
+  confirmUndoUnavailable:
+    'This item goes back to the list as not bought. The unavailable mark is removed.',
   lastKnownPrice: 'Last known price',
   lastKnownPriceHint: 'Used as the starting price until the next purchase.',
   favoriteProduct: 'Favorite',
@@ -591,6 +601,7 @@ const en = {
     purchase_undone: 'Undid purchase',
     product_deleted: 'Deleted product',
     product_archived: 'Archived product',
+    product_merged: 'Merged product',
     category_changed: 'Changed category',
     category_created: 'Created category',
     category_updated: 'Updated category',
@@ -1112,9 +1123,19 @@ const ar: Strings = {
     'المنتج ده عليه مشتريات أو صفوف مؤكدة في القوايم، فحذفه هيمسح تاريخ مصروفاتك. تقدر تأرشفه بدل الحذف: بيختفي من البحث والقوايم الجديدة والتاريخ يفضل زي ما هو.',
   archiveProduct: 'أرشفة المنتج',
   productArchivedHint: 'اتأرشف. لو أضفت منتج بنفس الاسم تاني هيرجع.',
+  mergeProduct: 'دمج المنتجين',
+  mergeProductTitle: 'المنتج موجود بالفعل',
+  mergeProductHint:
+    '«{name}» موجود بالفعل. ادمج المنتج ده معاه عشان التاريخ وعناصر القوايم والأسعار يبقوا في مكان واحد.',
+  mergeProductMessage:
+    '«{source}» هيتدمج في «{target}». المشتريات وسجل الأسعار وعناصر القوايم من المنتجين هيفضلوا، وهيفضل «{target}» بس في الكتالوج.',
+  productMerged: 'دمج المنتجات',
   undoPurchase: 'إلغاء الشراء',
+  undoPurchaseTitle: 'إلغاء عملية الشراء؟',
   confirmUndoPurchase:
     'المنتج هيرجع للقايمة كأنه ما اتشراش، وسعره هيتشال من المصروفات وتاريخ الأسعار.',
+  confirmUndoUnavailable:
+    'المنتج هيرجع للقايمة كأنه ما اتشراش. علامة عدم التوفر هتتشال.',
   lastKnownPrice: 'آخر سعر معروف',
   lastKnownPriceHint: 'يُستخدم كسعر مبدئي لحد الشراء الجاي.',
   favoriteProduct: 'المفضلة',
@@ -1188,6 +1209,7 @@ const ar: Strings = {
     purchase_undone: 'ألغى عملية شراء',
     product_deleted: 'حذف منتجاً',
     product_archived: 'أرشف منتجاً',
+    product_merged: 'دمج منتجين',
     category_changed: 'غيّر الفئة',
     category_created: 'أنشأ فئة',
     category_updated: 'حدّث فئة',

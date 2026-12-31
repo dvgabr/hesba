@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useLocalSearchParams, usePathname } from 'expo-router';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { Switch, View } from 'react-native';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -9,6 +9,8 @@ import {
   AppText,
   BackToHomeButton,
   Card,
+  ConfirmSheet,
+  IconBadge,
   PrimaryButton,
   Screen,
   ScreenHeader,
@@ -18,15 +20,19 @@ import {
 import { CategoryPicker, UnitPicker } from '@/components/shopping';
 import { ProductImageEditor } from '@/components/products/ProductImageEditor';
 import { useCategories } from '@/features/categories/useCategories';
-import { updateProduct } from '@/features/products/repository';
+import { findDuplicateProductForNames, productDisplayName } from '@/features/products/productMatching';
+import { mergeProducts, updateProduct } from '@/features/products/repository';
+import { useProducts } from '@/features/products/useProducts';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLocalQuery } from '@/hooks/useLocalQuery';
-import { useStrings } from '@/hooks/useStrings';
+import { useLanguage, useStrings } from '@/hooks/useStrings';
 import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
+import { deleteNoteImageFiles } from '@/services/local/noteImages';
 import { useSessionStore } from '@/store/session';
+import type { Product } from '@/types';
 import { fromMinor } from '@/utils/money';
-import { goBackTo } from '@/utils/navigation';
+import { goBackTo, productDetailHref } from '@/utils/navigation';
 import { paramValue } from '@/utils/params';
 import {
   productEditFormSchema,
@@ -47,6 +53,7 @@ function priceText(minor: number | undefined): string {
  */
 export default function EditProductScreen() {
   const t = useStrings();
+  const language = useLanguage();
   const fieldError = useFieldError();
   const pathname = usePathname();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
@@ -55,12 +62,15 @@ export default function EditProductScreen() {
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
   const uid = useSessionStore((state) => state.session?.uid ?? '');
   const { categories } = useCategories(householdId);
+  const { products } = useProducts(householdId);
   const { data: product } = useLocalQuery(
     `product/edit/${id ?? ''}`,
     (data) => data.products.find((row) => row.id === id) ?? null,
     ['products'],
   );
   const [submitting, setSubmitting] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const [mergeTarget, setMergeTarget] = useState<Product | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<ProductEditFormInput, unknown, ProductEditFormValues>({
@@ -109,6 +119,11 @@ export default function EditProductScreen() {
   const isFavorite = useWatch({ control: form.control, name: 'isFavorite' }) ?? false;
   const notes = useWatch({ control: form.control, name: 'notes' }) ?? '';
 
+  const duplicate = useMemo(
+    () => findDuplicateProductForNames(products, id, [name, nameEn, nameAr]),
+    [id, name, nameAr, nameEn, products],
+  );
+
   const selectCategory = useCallback((value: string) => form.setValue('categoryId', value), [form]);
   const selectDefaultUnit = useCallback(
     (value: ProductEditFormValues['defaultUnit']) => form.setValue('defaultUnit', value),
@@ -126,6 +141,16 @@ export default function EditProductScreen() {
       setError(t.setupRequired);
       return;
     }
+    const existing = findDuplicateProductForNames(products, id, [
+      values.name,
+      values.nameEn,
+      values.nameAr,
+    ]);
+    if (existing) {
+      setError(null);
+      setMergeTarget(existing);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -136,6 +161,22 @@ export default function EditProductScreen() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const confirmMerge = () => {
+    if (!householdId || !uid || !id || !mergeTarget || merging) return;
+    const targetId = mergeTarget.id;
+    setMerging(true);
+    setError(null);
+    setMergeTarget(null);
+    void mergeProducts(householdId, uid, id, targetId)
+      .then((result) => {
+        // The source product row is gone now; its old picture can be removed.
+        if (result.removedProductImage) deleteNoteImageFiles([result.removedProductImage]);
+        router.replace(productDetailHref(result.productId));
+      })
+      .catch((cause) => setError(friendlyError(cause, t.saveError, t.errors)))
+      .finally(() => setMerging(false));
   };
 
   if (!householdId) {
@@ -188,6 +229,36 @@ export default function EditProductScreen() {
           testID="product-name-ar-input"
         />
       </Card>
+
+      {duplicate ? (
+        <Card className="mb-4" tint={palette.warning} testID="merge-product-card">
+          <View className="flex-row items-start gap-3">
+            <IconBadge icon="git-merge-outline" color={palette.warning} />
+            <View className="min-w-0 flex-1">
+              <AppText variant="heading" className="text-[15px]">
+                {t.mergeProductTitle}
+              </AppText>
+              <AppText variant="caption" muted className="mt-1">
+                {t.mergeProductHint.replace(
+                  '{name}',
+                  productDisplayName(duplicate, language),
+                )}
+              </AppText>
+              <View className="mt-3">
+                <PrimaryButton
+                  label={t.mergeProduct}
+                  icon="git-merge-outline"
+                  variant="secondary"
+                  size="sm"
+                  disabled={submitting || merging}
+                  onPress={() => setMergeTarget(duplicate)}
+                  testID="merge-product-button"
+                />
+              </View>
+            </View>
+          </View>
+        </Card>
+      ) : null}
 
       <Card className="mb-4">
         <AppText variant="caption" className="mb-3 font-medium">
@@ -272,13 +343,37 @@ export default function EditProductScreen() {
         label={t.save}
         icon="checkmark"
         size="lg"
-        loading={submitting}
+        loading={submitting || merging}
         onPress={form.handleSubmit(submit)}
         testID="save-product-button"
       />
       <View className="mt-3">
-        <PrimaryButton label={t.cancel} variant="secondary" onPress={close} testID="cancel-product-edit" />
+        <PrimaryButton
+          label={t.cancel}
+          variant="secondary"
+          disabled={submitting || merging}
+          onPress={close}
+          testID="cancel-product-edit"
+        />
       </View>
+
+      <ConfirmSheet
+        visible={mergeTarget !== null}
+        title={t.mergeProductTitle}
+        message={
+          mergeTarget
+            ? t.mergeProductMessage
+                .replace('{source}', product.name)
+                .replace('{target}', productDisplayName(mergeTarget, language))
+            : ''
+        }
+        confirmLabel={t.mergeProduct}
+        icon="git-merge-outline"
+        destructive={false}
+        onConfirm={confirmMerge}
+        onClose={() => setMergeTarget(null)}
+        testID="confirm-merge-product"
+      />
     </Screen>
   );
 }

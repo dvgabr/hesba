@@ -74,6 +74,7 @@ export const ACTIVITY_ACTIONS = [
   'purchase_undone',
   'product_deleted',
   'product_archived',
+  'product_merged',
   'category_changed',
   'category_created',
   'category_updated',

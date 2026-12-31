@@ -10,7 +10,8 @@ import {
   type LocalData,
 } from '@/services/local/db';
 import { normalizeText } from '@/utils/search';
-import { compareText } from './productMatching';
+import { compareText, productMatchesAnyName } from './productMatching';
+import { summarizeProductPurchases } from '@/features/purchases/productSummary';
 import { createId } from '@/utils/id';
 import type { ProductEditFormValues, ProductFormValues } from '@/utils/validation';
 
@@ -81,19 +82,11 @@ function productNames(values: CreateProductInput): string[] {
   )];
 }
 
-function matchesAnyName(product: Product, normalizedNames: readonly string[]): boolean {
-  const terms = new Set(product.normalizedNames.map(normalizeText));
-  for (const value of [product.name, product.nameEn, product.nameAr]) {
-    if (value) terms.add(normalizeText(value));
-  }
-  return normalizedNames.some((name) => terms.has(name));
-}
-
 export async function findProductByName(_householdId: string, name: string): Promise<Product | null> {
   const normalized = normalizeText(name);
   if (!normalized) return null;
   const data = await readLocalData();
-  return data.products.find((product) => matchesAnyName(product, [normalized])) ?? null;
+  return data.products.find((product) => productMatchesAnyName(product, [normalized])) ?? null;
 }
 
 export interface CreateProductResult {
@@ -114,7 +107,7 @@ export async function createProduct(
   try {
     const names = productNames(values);
     const data = await readLocalData();
-    const existing = data.products.find((product) => matchesAnyName(product, names));
+    const existing = data.products.find((product) => productMatchesAnyName(product, names));
     if (existing) {
       // An archived product comes back when the same name is added again.
       if (!existing.isActive) {
@@ -179,7 +172,7 @@ export async function updateProduct(
   const names = productNames(values);
   const before = await readLocalData();
   const duplicate = before.products.find(
-    (product) => product.id !== productId && matchesAnyName(product, names),
+    (product) => product.id !== productId && productMatchesAnyName(product, names),
   );
   if (duplicate) {
     throw new AppError('product/duplicate', `"${duplicate.name}" already exists.`);
@@ -271,6 +264,176 @@ export async function updateProduct(
       }, ['products']).catch(() => undefined);
     }
     throw toAppError(error, 'Unable to update the product');
+  }
+}
+
+export interface MergeProductResult {
+  /** The product that remains and now owns both histories. */
+  productId: string;
+  /** List rows moved over from the removed product. */
+  movedRows: number;
+  /** Purchase records moved over from the removed product. */
+  movedPurchases: number;
+  /** The removed product's picture when the target kept its own; delete after commit. */
+  removedProductImage: string | null;
+}
+
+/**
+ * Folds one product into another when a rename would collide with an existing
+ * name.
+ *
+ * The target record stays; every list row, purchase and purchase attempt that
+ * pointed at the source is repointed to it and carries the target's name and
+ * category, so price history, spending reports and pending rows read as one
+ * product. Missing details on the target (picture, notes, bilingual name) are
+ * filled from the source, and any name either product was known by remains
+ * searchable. The picture file that stops being referenced is reported back so
+ * the caller deletes it only after this mutation commits.
+ */
+export async function mergeProducts(
+  _householdId: string,
+  uid: string,
+  sourceProductId: string,
+  targetProductId: string,
+): Promise<MergeProductResult> {
+  if (sourceProductId === targetProductId) {
+    throw new AppError('product/merge-self', 'A product cannot be merged into itself.');
+  }
+  try {
+    return await mutateLocalData((data) => {
+      const source = data.products.find((row) => row.id === sourceProductId);
+      if (!source) throw new AppError('product/missing', 'This product no longer exists.');
+      const target = data.products.find((row) => row.id === targetProductId);
+      if (!target) {
+        throw new AppError('product/missing', 'The product to merge into no longer exists.');
+      }
+
+      const now = Date.now();
+      let movedRows = 0;
+      let movedPurchases = 0;
+
+      for (const item of data.items) {
+        if (item.productId === sourceProductId) {
+          item.productId = targetProductId;
+          item.productNameSnapshot = target.name;
+          if (item.categoryId !== target.categoryId) {
+            item.categoryId = target.categoryId;
+            item.updatedAt = now;
+            item.updatedBy = uid;
+          }
+          movedRows += 1;
+        }
+      }
+
+      // Lists touched by either side need fresh estimates: moved rows now read
+      // the target's price, and the target's price may have changed.
+      const touchedLists = new Set(
+        data.items
+          .filter((item) => item.productId === targetProductId)
+          .map((item) => item.listId),
+      );
+
+      for (const purchase of data.purchases) {
+        if (purchase.productId !== sourceProductId) continue;
+        purchase.productId = targetProductId;
+        purchase.productNameSnapshot = target.name;
+        purchase.categoryId = target.categoryId;
+        movedPurchases += 1;
+      }
+
+      for (const intent of data.purchaseIntents) {
+        if (intent.productId !== sourceProductId) continue;
+        intent.productId = targetProductId;
+        intent.productNameSnapshot = target.name;
+        intent.categoryId = target.categoryId;
+      }
+
+      const mergedNames = new Set<string>();
+      for (const product of [target, source]) {
+        for (const name of [
+          product.name,
+          product.nameEn,
+          product.nameAr,
+          ...product.normalizedNames,
+        ]) {
+          if (!name) continue;
+          const normalized = normalizeText(name);
+          if (normalized) mergedNames.add(normalized);
+        }
+      }
+      target.normalizedNames = [...mergedNames];
+      if (
+        !target.nameEn &&
+        source.nameEn &&
+        normalizeText(source.nameEn) !== normalizeText(target.name)
+      ) {
+        target.nameEn = source.nameEn;
+      }
+      if (
+        !target.nameAr &&
+        source.nameAr &&
+        normalizeText(source.nameAr) !== normalizeText(target.name)
+      ) {
+        target.nameAr = source.nameAr;
+      }
+      if (!target.notes && source.notes) target.notes = source.notes;
+      target.isFavorite = Boolean(target.isFavorite || source.isFavorite);
+      // Merging an active product into an archived duplicate should leave a
+      // usable catalog entry rather than silently resurrecting nothing.
+      target.isActive = Boolean(target.isActive || source.isActive);
+
+      let removedProductImage: string | null = null;
+      if (!target.imageFileName && source.imageFileName) {
+        target.imageFileName = source.imageFileName;
+      } else if (
+        target.imageFileName &&
+        source.imageFileName &&
+        target.imageFileName !== source.imageFileName
+      ) {
+        removedProductImage = source.imageFileName;
+      }
+
+      const summary = summarizeProductPurchases(
+        data.purchases.filter((purchase) => purchase.productId === targetProductId),
+      );
+      if (summary.purchaseCount > 0) {
+        target.lastKnownPriceMinor = summary.lastKnownPriceMinor;
+        target.lastPurchasedAt = summary.lastPurchasedAt;
+        target.purchaseCount = summary.purchaseCount;
+      } else {
+        target.purchaseCount = 0;
+        target.lastPurchasedAt = undefined;
+        if (target.lastKnownPriceMinor === undefined) {
+          target.lastKnownPriceMinor = source.lastKnownPriceMinor;
+        }
+      }
+      target.updatedAt = now;
+
+      data.products = data.products.filter((row) => row.id !== sourceProductId);
+
+      for (const list of data.shoppingLists) {
+        if (!touchedLists.has(list.id)) continue;
+        recalculateListTotals(data, list);
+        list.updatedAt = now;
+        list.updatedBy = uid;
+      }
+
+      logActivity(data, 'product_merged', 'product', targetProductId, {
+        name: target.name,
+        mergedName: source.name,
+        movedRows,
+        movedPurchases,
+      });
+
+      return {
+        productId: targetProductId,
+        movedRows,
+        movedPurchases,
+        removedProductImage,
+      };
+    }, ['products', 'items', 'purchases', 'purchaseIntents', 'shoppingLists', 'activityLogs']);
+  } catch (error) {
+    throw toAppError(error, 'Unable to merge the products');
   }
 }
 

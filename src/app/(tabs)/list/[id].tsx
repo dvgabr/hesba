@@ -23,7 +23,7 @@ import {
   StatePanel,
   type SheetAction,
 } from '@/components/common';
-import { ShoppingListItemRow, StatusChip } from '@/components/shopping';
+import { ShoppingListItemRow, StatusChip, UndoPurchaseSheet } from '@/components/shopping';
 import { useCategories } from '@/features/categories/useCategories';
 import { categoryName } from '@/features/categories/repository';
 import { useProducts } from '@/features/products/useProducts';
@@ -76,6 +76,9 @@ export default function ListDetailScreen() {
   const [exporting, setExporting] = useState(false);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [undoTarget, setUndoTarget] = useState<ShoppingListItem | null>(null);
+  const [undoBusy, setUndoBusy] = useState(false);
+  const [undoError, setUndoError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const money = useCallback((minor: number) => formatMoney(minor, currency), [currency]);
@@ -190,25 +193,33 @@ export default function ListDetailScreen() {
     ]);
   };
 
-  const undoItem = (itemId: string, name: string) => {
-    if (!householdId || !id) return;
-    Alert.alert(t.undoPurchase, `${t.confirmUndoPurchase}\n${name}`, [
-      { text: t.cancel, style: 'cancel' },
-      {
-        text: t.undoPurchase,
-        style: 'destructive',
-        onPress: () => {
-          setActionError(null);
-          void undoPurchase(householdId, uid, { listId: id, itemId })
-            .then((removedFiles) => {
-              if (removedFiles.length > 0) deleteNoteImageFiles(removedFiles);
-            })
-            .catch((cause) =>
-              setActionError(friendlyError(cause, t.saveError, t.errors)),
-            );
-        },
-      },
-    ]);
+  const openUndo = (item: ShoppingListItem) => {
+    setUndoError(null);
+    setUndoTarget(item);
+  };
+
+  const closeUndo = () => {
+    if (undoBusy) return;
+    setUndoTarget(null);
+    setUndoError(null);
+  };
+
+  const confirmUndo = () => {
+    if (!householdId || !id || !undoTarget || undoBusy) return;
+    const itemId = undoTarget.id;
+    setUndoBusy(true);
+    setUndoError(null);
+    setActionError(null);
+    void undoPurchase(householdId, uid, { listId: id, itemId })
+      .then((removedFiles) => {
+        if (removedFiles.length > 0) deleteNoteImageFiles(removedFiles);
+        setUndoTarget(null);
+        setUndoError(null);
+      })
+      .catch((cause) => {
+        setUndoError(friendlyError(cause, t.saveError, t.errors));
+      })
+      .finally(() => setUndoBusy(false));
   };
 
   const saveTemplate = async () => {
@@ -555,7 +566,7 @@ export default function ListDetailScreen() {
                         purchaseNoteImages={purchaseNoteImagesByItem.get(item.id)}
                         onUndo={
                           canUndoPurchase(role, list.status, item.status)
-                            ? () => undoItem(item.id, item.productNameSnapshot)
+                            ? () => openUndo(item)
                             : undefined
                         }
                         onPurchase={() =>
@@ -617,6 +628,18 @@ export default function ListDetailScreen() {
         actions={menuActions}
         onClose={() => setMenuOpen(false)}
         testID="list-actions-sheet"
+      />
+
+      <UndoPurchaseSheet
+        visible={undoTarget !== null}
+        item={undoTarget}
+        product={
+          undoTarget?.productId ? productById.get(undoTarget.productId) : undefined
+        }
+        busy={undoBusy}
+        error={undoError}
+        onConfirm={confirmUndo}
+        onClose={closeUndo}
       />
     </Screen>
   );

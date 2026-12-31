@@ -9,6 +9,35 @@ export function findDuplicateProduct(products: readonly Product[], name: string)
   return products.find((product) => productSearchTerms(product).includes(normalized));
 }
 
+/** True when one of `names` matches any name the product is already known by. */
+export function productMatchesAnyName(product: Product, names: readonly string[]): boolean {
+  const terms = new Set(productSearchTerms(product));
+  return names.some((name) => {
+    const normalized = normalizeText(name);
+    return normalized.length > 0 && terms.has(normalized);
+  });
+}
+
+/**
+ * Finds the product, other than `excludeId`, already using any of the supplied
+ * names. The editor uses this to offer a merge instead of refusing a rename
+ * with a duplicate-name error.
+ */
+export function findDuplicateProductForNames(
+  products: readonly Product[],
+  excludeId: string | null | undefined,
+  names: readonly (string | null | undefined)[],
+): Product | undefined {
+  const normalized = names
+    .filter((name): name is string => typeof name === 'string' && name.length > 0)
+    .map(normalizeText)
+    .filter(Boolean);
+  if (normalized.length === 0) return undefined;
+  return products.find(
+    (product) => product.id !== excludeId && productMatchesAnyName(product, normalized),
+  );
+}
+
 /** Seeded products carry English and Arabic names; user products keep their free-text name. */
 export function productDisplayName(product: Product, language: Language = 'en'): string {
   if (language === 'ar') return product.nameAr || product.name;
