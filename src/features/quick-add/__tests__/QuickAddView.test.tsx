@@ -4,6 +4,7 @@ import { seedProductId } from '@/constants/products';
 import { QuickAddView } from '@/features/quick-add/QuickAddView';
 import { createShoppingList, selectListItems } from '@/features/shopping-lists/repository';
 import { readLocalData } from '@/services/local/db';
+import { usePreferencesStore } from '@/store/preferences';
 
 const mockStore = new Map<string, string>();
 
@@ -58,6 +59,10 @@ jest.mock('expo-speech-recognition', () => ({ ExpoSpeechRecognitionModule: null 
 describe('QuickAddView', () => {
   beforeEach(() => {
     mockStore.clear();
+  });
+
+  afterEach(() => {
+    usePreferencesStore.setState({ language: 'en' });
   });
 
   it('turns typed text into entries and saves them to the list', async () => {
@@ -151,6 +156,29 @@ describe('QuickAddView', () => {
         productNameSnapshot: 'Tomato',
       });
     });
+  }, 20000);
+
+  it('writes the suggested item unit in the active app language', async () => {
+    await createShoppingList('local', 'local-user', {
+      name: 'Arabic auto-correct list',
+      description: undefined,
+      shoppingDate: undefined,
+      status: 'active',
+    });
+    usePreferencesStore.setState({ language: 'ar' });
+
+    await render(<QuickAddView />);
+    const input = await screen.findByTestId('quick-add-input');
+    await fireEvent.changeText(input, '٢ كيلو طماط');
+
+    const suggestion = await screen.findByTestId(
+      'quick-add-suggestion-seed-tomato',
+      {},
+      { timeout: 3000 },
+    );
+    await fireEvent.press(suggestion);
+
+    expect(screen.getByTestId('quick-add-input').props.value).toBe('2 كيلو طماطم');
   }, 20000);
 
   it('autocompletes the product name in the fields mode', async () => {

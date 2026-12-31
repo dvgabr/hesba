@@ -273,14 +273,17 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
       }
     }
 
-    const replacement = serializeQuickAddEntry({
-      name,
-      note: draft.note.trim() || undefined,
-      quantity,
-      unit: draft.unit,
-      totalPriceMinor,
-      categoryName: draft.categoryName.trim() || undefined,
-    });
+    const replacement = serializeQuickAddEntry(
+      {
+        name,
+        note: draft.note.trim() || undefined,
+        quantity,
+        unit: draft.unit,
+        totalPriceMinor,
+        categoryName: draft.categoryName.trim() || undefined,
+      },
+      language,
+    );
     resetOperation();
     setText((current) =>
       replaceQuickAddEntry(current, editingIndex, replacement, parseOptions),
@@ -320,14 +323,17 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
       }
     }
 
-    const line = serializeQuickAddEntry({
-      name,
-      note: structured.note.trim() || undefined,
-      quantity,
-      unit: structured.unit,
-      totalPriceMinor,
-      categoryName: structured.categoryName.trim() || undefined,
-    });
+    const line = serializeQuickAddEntry(
+      {
+        name,
+        note: structured.note.trim() || undefined,
+        quantity,
+        unit: structured.unit,
+        totalPriceMinor,
+        categoryName: structured.categoryName.trim() || undefined,
+      },
+      language,
+    );
 
     resetOperation();
     setEditingIndex(null);
@@ -410,7 +416,7 @@ export function QuickAddView({ fixedList = false }: QuickAddViewProps) {
       replaceQuickAddEntry(
         current,
         index,
-        serializeQuickAddEntry(suggestionDraft(entry, suggestion)),
+        serializeQuickAddEntry(suggestionDraft(entry, suggestion), language),
         parseOptions,
       ),
     );

@@ -1,7 +1,8 @@
 import { ParsedQuickAddEntry } from './types';
 import { QuickAddSegment } from './vocabulary';
 import { QuickAddParseOptions, buildCatalogue, parseLine, splitSegments } from './parse';
-import type { QuantityUnit } from '@/types';
+import { unitLabel } from '@/constants/units';
+import type { Language, QuantityUnit } from '@/types';
 
 export interface QuickAddDraft {
   name: string;
@@ -25,12 +26,18 @@ export function formatPriceInput(minor: number): string {
  * user edits a preview row, so the text area and the preview stay one source of
  * truth.
  */
-export function serializeQuickAddEntry(entry: QuickAddDraft): string {
+export function serializeQuickAddEntry(
+  entry: QuickAddDraft,
+  language: Language = 'en',
+): string {
   const note = entry.note?.trim() ? ` (${entry.note.trim()})` : '';
   const price =
     entry.totalPriceMinor === undefined ? '' : ` ${formatPriceInput(entry.totalPriceMinor)}`;
   const category = entry.categoryName?.trim() ? ` من ${entry.categoryName.trim()}` : '';
-  return `${entry.quantity} ${entry.unit} ${entry.name}${note}${price}${category}`
+  // The parser accepts both unit languages; following the UI language keeps
+  // an Arabic line reading "2 كيلو" instead of switching to "2 kg".
+  const unit = unitLabel(entry.unit, undefined, language);
+  return `${entry.quantity} ${unit} ${entry.name}${note}${price}${category}`
     .replace(/\s+/g, ' ')
     .trim();
 }

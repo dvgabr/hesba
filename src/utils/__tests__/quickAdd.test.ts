@@ -131,6 +131,26 @@ describe('preview editing helpers', () => {
     });
   });
 
+  it('writes the unit in the app language and still parses back', () => {
+    const line = serializeQuickAddEntry(
+      {
+        name: 'Tomato',
+        quantity: 2,
+        unit: 'kg',
+        totalPriceMinor: 5000,
+      },
+      'ar',
+    );
+
+    expect(line).toBe('2 كيلو Tomato 50');
+    expect(parseQuickAdd(line).entries[0]).toMatchObject({
+      name: 'Tomato',
+      quantity: 2,
+      unit: 'kg',
+      totalPriceMinor: 5000,
+    });
+  });
+
   it('replaces only the targeted entry and keeps the other lines', () => {
     const text = 'Milk 2 L 30\nBread\n2 kg rice 80';
     const next = replaceQuickAddEntry(text, 1, '3 pack Bread 12');

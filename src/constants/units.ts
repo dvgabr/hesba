@@ -20,7 +20,7 @@ export const QUANTITY_UNIT_LABELS: Record<QuantityUnit, string> = {
 };
 
 export const QUANTITY_UNIT_LABELS_AR: Record<QuantityUnit, string> = {
-  kg: 'كجم',
+  kg: 'كيلو',
   g: 'جم',
   L: 'لتر',
   ml: 'مل',
