@@ -17,6 +17,34 @@ function normalizePhrase(value: string): string {
   return normalizeText(value).replace(/\s+/g, ' ').trim();
 }
 
+type Script = 'arabic' | 'latin' | 'mixed' | 'other';
+
+function scriptOf(value: string): Script {
+  const hasArabic = /[\u0600-\u06FF]/.test(value);
+  const hasLatin = /[a-z]/.test(value);
+  if (hasArabic && hasLatin) return 'mixed';
+  if (hasArabic) return 'arabic';
+  if (hasLatin) return 'latin';
+  return 'other';
+}
+
+/**
+ * Synonym groups keep an Arabic canonical name and an English canonical name
+ * for the same product. An alias should only fold onto a canonical spelling of
+ * the same script, so "aubergine" becomes "eggplant" while "بتنجان" becomes
+ * "باذنجان"; otherwise whichever language happened to be listed first would
+ * swallow the other one.
+ */
+function aliasScriptMatches(canonical: Script, alias: Script): boolean {
+  return (
+    alias === 'other' ||
+    canonical === 'other' ||
+    canonical === 'mixed' ||
+    alias === 'mixed' ||
+    alias === canonical
+  );
+}
+
 let index: SynonymIndex | null = null;
 
 function synonymIndex(): SynonymIndex {
@@ -26,10 +54,14 @@ function synonymIndex(): SynonymIndex {
   const canonicalForms = new Set<string>();
   const canonicalTokens = new Set<string>();
 
-  const groups = PRODUCT_SYNONYM_GROUPS.map(([canonical, ...aliases]) => ({
-    to: normalizePhrase(canonical).split(' ').filter(Boolean),
-    aliases: aliases.map(normalizePhrase).filter(Boolean),
-  })).filter((group) => group.to.length > 0);
+  const groups = PRODUCT_SYNONYM_GROUPS.map(([canonical, ...aliases]) => {
+    const normalizedCanonical = normalizePhrase(canonical);
+    return {
+      to: normalizedCanonical.split(' ').filter(Boolean),
+      aliases: aliases.map(normalizePhrase).filter(Boolean),
+      script: scriptOf(normalizedCanonical),
+    };
+  }).filter((group) => group.to.length > 0);
 
   for (const group of groups) {
     canonicalForms.add(group.to.join(' '));
@@ -50,6 +82,7 @@ function synonymIndex(): SynonymIndex {
       if (alias === canonicalKey) continue;
       const from = alias.split(' ').filter(Boolean);
       if (from.length === 0) continue;
+      if (!aliasScriptMatches(group.script, scriptOf(alias))) continue;
       // Never turn another product's canonical name into a synonym of this one.
       if (canonicalForms.has(alias)) continue;
       if (from.length === 1) {

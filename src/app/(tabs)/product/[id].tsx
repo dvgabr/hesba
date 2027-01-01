@@ -1,5 +1,6 @@
 import { Suspense, useMemo } from 'react';
 
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { Alert } from '@/components/common/Alert';
@@ -10,9 +11,10 @@ import {
   Card,
   CategoryIcon,
   DetailRow,
+  IconBadge,
+  IconButton,
   PrimaryButton,
   Screen,
-  ScreenHeader,
   SectionHeader,
   SkeletonList,
   StatTile,
@@ -27,11 +29,11 @@ import { useProductPurchases } from '@/features/purchases/useProductPurchases';
 import { productDisplayName } from '@/features/products/productMatching';
 import { useProducts } from '@/features/products/useProducts';
 import { archiveProduct, deleteProduct, selectProductDependents } from '@/features/products/repository';
+import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLocalQuery } from '@/hooks/useLocalQuery';
 import { friendlyError } from '@/services/errors';
 import { deleteNoteImageFiles } from '@/services/local/noteImages';
 import { useLanguage, useStrings } from '@/hooks/useStrings';
-import { COLORS } from '@/theme';
 import { unitLabel } from '@/constants/units';
 import { formatDate } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
@@ -43,6 +45,7 @@ import { useSessionStore } from '@/store/session';
 export default function ProductDetailScreen() {
   const t = useStrings();
   const language = useLanguage();
+  const { palette } = useAppTheme();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = paramValue(params.id);
   const householdId = useSessionStore((state) => state.session?.householdId ?? null);
@@ -159,6 +162,21 @@ export default function ProductDetailScreen() {
   }
 
   const displayName = productDisplayName(product, language);
+  const accent = category?.color ?? palette.primary;
+  const unit = unitLabel(product.defaultUnit, product.customUnit, language);
+  const changePercent = statistics.changePercent;
+  const changeColor =
+    changePercent === undefined || Math.abs(changePercent) < 0.05
+      ? palette.textMuted
+      : changePercent > 0
+        ? palette.danger
+        : palette.success;
+  const changeIcon =
+    changePercent === undefined || Math.abs(changePercent) < 0.05
+      ? 'remove-outline'
+      : changePercent > 0
+        ? 'trending-up-outline'
+        : 'trending-down-outline';
 
   return (
     <Screen
@@ -175,73 +193,138 @@ export default function ProductDetailScreen() {
       }
     >
       <BackToHomeButton />
-      <ScreenHeader
-        title={displayName}
-        subtitle={[
-          category ? categoryName(category, language) : null,
-          unitLabel(product.defaultUnit, product.customUnit, language),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-        eyebrow={t.products}
-        action={category ? <CategoryIcon icon={category.icon} color={category.color} size={44} /> : undefined}
-      />
 
-      <View className="mb-4">
-        <PrimaryButton
-          label={t.editProduct}
-          icon="create-outline"
-          variant="secondary"
-          onPress={() =>
-            router.push({ pathname: '/product/edit/[id]', params: { id: product.id } })
-          }
-          testID="edit-product-button"
-        />
-        <View className="mt-2">
-          <PrimaryButton
-            label={t.deleteProduct}
+      <Card className="mb-4" tint={category?.color} testID="product-hero-card">
+        <View className="flex-row items-start gap-4">
+          {product.imageFileName ? (
+            <ProductImage
+              fileName={product.imageFileName}
+              size={96}
+              rounded="xl"
+              testID="product-image"
+            />
+          ) : category ? (
+            <CategoryIcon icon={category.icon} color={category.color} size={96} />
+          ) : (
+            <View
+              className="h-24 w-24 items-center justify-center rounded-2xl"
+              style={{ backgroundColor: palette.surfaceMuted }}
+            >
+              <Ionicons name="basket-outline" size={40} color={palette.textMuted} />
+            </View>
+          )}
+
+          <View className="min-w-0 flex-1">
+            {category ? (
+              <AppText
+                variant="label"
+                className="mb-1 text-[10px]"
+                style={{ color: category.color }}
+                numberOfLines={1}
+              >
+                {categoryName(category, language)}
+              </AppText>
+            ) : null}
+            <AppText variant="title" className="text-[22px] leading-[28px]" numberOfLines={3}>
+              {displayName}
+            </AppText>
+            {alternateName && alternateName !== displayName ? (
+              <AppText
+                variant="caption"
+                muted
+                className="mt-1 text-[12px]"
+                style={{ writingDirection: language === 'ar' ? 'ltr' : 'rtl' }}
+                numberOfLines={2}
+              >
+                {alternateName}
+              </AppText>
+            ) : null}
+
+            <View className="mt-2.5 flex-row flex-wrap items-center gap-1.5">
+              <View
+                className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
+                style={{ backgroundColor: palette.surfaceMuted }}
+              >
+                <Ionicons name="cube-outline" size={12} color={palette.textMuted} />
+                <AppText variant="caption" muted className="text-[12px]">
+                  {unit}
+                </AppText>
+              </View>
+              {product.isFavorite ? (
+                <View
+                  className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
+                  style={{ backgroundColor: `${palette.warning}18` }}
+                >
+                  <Ionicons name="star" size={12} color={palette.warning} />
+                  <AppText
+                    variant="caption"
+                    className="text-[12px] font-medium"
+                    style={{ color: palette.warning }}
+                  >
+                    {t.favoriteProduct}
+                  </AppText>
+                </View>
+              ) : null}
+              {product.isActive === false ? (
+                <View
+                  className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
+                  style={{ backgroundColor: palette.surfaceMuted }}
+                >
+                  <Ionicons name="archive-outline" size={12} color={palette.textMuted} />
+                  <AppText variant="caption" muted className="text-[12px]">
+                    {t.productArchivedBadge}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </View>
+
+        {product.synonyms && product.synonyms.length > 0 ? (
+          <View className="mt-4" testID="product-synonyms">
+            <AppText variant="label" muted className="mb-1.5 text-[10px]">
+              {t.productSynonyms}
+            </AppText>
+            <View className="flex-row flex-wrap gap-1.5">
+              {product.synonyms.map((synonym, index) => (
+                <View
+                  key={`${synonym}-${index}`}
+                  className="rounded-full px-2.5 py-1"
+                  style={{ backgroundColor: palette.surfaceMuted }}
+                >
+                  <AppText variant="caption" className="text-[12px]">
+                    {synonym}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        <View
+          className="mt-4 flex-row items-center gap-2 border-t pt-4"
+          style={{ borderTopColor: palette.border }}
+        >
+          <View className="flex-1">
+            <PrimaryButton
+              label={t.editProduct}
+              icon="create-outline"
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: '/product/edit/[id]', params: { id: product.id } })
+              }
+              testID="edit-product-button"
+            />
+          </View>
+          <IconButton
             icon="trash-outline"
-            variant="secondary"
+            label={t.deleteProduct}
+            tone="danger"
             onPress={askDelete}
             testID="delete-product-button"
           />
         </View>
-      </View>
-      {alternateName && alternateName !== displayName ? (
-        <AppText
-          variant="caption"
-          muted
-          className="-mt-3 mb-4"
-          style={{ writingDirection: language === 'ar' ? 'ltr' : 'rtl' }}
-        >
-          {alternateName}
-        </AppText>
-      ) : null}
-      {product.synonyms && product.synonyms.length > 0 ? (
-        <AppText variant="caption" muted className="-mt-3 mb-4" testID="product-synonyms">
-          {`${t.productSynonyms}: ${product.synonyms.join(', ')}`}
-        </AppText>
-      ) : null}
-
-      {product.imageFileName ? (
-        <View className="mb-4 items-center">
-          <ProductImage
-            fileName={product.imageFileName}
-            size={200}
-            rounded="xl"
-            testID="product-image"
-          />
-        </View>
-      ) : null}
-
-      {product.notes ? (
-        <Card className="mb-4" testID="product-notes">
-          <AppText variant="label" muted className="mb-1">
-            {t.productNotes}
-          </AppText>
-          <AppText variant="caption">{product.notes}</AppText>
-        </Card>
-      ) : null}
+      </Card>
 
       <View className="mb-4 flex-row gap-2">
         <View className="flex-1">
@@ -263,12 +346,31 @@ export default function ProductDetailScreen() {
             label={t.purchased}
             value={String(product.purchaseCount)}
             hint={t.timesPurchased}
-            tint={COLORS.teal}
+            tint={palette.primary}
           />
         </View>
       </View>
 
-      <SectionHeader title={t.priceHistory} icon="receipt-outline" className="mb-3 mt-2" />
+      {product.notes ? (
+        <Card className="mb-4" testID="product-notes">
+          <View className="mb-2 flex-row items-center gap-2">
+            <IconBadge icon="document-text-outline" size="sm" color={accent} />
+            <AppText variant="heading" className="text-[15px]">
+              {t.productNotes}
+            </AppText>
+          </View>
+          <AppText variant="body" className="text-[14px] leading-[21px]">
+            {product.notes}
+          </AppText>
+        </Card>
+      ) : null}
+
+      <SectionHeader
+        title={t.priceHistory}
+        icon="receipt-outline"
+        tint={palette.warning}
+        className="mb-3 mt-1"
+      />
       {statistics.count === 0 ? (
         <StatePanel
           kind="empty"
@@ -278,30 +380,55 @@ export default function ProductDetailScreen() {
         />
       ) : (
         <View>
-          <Card className="mb-4" tint={COLORS.amber}>
+          <Card className="mb-4" tint={palette.warning}>
+            <View className="mb-2 flex-row items-start justify-between gap-3">
+              <View className="min-w-0 flex-1">
+                <AppText variant="label" muted className="text-[10px]">
+                  {t.averagePrice}
+                </AppText>
+                <AppText variant="heading" className="mt-0.5 text-[19px]">
+                  {money(statistics.averageMinor ?? 0)}
+                </AppText>
+              </View>
+              {changePercent !== undefined ? (
+                <View
+                  accessible
+                  accessibilityLabel={`${t.priceChange}: ${changePercent > 0 ? '+' : ''}${changePercent.toFixed(1)}%`}
+                  className="flex-row items-center gap-1 rounded-full px-2.5 py-1.5"
+                  style={{ backgroundColor: `${changeColor}18` }}
+                >
+                  <Ionicons name={changeIcon} size={13} color={changeColor} />
+                  <AppText
+                    variant="caption"
+                    className="text-[12px] font-semibold"
+                    style={{ color: changeColor }}
+                  >
+                    {`${changePercent > 0 ? '+' : ''}${changePercent.toFixed(1)}%`}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+
             <Suspense fallback={<ChartFallback height={140} />}>
               <PriceLineChart values={chartValues} testID="product-price-chart" />
             </Suspense>
             {statistics.unit ? (
               <AppText variant="caption" muted className="mt-1 text-[11px]">
-                {`${t.priceByUnit} ${unitLabel(product.defaultUnit, product.customUnit, language) === statistics.unit ? unitLabel(product.defaultUnit, product.customUnit, language) : statistics.unit}`}
+                {`${t.priceByUnit} ${statistics.unit}`}
               </AppText>
             ) : null}
-            <View className="mt-2 gap-1.5">
+
+            <View
+              className="mt-3 gap-1.5 border-t pt-3"
+              style={{ borderTopColor: palette.border }}
+            >
               <DetailRow label={t.lowestPrice} value={money(statistics.lowestMinor ?? 0)} />
               <DetailRow label={t.highestPrice} value={money(statistics.highestMinor ?? 0)} />
-              <DetailRow label={t.averagePrice} value={money(statistics.averageMinor ?? 0)} />
               <DetailRow
                 label={t.totalSpent}
                 value={money(statistics.totalSpentMinor)}
                 emphasized
               />
-              {statistics.changePercent !== undefined ? (
-                <DetailRow
-                  label={t.priceChange}
-                  value={`${statistics.changePercent.toFixed(1)}%`}
-                />
-              ) : null}
               {statistics.units.length > 1 ? (
                 <DetailRow
                   label={t.otherUnits}
@@ -314,56 +441,60 @@ export default function ProductDetailScreen() {
             </View>
           </Card>
 
-          <AppText variant="label" muted className="mb-2 ms-1">
-            {t.recentPurchases}
-          </AppText>
+          <SectionHeader title={t.recentPurchases} icon="bag-handle-outline" className="mb-2.5" />
           {purchases.map((purchase) => (
             <Card key={purchase.id} className="mb-2.5">
-              <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-row items-start gap-3">
+                <IconBadge icon="receipt-outline" size="sm" color={accent} />
                 <View className="min-w-0 flex-1">
-                  <AppText variant="caption" className="font-medium">
-                    {formatDate(purchase.purchasedAt)}
-                  </AppText>
-                  <AppText variant="caption" muted className="mt-0.5 text-[12px]">
-                    {`${purchase.quantity} ${unitLabel(purchase.unit, purchase.customUnit, language)}`}
-                    {purchase.storeName ? ` · ${purchase.storeName}` : ''}
-                  </AppText>
-                </View>
-                <View className="items-end">
-                  <AppText variant="heading" className="text-[16px]">
-                    {money(purchase.totalPriceMinor)}
-                  </AppText>
-                  <AppText variant="caption" muted className="text-[11px]">
-                    {purchase.unitPriceMinor !== undefined
-                      ? `${t.unitPrice}: ${money(purchase.unitPriceMinor)}`
-                      : ''}
-                  </AppText>
+                  <View className="flex-row items-start justify-between gap-3">
+                    <View className="min-w-0 flex-1">
+                      <AppText variant="caption" className="font-semibold">
+                        {formatDate(purchase.purchasedAt)}
+                      </AppText>
+                      <AppText variant="caption" muted className="mt-0.5 text-[12px]">
+                        {`${purchase.quantity} ${unitLabel(purchase.unit, purchase.customUnit, language)}`}
+                        {purchase.storeName ? ` · ${purchase.storeName}` : ''}
+                      </AppText>
+                    </View>
+                    <View className="shrink-0 items-end">
+                      <AppText variant="heading" className="text-[16px]">
+                        {money(purchase.totalPriceMinor)}
+                      </AppText>
+                      {purchase.unitPriceMinor !== undefined ? (
+                        <AppText variant="caption" muted className="text-[11px]">
+                          {`${t.unitPrice}: ${money(purchase.unitPriceMinor)}`}
+                        </AppText>
+                      ) : null}
+                    </View>
+                  </View>
+                  {purchase.notes ? (
+                    <AppText variant="caption" muted className="mt-2 text-[12px]">
+                      {purchase.notes}
+                    </AppText>
+                  ) : null}
+                  {purchase.noteImages && purchase.noteImages.length > 0 ? (
+                    <View className="mt-2">
+                      <NoteImageGallery
+                        images={purchase.noteImages}
+                        size={56}
+                        testID={`purchase-note-images-${purchase.id}`}
+                      />
+                    </View>
+                  ) : null}
+                  {purchase.correctedAt !== undefined &&
+                  purchase.previousTotalPriceMinor !== undefined ? (
+                    <AppText variant="caption" muted className="mt-2 text-[11px]">
+                      {`${t.correctedFrom} ${
+                        purchase.previousUnitPriceMinor !== undefined &&
+                        purchase.unitPriceMinor !== undefined
+                          ? `${money(purchase.previousUnitPriceMinor)} → ${money(purchase.unitPriceMinor)}`
+                          : `${money(purchase.previousTotalPriceMinor)} → ${money(purchase.totalPriceMinor)}`
+                      } · ${formatDate(purchase.correctedAt)}`}
+                    </AppText>
+                  ) : null}
                 </View>
               </View>
-              {purchase.notes ? (
-                <AppText variant="caption" muted className="mt-2 text-[12px]">
-                  {purchase.notes}
-                </AppText>
-              ) : null}
-              {purchase.noteImages && purchase.noteImages.length > 0 ? (
-                <View className="mt-2">
-                  <NoteImageGallery
-                    images={purchase.noteImages}
-                    size={56}
-                    testID={`purchase-note-images-${purchase.id}`}
-                  />
-                </View>
-              ) : null}
-              {purchase.correctedAt !== undefined && purchase.previousTotalPriceMinor !== undefined ? (
-                <AppText variant="caption" muted className="mt-2 text-[11px]">
-                  {`${t.correctedFrom} ${
-                    purchase.previousUnitPriceMinor !== undefined &&
-                    purchase.unitPriceMinor !== undefined
-                      ? `${money(purchase.previousUnitPriceMinor)} → ${money(purchase.unitPriceMinor)}`
-                      : `${money(purchase.previousTotalPriceMinor)} → ${money(purchase.totalPriceMinor)}`
-                  } · ${formatDate(purchase.correctedAt)}`}
-                </AppText>
-              ) : null}
             </Card>
           ))}
         </View>

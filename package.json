@@ -76,7 +76,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "mv":"mv android/app/build/outputs/apk/release/app-release.apk ../hesba.apk"
   },
   "private": true,
   "allowScripts": {

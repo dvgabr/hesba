@@ -1,5 +1,6 @@
 import { memo } from "react";
 
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText, CategoryIcon } from "@/components/common";
@@ -126,7 +127,7 @@ export const CategoryPicker = memo(function CategoryPicker({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(category.id)}
-            className="w-[31%] min-h-16 items-center justify-center rounded-lg border p-3 active:opacity-80"
+            className="w-[31%] min-h-[88px] items-center justify-center rounded-xl border p-2.5 active:opacity-80"
             style={{
               borderColor: selected ? category.color : palette.border,
               backgroundColor: selected
@@ -138,17 +139,25 @@ export const CategoryPicker = memo(function CategoryPicker({
               <CategoryIcon
                 icon={category.icon}
                 color={category.color}
-                size={30}
+                size={34}
               />
 
               <AppText
                 variant="caption"
-                className="mt-2 w-full text-center text-[9px] font-semibold"
+                className="mt-2 w-full text-center text-[12px] leading-[16px] font-medium"
                 numberOfLines={2}
                 style={{ color: selected ? category.color : palette.text }}
               >
                 {categoryName(category, language)}
               </AppText>
+              {selected ? (
+                <View
+                  className="absolute end-0 top-0 h-4 w-4 items-center justify-center rounded-full"
+                  style={{ backgroundColor: category.color }}
+                >
+                  <Ionicons name="checkmark" size={11} color="#FFFFFF" />
+                </View>
+              ) : null}
             </View>
           </Pressable>
         );

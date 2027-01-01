@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { View } from 'react-native';
@@ -8,7 +9,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import {
   AppText,
   BackToHomeButton,
-  Card,
   PrimaryButton,
   Screen,
   ScreenHeader,
@@ -16,8 +16,10 @@ import {
   TextField,
 } from '@/components/common';
 import { CategoryPicker, UnitPicker } from '@/components/shopping';
+import { ProductFormSection } from '@/components/products';
 import { useCategories } from '@/features/categories/useCategories';
 import { createProduct } from '@/features/products/repository';
+import { useAppTheme } from '@/hooks/useAppTheme';
 import { useStrings } from '@/hooks/useStrings';
 import { useFieldError } from '@/hooks/useFieldError';
 import { friendlyError } from '@/services/errors';
@@ -32,6 +34,7 @@ import { useSessionStore } from '@/store/session';
 
 export default function CreateProductScreen() {
   const t = useStrings();
+  const { palette } = useAppTheme();
   const fieldError = useFieldError();
   const pathname = usePathname();
   const params = useLocalSearchParams<{ listId?: string | string[]; name?: string | string[] }>();
@@ -101,6 +104,12 @@ export default function CreateProductScreen() {
     }
   };
 
+  const close = () =>
+    goBackTo(
+      listId ? { pathname: '/list/add-item', params: { listId } } : '/(tabs)/product',
+      { from: pathname },
+    );
+
   if (!householdId) {
     return (
       <Screen>
@@ -111,7 +120,59 @@ export default function CreateProductScreen() {
   }
 
   return (
-    <Screen testID="create-product-screen">
+    <Screen
+      testID="create-product-screen"
+      footer={
+        <View>
+          {error ? (
+            <View
+              className="mb-2 flex-row items-start gap-2 rounded-xl border px-3 py-2"
+              style={{
+                backgroundColor: `${palette.danger}0D`,
+                borderColor: `${palette.danger}55`,
+              }}
+            >
+              <Ionicons
+                name="alert-circle-outline"
+                size={16}
+                color={palette.danger}
+                style={{ marginTop: 1 }}
+              />
+              <AppText
+                variant="caption"
+                className="flex-1"
+                style={{ color: palette.danger }}
+                numberOfLines={3}
+              >
+                {error}
+              </AppText>
+            </View>
+          ) : null}
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.cancel}
+                variant="secondary"
+                size="lg"
+                disabled={submitting}
+                onPress={close}
+                testID="cancel-product-create"
+              />
+            </View>
+            <View style={{ flex: 2 }}>
+              <PrimaryButton
+                label={t.save}
+                icon="checkmark"
+                size="lg"
+                loading={submitting}
+                onPress={form.handleSubmit(submit)}
+                testID="save-product-button"
+              />
+            </View>
+          </View>
+        </View>
+      }
+    >
       <BackToHomeButton />
       <ScreenHeader
         title={t.createProduct}
@@ -119,7 +180,7 @@ export default function CreateProductScreen() {
         eyebrow={t.products}
       />
 
-      <Card className="mb-4">
+      <ProductFormSection title={t.productIdentity} icon="pricetags-outline">
         <TextField
           label={t.productName}
           value={name}
@@ -155,26 +216,21 @@ export default function CreateProductScreen() {
           onBlur={() => void form.trigger('synonyms')}
           error={fieldError(form.formState.errors.synonyms?.message)}
           hint={t.productSynonymsHint}
+          icon="pricetags-outline"
           containerClassName="mb-0"
           testID="product-synonyms-input"
         />
-      </Card>
+      </ProductFormSection>
 
-      <Card className="mb-4">
-        <AppText variant="caption" className="mb-3 font-medium">
-          {t.category}
-        </AppText>
+      <ProductFormSection title={t.category} icon="grid-outline">
         <CategoryPicker
           categories={categories}
           value={categoryId}
           onChange={selectCategory}
         />
-      </Card>
+      </ProductFormSection>
 
-      <Card className="mb-5">
-        <AppText variant="caption" className="mb-2 font-medium">
-          {t.defaultUnit}
-        </AppText>
+      <ProductFormSection title={t.defaultUnit} icon="cube-outline">
         <UnitPicker value={defaultUnit} onChange={selectDefaultUnit} />
 
         {defaultUnit === 'other' ? (
@@ -190,33 +246,7 @@ export default function CreateProductScreen() {
             />
           </View>
         ) : null}
-      </Card>
-
-      {error ? (
-        <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
-      ) : null}
-      <PrimaryButton
-        label={t.save}
-        icon="checkmark"
-        size="lg"
-        loading={submitting}
-        onPress={form.handleSubmit(submit)}
-        testID="save-product-button"
-      />
-      <View className="mt-3">
-        <PrimaryButton
-          label={t.cancel}
-          variant="secondary"
-          onPress={() =>
-            goBackTo(
-              listId
-                ? { pathname: '/list/add-item', params: { listId } }
-                : '/(tabs)/product',
-              { from: pathname },
-            )
-          }
-        />
-      </View>
+      </ProductFormSection>
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { Switch, View } from 'react-native';
@@ -9,6 +10,7 @@ import {
   AppText,
   BackToHomeButton,
   Card,
+  CategoryIcon,
   ConfirmSheet,
   IconBadge,
   PrimaryButton,
@@ -18,7 +20,11 @@ import {
   TextField,
 } from '@/components/common';
 import { CategoryPicker, UnitPicker } from '@/components/shopping';
-import { ProductImageEditor } from '@/components/products/ProductImageEditor';
+import {
+  ProductFormSection,
+  ProductImage,
+  ProductImageEditor,
+} from '@/components/products';
 import { useCategories } from '@/features/categories/useCategories';
 import { findDuplicateProductForNames, productDisplayName } from '@/features/products/productMatching';
 import { mergeProducts, updateProduct } from '@/features/products/repository';
@@ -133,6 +139,10 @@ export default function EditProductScreen() {
       ]),
     [id, name, nameAr, nameEn, products, synonyms],
   );
+  const category = useMemo(
+    () => categories.find((entry) => entry.id === (product?.categoryId ?? 'other')),
+    [categories, product?.categoryId],
+  );
 
   const selectCategory = useCallback((value: string) => form.setValue('categoryId', value), [form]);
   const selectDefaultUnit = useCallback(
@@ -208,12 +218,81 @@ export default function EditProductScreen() {
     );
   }
 
-  return (
-    <Screen testID="edit-product-screen">
-      <BackToHomeButton />
-      <ScreenHeader title={t.editProduct} subtitle={product.name} eyebrow={t.products} />
+  const busy = submitting || merging;
 
-      <Card className="mb-4">
+  return (
+    <Screen
+      testID="edit-product-screen"
+      footer={
+        <View>
+          {error ? (
+            <View
+              className="mb-2 flex-row items-start gap-2 rounded-xl border px-3 py-2"
+              style={{
+                backgroundColor: `${palette.danger}0D`,
+                borderColor: `${palette.danger}55`,
+              }}
+            >
+              <Ionicons
+                name="alert-circle-outline"
+                size={16}
+                color={palette.danger}
+                style={{ marginTop: 1 }}
+              />
+              <AppText
+                variant="caption"
+                className="flex-1"
+                style={{ color: palette.danger }}
+                numberOfLines={3}
+              >
+                {error}
+              </AppText>
+            </View>
+          ) : null}
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <PrimaryButton
+                label={t.cancel}
+                variant="secondary"
+                size="lg"
+                disabled={busy}
+                onPress={close}
+                testID="cancel-product-edit"
+              />
+            </View>
+            <View style={{ flex: 2 }}>
+              <PrimaryButton
+                label={t.save}
+                icon="checkmark"
+                size="lg"
+                loading={busy}
+                onPress={form.handleSubmit(submit)}
+                testID="save-product-button"
+              />
+            </View>
+          </View>
+        </View>
+      }
+    >
+      <BackToHomeButton />
+      <ScreenHeader
+        title={t.editProduct}
+        subtitle={product.name}
+        eyebrow={t.products}
+        action={
+          product.imageFileName ? (
+            <ProductImage fileName={product.imageFileName} size={44} rounded="lg" />
+          ) : category ? (
+            <CategoryIcon icon={category.icon} color={category.color} size={44} />
+          ) : undefined
+        }
+      />
+
+      <ProductFormSection
+        title={t.productIdentity}
+        icon="pricetags-outline"
+        testID="product-identity-section"
+      >
         <TextField
           label={t.productName}
           value={name}
@@ -246,10 +325,11 @@ export default function EditProductScreen() {
           onBlur={() => void form.trigger('synonyms')}
           error={fieldError(form.formState.errors.synonyms?.message)}
           hint={t.productSynonymsHint}
+          icon="pricetags-outline"
           containerClassName="mb-0"
           testID="product-synonyms-input"
         />
-      </Card>
+      </ProductFormSection>
 
       {duplicate ? (
         <Card className="mb-4" tint={palette.warning} testID="merge-product-card">
@@ -271,7 +351,7 @@ export default function EditProductScreen() {
                   icon="git-merge-outline"
                   variant="secondary"
                   size="sm"
-                  disabled={submitting || merging}
+                  disabled={busy}
                   onPress={() => setMergeTarget(duplicate)}
                   testID="merge-product-button"
                 />
@@ -281,17 +361,11 @@ export default function EditProductScreen() {
         </Card>
       ) : null}
 
-      <Card className="mb-4">
-        <AppText variant="caption" className="mb-3 font-medium">
-          {t.category}
-        </AppText>
+      <ProductFormSection title={t.category} icon="grid-outline">
         <CategoryPicker categories={categories} value={categoryId} onChange={selectCategory} />
-      </Card>
+      </ProductFormSection>
 
-      <Card className="mb-4">
-        <AppText variant="caption" className="mb-2 font-medium">
-          {t.defaultUnit}
-        </AppText>
+      <ProductFormSection title={t.defaultUnit} icon="cube-outline">
         <UnitPicker value={defaultUnit} onChange={selectDefaultUnit} />
         {defaultUnit === 'other' ? (
           <View className="mt-4">
@@ -306,9 +380,9 @@ export default function EditProductScreen() {
             />
           </View>
         ) : null}
-      </Card>
+      </ProductFormSection>
 
-      <Card className="mb-4">
+      <ProductFormSection title={t.productPricing} icon="cash-outline">
         <TextField
           label={`${t.lastKnownPrice} (${t.optional})`}
           value={lastKnownPrice}
@@ -318,12 +392,23 @@ export default function EditProductScreen() {
           hint={t.lastKnownPriceHint}
           keyboardType="decimal-pad"
           direction="ltr"
+          icon="pricetag-outline"
           testID="product-price-input"
         />
-        <View className="flex-row items-center justify-between gap-3">
-          <AppText variant="caption" className="font-medium">
-            {t.favoriteProduct}
-          </AppText>
+        <View
+          className="flex-row items-center justify-between gap-3 rounded-xl px-3 py-3"
+          style={{ backgroundColor: palette.surfaceMuted }}
+        >
+          <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+            <IconBadge
+              icon={isFavorite ? 'star' : 'star-outline'}
+              size="sm"
+              color={palette.warning}
+            />
+            <AppText variant="caption" className="font-medium">
+              {t.favoriteProduct}
+            </AppText>
+          </View>
           <Switch
             value={isFavorite}
             onValueChange={(value) => form.setValue('isFavorite', value)}
@@ -333,50 +418,23 @@ export default function EditProductScreen() {
             testID="product-favorite-switch"
           />
         </View>
-      </Card>
+      </ProductFormSection>
 
-      <Card className="mb-4">
-        <AppText variant="caption" className="mb-2 font-medium">
-          {t.productImage}
-        </AppText>
+      <ProductFormSection title={t.productMediaNotes} icon="images-outline">
         <ProductImageEditor productId={product.id} fileName={product.imageFileName} />
-      </Card>
-
-      <Card className="mb-4">
-        <TextField
-          label={`${t.productNotes} (${t.optional})`}
-          value={notes}
-          onChangeText={(value) => form.setValue('notes', value)}
-          onBlur={() => void form.trigger('notes')}
-          error={fieldError(form.formState.errors.notes?.message)}
-          multiline
-          containerClassName="mb-0"
-          testID="product-notes-input"
-        />
-
-      </Card>
-
-      {error ? (
-        <StatePanel kind="error" title={t.somethingWrong} message={error} className="mb-4" />
-      ) : null}
-
-      <PrimaryButton
-        label={t.save}
-        icon="checkmark"
-        size="lg"
-        loading={submitting || merging}
-        onPress={form.handleSubmit(submit)}
-        testID="save-product-button"
-      />
-      <View className="mt-3">
-        <PrimaryButton
-          label={t.cancel}
-          variant="secondary"
-          disabled={submitting || merging}
-          onPress={close}
-          testID="cancel-product-edit"
-        />
-      </View>
+        <View className="mt-4">
+          <TextField
+            label={`${t.productNotes} (${t.optional})`}
+            value={notes}
+            onChangeText={(value) => form.setValue('notes', value)}
+            onBlur={() => void form.trigger('notes')}
+            error={fieldError(form.formState.errors.notes?.message)}
+            multiline
+            containerClassName="mb-0"
+            testID="product-notes-input"
+          />
+        </View>
+      </ProductFormSection>
 
       <ConfirmSheet
         visible={mergeTarget !== null}
